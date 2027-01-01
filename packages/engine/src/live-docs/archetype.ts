@@ -4,7 +4,7 @@
  * binary-content sniff and glob matcher that classification relies on.
  *
  * Precedence is strict: explicit `archetypeOverrides` win first, then binary
- * content (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,
+ * content (`asset`, treating UTF-16/UTF-32 as text), documents (`document`,
  * even inside `tests/`), unread or partly-read files (`unsupported`), and
  * finally per-language test rules (`TEST_RULES` plus reader facts for .NET test
  * projects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated
@@ -13,6 +13,7 @@
 
 import {
   DOCUMENT_ARCHETYPE,
+  isDocumentPath,
   noReaderHandles,
   SQL_SCRIPT_EXTENSIONS,
   UNSUPPORTED_ARCHETYPE,
@@ -176,15 +177,6 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
   }
 }
 
-/** True for a Markdown document by its extension, without regard to case. */
-function isMarkdownPath(sourcePath: string): boolean {
-  const name = sourcePath.slice(sourcePath.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  if (dot <= 0) return false;
-  const extension = name.slice(dot).toLowerCase();
-  return extension === ".md" || extension === ".markdown";
-}
-
 /**
  * Determines which Live Documentation archetype applies to a given source file.
  *
@@ -192,8 +184,9 @@ function isMarkdownPath(sourcePath: string): boolean {
  * Explicit `archetypeOverrides` from the configuration take precedence. Then a
  * binary file is an asset, wherever it lies (`binary` is the caller's reading of
  * the content, {@link isBinaryContent}); the asset extensions of discovery say
- * which files are found, and the content says what they are. Then a Markdown
- * file (`.md` or `.markdown`, regardless of folder) is a prose document
+ * which files are found, and the content says what they are. Then a document by
+ * its name ({@link isDocumentPath}: Markdown, reStructuredText, AsciiDoc, a
+ * licence, regardless of folder) is a prose document
  * ({@link DOCUMENT_ARCHETYPE}), so a README inside `tests/` is never classified
  * as a test. Then a file no reader read whole is unsupported
  * ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no reader handles
@@ -248,7 +241,7 @@ export function resolveArchetype(
     return "asset";
   }
 
-  if (isMarkdownPath(sourcePath)) {
+  if (isDocumentPath(sourcePath)) {
     return DOCUMENT_ARCHETYPE;
   }
 

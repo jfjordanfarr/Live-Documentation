@@ -6,7 +6,7 @@
  * By` section the generator writes since 2026-10-22.
  *
  * @remarks
- * A related document is a markdown file, other than a Live Doc, inside the
+ * A related document is a document of any format (`isDocumentPath`), other than a Live Doc, inside the
  * workspace and not excluded by the configuration's bundle exclusions. Only
  * authored words link to one: the generated sections link to Live Docs alone
  * (measured over this repository on 2026-10-20, 876 such links, every one
@@ -25,11 +25,9 @@
 
 import { minimatch } from "minimatch";
 
+import { isDocumentPath, isMarkdownDocument } from "../config/liveDocumentationConfig";
 import { readMarkdownLinks } from "../tooling/markdownLinks";
 import { resolveDocLink } from "./graph";
-
-/** The suffixes of a markdown document, whose links are markdown links. */
-const MARKDOWN_SUFFIXES = [".md", ".markdown"];
 
 /**
  * The destinations of every link and image in a markdown text, inline (`[text](destination)`) or by reference
@@ -40,12 +38,6 @@ const MARKDOWN_SUFFIXES = [".md", ".markdown"];
  */
 export function markdownLinkTargets(text: string): string[] {
   return readMarkdownLinks(text).links.filter((link) => link.kind !== "autolink").map((link) => link.destination);
-}
-
-/** True for a markdown document by its suffix, whatever its case. */
-export function isMarkdownDocument(relativePath: string): boolean {
-  const lower = relativePath.toLowerCase();
-  return MARKDOWN_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 }
 
 /**
@@ -63,7 +55,7 @@ export function relatedDocsOf(
   const documents = new Set<string>();
   const collect = (text: string): void => {
     for (const link of markdownLinkTargets(text)) {
-      if (!isMarkdownDocument(link.split("#", 2)[0])) {
+      if (!isDocumentPath(link.split("#", 2)[0])) {
         continue;
       }
       const resolved = resolveDocLink(file.codePath, link);

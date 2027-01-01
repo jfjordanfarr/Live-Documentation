@@ -78,6 +78,7 @@ const FILES = [
   "docs/guide.rst",
   "docs/ld/scan.fpk",
   "node_modules/dep/index.js",
+  "old_node_modules/kept.js",
   "package-lock.json",
   "packages/app/LICENSE-APACHE-2.0",
   "packages/app/node_modules/dep/index.js",
@@ -92,7 +93,7 @@ const FILES = [
   "vendor/lib.ts"
 ];
 
-/** What the default discovers in that workspace: every file (including Markdown documents, hand-authored notes, and legacy tracked `.live-documentation/source/` files) except derived outputs (`scan.fpk`, `cache/`, `history/`), lock files, non-Markdown documents, and what .gitignore ignores. */
+/** What the default discovers in that workspace: every file (documents of every format, hand-authored notes, and legacy tracked `.live-documentation/source/` files among them) except derived outputs (`scan.fpk`, `cache/`, `history/`), lock files, and what .gitignore ignores. */
 const DOCUMENTED = [
   ".agents/skills/map/SKILL.md",
   ".config.json",
@@ -102,9 +103,15 @@ const DOCUMENTED = [
   ".live-documentation/notes.md",
   ".live-documentation/source/helper.ts",
   ".live-documentation/source/readme.md",
+  "CHANGELOG",
+  "COPYING.txt",
+  "LICENSE",
   "Makefile",
   "README.md",
+  "docs/guide.rst",
   "docs/ld/scan.fpk",
+  "old_node_modules/kept.js",
+  "packages/app/LICENSE-APACHE-2.0",
   "src/data.json",
   "src/index.ts",
   "src/license.ts",
@@ -153,8 +160,21 @@ describe("discoverTargetFiles", () => {
     return files.map((file) => path.relative(workspace, file).split(path.sep).join("/"));
   }
 
-  it("documents every file by default including Markdown and tracked files under root outside scan.fpk/cache/history, and never .git, node_modules, derived outputs, lock files, non-Markdown documents or what .gitignore ignores", async () => {
+  it("documents every file by default including documents and tracked files under root outside scan.fpk/cache/history, and never .git, node_modules, derived outputs, lock files or what .gitignore ignores", async () => {
     expect(await discover()).toEqual(DOCUMENTED);
+  });
+
+  it("counts the lock files it meets, whoever decides the rest, and each of them once", async () => {
+    const counted = async (config: LiveDocumentationConfigInput, leaveOut?: { list: string; ignoreCase: boolean }): Promise<number> =>
+      (await discoverWorkspaceTargetFiles({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig(config), include: new Set(), changedOnly: false, ...(leaveOut ? { leaveOut } : {}) })).lockFiles;
+    // `Pipfile.lock`, `package-lock.json`, `packages/app/packages.lock.json` and two of the development container's.
+    expect(await counted({})).toBe(5);
+    // One that another rule leaves out is counted by that rule.
+    const excluded = await discoverWorkspaceTargetFiles({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig({ exclude: ["packages/app/**/*.json"] }), include: new Set(), changedOnly: false });
+    expect(excluded.lockFiles).toBe(4);
+    expect(excluded.leftOut?.configurationExclude.files).toBe(1);
+    expect(await counted({}, { list: "dist/\nPipfile.lock\n", ignoreCase: false })).toBe(4);
+    expect(excluded.isLeftOut("package-lock.json"), "and it is never named").toBe(true);
   });
 
   it("holds configured globs and an include set to the same rules, whatever they name", async () => {
@@ -164,12 +184,14 @@ describe("discoverTargetFiles", () => {
       ".devcontainer/devcontainer.json",
       ".live-documentation/notes.md",
       ".live-documentation/source/readme.md",
+      "CHANGELOG",
+      "LICENSE",
       "README.md",
       "src/data.json"
     ]);
     expect(await discover({}, ["**/*"])).toEqual(DOCUMENTED);
     expect(await discover({}, ["README.md", ".agents/skills/map/SKILL.md", "LICENSE", "packages/app/LICENSE-APACHE-2.0", "COPYING.txt", "CHANGELOG", "docs/guide.rst", "package-lock.json", "src/index.ts"]))
-      .toEqual([".agents/skills/map/SKILL.md", "README.md", "src/index.ts"]);
+      .toEqual([".agents/skills/map/SKILL.md", "CHANGELOG", "COPYING.txt", "LICENSE", "README.md", "docs/guide.rst", "packages/app/LICENSE-APACHE-2.0", "src/index.ts"]);
   });
 
   it("reads file symlinks but never mistakes directory or dangling symlinks for source or documents", async () => {
@@ -1069,6 +1091,7 @@ describe("explicit leaveOut list over a host", () => {
     const result = await discoverWorkspaceTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false, host, leaveOut });
     expect(result.files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual([
       ".live-documentation/notes.md",
+      "LICENSE",
       "README.md",
       "app.ts",
       "docs/guide.md",
@@ -1088,7 +1111,7 @@ describe("explicit leaveOut list over a host", () => {
     expect(result.isLeftOut("PACKAGES/Any/file.ts")).toBe(true);
     expect(result.isLeftOut("src/schema.gen.ts")).toBe(true);
     expect(result.isLeftOut("src/bin/out.dll")).toBe(true);
-    expect(result.isLeftOut("LICENSE")).toBe(true);
+    expect(result.isLeftOut("LICENSE")).toBe(false);
     expect(result.isLeftOut(".live-documentation/scan.fpk")).toBe(true);
     expect(result.isLeftOut(".live-documentation/cache/extract.json")).toBe(true);
     expect(result.isLeftOut(".live-documentation/history/history.json")).toBe(true);

@@ -79,6 +79,7 @@ describe("discoveryCore no-list left-out tally (host without git)", () => {
 
     expect(result.files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual([
       ".gitignore",
+      "LICENSE",
       "app.ts",
       "out/built.js",
       "out/ld/scan.fpk",
@@ -88,7 +89,8 @@ describe("discoveryCore no-list left-out tally (host without git)", () => {
     expect(listed).not.toContain("vendor");
     // `debug.log` and `src/both.log` are counted under gitIgnore (git ignore checked before exclude);
     // `src/skip.ts` is counted under configurationExclude files, and `vendor` under configurationExclude folders;
-    // `.live-documentation`, `LICENSE`, `package-lock.json`, `.git`, `node_modules` are never counted.
+    // `.live-documentation`, `.git`, `node_modules` are never counted; `package-lock.json` has a count of its own.
+    expect(result.lockFiles).toBe(1);
     expect(result.leftOut).toEqual({
       gitIgnore: { files: 2, folders: 0 },
       configurationExclude: { files: 1, folders: 1, patterns: 4 }

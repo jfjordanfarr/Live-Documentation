@@ -1,0 +1,321 @@
+{
+  "tool": "docutils 0.21.2, Sphinx 9.1.1",
+  "files": {
+    "bedtools/content/tools/random.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "random"
+        },
+        {
+          "level": 2,
+          "title": "Usage and option summary"
+        },
+        {
+          "level": 2,
+          "title": "Default behavior"
+        },
+        {
+          "level": 2,
+          "title": "-n Specify the number of intervals to generate."
+        },
+        {
+          "level": 2,
+          "title": "-l Specify the length of intervals to generate."
+        },
+        {
+          "level": 2,
+          "title": "-seed Defining a \"seed\" for the random interval creation."
+        }
+      ],
+      "files": [
+        "bedtools/content/images/tool-glyphs/random-glyph.png"
+      ]
+    },
+    "bedtools/content/tools/reldist.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "reldist"
+        },
+        {
+          "level": 2,
+          "title": "Usage and option summary"
+        },
+        {
+          "level": 2,
+          "title": "Default behavior"
+        }
+      ],
+      "files": [
+        "bedtools/content/images/tool-glyphs/reldist-glyph.png"
+      ]
+    },
+    "docutils/demo.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "reStructuredText Demonstration"
+        },
+        {
+          "level": 2,
+          "title": "Examples of Syntax Constructs"
+        },
+        {
+          "level": 3,
+          "title": "Structural Elements"
+        },
+        {
+          "level": 4,
+          "title": "Section Title"
+        },
+        {
+          "level": 4,
+          "title": "Transitions"
+        },
+        {
+          "level": 3,
+          "title": "Body Elements"
+        },
+        {
+          "level": 4,
+          "title": "Paragraphs"
+        },
+        {
+          "level": 5,
+          "title": "Inline Markup"
+        },
+        {
+          "level": 4,
+          "title": "Bullet Lists"
+        },
+        {
+          "level": 4,
+          "title": "Enumerated Lists"
+        },
+        {
+          "level": 4,
+          "title": "Definition Lists"
+        },
+        {
+          "level": 4,
+          "title": "Field Lists"
+        },
+        {
+          "level": 4,
+          "title": "Option Lists"
+        },
+        {
+          "level": 4,
+          "title": "Literal Blocks"
+        },
+        {
+          "level": 4,
+          "title": "Line Blocks"
+        },
+        {
+          "level": 4,
+          "title": "Block Quotes"
+        },
+        {
+          "level": 4,
+          "title": "Doctest Blocks"
+        },
+        {
+          "level": 4,
+          "title": "Tables"
+        },
+        {
+          "level": 4,
+          "title": "Footnotes"
+        },
+        {
+          "level": 4,
+          "title": "Citations"
+        },
+        {
+          "level": 4,
+          "title": "Targets"
+        },
+        {
+          "level": 5,
+          "title": "Duplicate Target Names"
+        },
+        {
+          "level": 5,
+          "title": "Duplicate Target Names"
+        },
+        {
+          "level": 4,
+          "title": "Directives"
+        },
+        {
+          "level": 5,
+          "title": "Document Parts"
+        },
+        {
+          "level": 5,
+          "title": "Images"
+        },
+        {
+          "level": 5,
+          "title": "Admonitions"
+        },
+        {
+          "level": 5,
+          "title": "Topics, Sidebars, and Rubrics"
+        },
+        {
+          "level": 5,
+          "title": "Target Footnotes"
+        },
+        {
+          "level": 5,
+          "title": "Replacement Text"
+        },
+        {
+          "level": 5,
+          "title": "Compound Paragraph"
+        },
+        {
+          "level": 5,
+          "title": "Meta"
+        },
+        {
+          "level": 4,
+          "title": "Substitution Definitions"
+        },
+        {
+          "level": 4,
+          "title": "Comments"
+        },
+        {
+          "level": 3,
+          "title": "Error Handling"
+        }
+      ],
+      "files": [
+        "docutils/images/biohazard.png",
+        "docutils/images/title.png"
+      ]
+    },
+    "sphinx/guide/install.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "Installing Kettle"
+        },
+        {
+          "level": 2,
+          "title": "From source"
+        },
+        {
+          "level": 3,
+          "title": "Skipped"
+        },
+        {
+          "level": 2,
+          "title": "From a shop"
+        }
+      ],
+      "files": [
+        "sphinx/index.rst",
+        "sphinx/pictures/logo.png"
+      ]
+    },
+    "sphinx/guide/notes/first.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "First note"
+        }
+      ],
+      "files": [
+        "sphinx/guide/notes/second.rst"
+      ]
+    },
+    "sphinx/guide/notes/second.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "Second note"
+        }
+      ],
+      "files": [
+        "sphinx/guide/notes/times.csv"
+      ]
+    },
+    "sphinx/guide/usage.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "Using Kettle"
+        },
+        {
+          "level": 2,
+          "title": "What boil() gives, after PEP 8 and .kettlerc"
+        },
+        {
+          "level": 3,
+          "title": "Ending"
+        }
+      ],
+      "files": [
+        "sphinx/code/kettle.c",
+        "sphinx/guide/notes/first.rst"
+      ]
+    },
+    "sphinx/index.rst": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "The Kettle project: kettle 2"
+        },
+        {
+          "level": 2,
+          "title": "1. Underlined"
+        },
+        {
+          "level": 3,
+          "title": "Over And Under"
+        },
+        {
+          "level": 4,
+          "title": "Deeper"
+        },
+        {
+          "level": 2,
+          "title": "Up Again"
+        },
+        {
+          "level": 3,
+          "title": "Only Here"
+        },
+        {
+          "level": 2,
+          "title": "The End"
+        }
+      ],
+      "files": [
+        "SOURCES.md",
+        "sphinx/code/kettle.c",
+        "sphinx/guide/install.rst",
+        "sphinx/guide/notes/first.rst",
+        "sphinx/guide/notes/second.rst",
+        "sphinx/guide/usage.rst",
+        "sphinx/pictures/logo.png",
+        "sphinx/pictures/plan.png"
+      ]
+    }
+  },
+  "sources": {
+    "bedtools/content/tools/random.rst": "4f13203e15636ff1f923d9316c52ee293975cbe701c6678ff3e3df7d3f99ef6f",
+    "bedtools/content/tools/reldist.rst": "eda3b003c506b180cfd514ee8a6a40326c248a34d68725a523e20da3e3902406",
+    "docutils/demo.rst": "a978cc5b507a16ecf85045cda8f7fa644f740674b0aade37f8ff85d50232c3c6",
+    "sphinx/guide/install.rst": "ac902c7c75c72cdff4305351623a5228af8c34dc7798dcfc9fc2569f5d9dcd48",
+    "sphinx/guide/notes/first.rst": "4812dcb4ff16d30159fcf0743ba520eb8c1de12a935c2cfaccef1a8db6ac1cfc",
+    "sphinx/guide/notes/second.rst": "54c05f31d8bcdd2dfc1c85579d94c7d4eb2c08c5590ea1a1e05458731df786bf",
+    "sphinx/guide/usage.rst": "70c6d18a63279ee163480a186b2e9dd6d2738cb9f6613707f77f56a81e2b1eba",
+    "sphinx/index.rst": "5eb266f35f04f48818a686a7d91882a81a46a830c12ae89283f16ca0a3372c21"
+  }
+}

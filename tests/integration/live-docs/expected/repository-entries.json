@@ -159,8 +159,17 @@
     "scripts/live-documentation/visualize-static.ts": [
       "command live-documentation:visualize of package.json"
     ],
+    "scripts/motion-sheet/hand.mjs": [
+      "declared"
+    ],
+    "scripts/motion-sheet/look.mjs": [
+      "declared"
+    ],
     "scripts/motion-sheet/motion-sheet.ts": [
       "command motion:sheet of package.json"
+    ],
+    "scripts/motion-sheet/watch.mjs": [
+      "command motion:watch of package.json"
     ],
     "scripts/oracle/compare.ts": [
       "command oracle:compare of package.json"
@@ -170,6 +179,12 @@
     ],
     "scripts/oracle/csharp-compiler.cs": [
       "program"
+    ],
+    "scripts/oracle/documents-sphinx.py": [
+      "program"
+    ],
+    "scripts/oracle/documents.ts": [
+      "command oracle:documents of package.json"
     ],
     "scripts/oracle/index-fixture.ts": [
       "command oracle:index of package.json"

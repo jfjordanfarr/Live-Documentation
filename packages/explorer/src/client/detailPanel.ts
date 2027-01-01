@@ -20,6 +20,7 @@ import { escapeHtml, filePathOf, isDocumentArchetypeLike } from "./graph-helpers
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
 import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
+import { renderDocumentText } from "./reader-document";
 import { canonicalRefHtml, createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
 import { activeRootName, displayDirectoryName } from "./root-name";
@@ -577,8 +578,8 @@ export function createDetailPanel(
     // Create link handler for bundled doc content
     const linkHandler = createReaderLinkHandler(docPath, linkContext);
     
-    // Render the markdown content with file path indicator
-    const renderedHtml = renderMarkdown(content, { linkHandler });
+    // Render the document's text with file path indicator
+    const renderedHtml = renderDocumentText(docPath, content, files[docPath], linkHandler);
     
     body.innerHTML = `
       <div class="bundled-doc-path-indicator">
@@ -681,8 +682,9 @@ export function renderDocumentation(
 }
 
 /**
- * Renders a scanned Markdown `document` node with full rendered Markdown prose (relative links resolved against its
- * workspace path) followed by its graph `Dependencies` and `Dependents`, keeping section jumps intact.
+ * Renders a scanned `document` node with its whole text (`renderDocumentText`: Markdown with relative links resolved
+ * against its workspace path, any other format as it is written) followed by its graph `Dependencies` and `Dependents`,
+ * keeping section jumps intact.
  */
 export function renderBundledDocumentNode(
   node: ExplorerNodePayload,
@@ -693,7 +695,7 @@ export function renderBundledDocumentNode(
   const parts: string[] = [];
   parts.push(renderNodeMetadata(node, file?.generatedAt));
   const linkHandler = createReaderLinkHandler(node.codePath, links);
-  const renderedHtml = renderMarkdown(content, { linkHandler });
+  const renderedHtml = renderDocumentText(node.codePath, content, file, linkHandler);
   parts.push(`<div data-reader-section="document" class="doc-authored reader-prose"><div class="detail-label">Document</div>${renderedHtml}</div>`);
 
   const leftOut = file ? connectionsToLeftOut(file.dependencies) : 0;

@@ -472,6 +472,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   console.log(
     `${LIVE_DOCUMENTATION_LOG_PREFIX} Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
+  // What the run never took up, as the scan's head records it and the Knowledge Center shows it: counts, never a name.
+  if (result.leftOut.length > 0) {
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Left out: ${result.leftOut.map(({ reason, count }) => `${reason} ${count}`).join("; ")}.`);
+  }
   if (result.processed === 0 && !args.changedOnly) {
     console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} Nothing was read: ${sanitizeSingleLineTerminalText(workspaceRoot)} holds no file that ${[...normalizedConfig.glob, ...includePatterns].map((pattern) => sanitizeSingleLineTerminalText(pattern)).join(", ")} names and no rule leaves out.`);
   }

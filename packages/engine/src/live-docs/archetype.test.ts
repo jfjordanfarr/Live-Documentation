@@ -108,7 +108,7 @@ describe("binary files are assets, wherever they lie", () => {
   });
 });
 
-describe("markdown files are documents, wherever they lie", () => {
+describe("documents are documents, wherever they lie", () => {
   const config = normalizeLiveDocumentationConfig({ sampleRoots: ["tests/scenarios"] });
 
   it("classifies .md and .markdown files as document even inside test folders and sample roots", () => {
@@ -117,6 +117,14 @@ describe("markdown files are documents, wherever they lie", () => {
     expect(resolveArchetype("docs/GUIDE.MD", config)).toBe("document");
     expect(resolveArchetype("tests/README.md", config)).toBe("document");
     expect(resolveArchetype("tests/scenarios/docs/design.md", config)).toBe("document");
+  });
+
+  it("classifies reStructuredText, AsciiDoc and the plain-text documents known by name as Markdown is", () => {
+    for (const file of ["docs/index.rst", "README.adoc", "tests/guide.asciidoc", "LICENSE", "tests/scenarios/COPYING.txt", "crates/x/LICENSE-MIT"]) {
+      expect(resolveArchetype(file, config), file).toBe("document");
+    }
+    expect(resolveArchetype("docs/index.rst", config, true), "a binary one is an asset").toBe("asset");
+    expect(resolveArchetype("src/license.ts", config)).toBe("implementation");
   });
 
   it("still calls a binary .md file an asset", () => {

@@ -23,7 +23,15 @@ Every language and framework below is mapped inside this repository's sample sui
 | **CSS** | Referenced stylesheets and assets. | [Open `main.css`](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcAsA0IEMDOBrKokFcBGArApgMYAuUIx+SxSA9AJYB2FA5gE4LF0D2DNADqy5sEAW1rEAnn0qFWdPsRqcAJvj5cuAGxpUJmyjREJGAOkJIkIeAAt8m5VADa5StXpN8wzj36DhYpSkZOQUlOlV1LR1JfVojU3NLAF0AX3gqBFZSSFA+OhJMVnwyQkzlS3hM9gZmfAdIEAAzTS4AdxAUlKA) |
 | **JSON** | Referenced files (such as `compile_commands.json` and manifests). | [Open `compile_commands.json`](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcAsA0IEMDOBrKokFcBGArApgMYAuUIx+SxSA9AJYB2FA5gE4LF0D2DNADqy5sEAW1qEagpPmLEENQlxF86AG3wB9RSJEIGAEyQA6XEh4h4AC3yr9UANrlK1ek3zDOPfoOFiFkrmlZeW0VdS0lXQNjU3MAXQBfeCoEVlJIUBUSTFZ8MkJUwwtEVnYGZnw7SBAAM1UuAHcQBISgA) |
 
-Support is deeper in some languages than in others; every one of them lands in the same facts and the same Explorer. Markdown documents (`.md`, `.markdown`) are also parsed as first-class files: headings become public symbols, opening prose becomes the file description, and CommonMark links connect documents to code, assets, and other docs.
+Support is deeper in some languages than in others; every one of them lands in the same facts and the same Explorer.
+Documents are files of the map too. Section titles become symbols, the opening words become the file's description, and a line leads to every file the text names:
+
+| Format | Files | What is read |
+| --- | --- | --- |
+| **Markdown** | `.md`, `.markdown` | Measured against commonmark.js. Headings, links and pictures, as far as the section a link names. |
+| **reStructuredText** | `.rst` | Measured against docutils and Sphinx. Titles; `include`, `literalinclude`, `image`, `figure`, `toctree`, `:doc:`, `:download:` and relative addresses; and the Python code that `automodule` and its kin describe. Labels (`:ref:`) and what a project's own extension adds are not followed. |
+| **AsciiDoc** | `.adoc`, `.asciidoc` | Measured against Asciidoctor. Titles; `include::`, `image::`, `link:`, `xref:` and `<<file.adoc#place>>`, with the attributes the document sets, and by Antora's folders where there are any. |
+| **Plain text** | `LICENSE`, `COPYING`, `NOTICE`, `README`, `CHANGELOG`, `AUTHORS`, `CONTRIBUTING`, with no extension or `.txt` | Its first words, and nothing else: such a text has no titles or links to go by. |
 
 Two more are read and have no row, since their samples lie inside others: **gRPC** (`.proto` files, and the calls of a service from one language into another) and **XAML** (a window's code, controls and pictures). [The examples](https://jfjordanfarr.github.io/live-documentation-examples/) show most of these languages in programs that people use, each with its past.
 

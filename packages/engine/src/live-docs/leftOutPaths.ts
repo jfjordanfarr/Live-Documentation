@@ -27,7 +27,7 @@
  */
 import { isLeftOutDependency, LEFT_OUT_QUALIFIER } from "@live-documentation/stored-form";
 
-import { LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
+import { DOCUMENT_EXTENSIONS, LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
 import { cSyntax } from "../languages/c";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS, TYPESCRIPT_SOURCES_FOR } from "./coreConstants";
@@ -41,17 +41,15 @@ export { LEFT_OUT_QUALIFIER };
 /** The notice the command line counts such dependencies by, a line with its count, never with their paths. */
 export const LEFT_OUT_NOTICE = "connections to files the scan left out, counted and not named";
 
-/** Document extensions never appended by code readers to extensionless specifiers. */
-const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown"]);
-
 /**
  * The extensions a reader may add to a path written without one, or put in place of the one written: every code
- * reader's own, and the assets'. Not a document's (`.md`, `.markdown`): no code reader adds one to an extensionless
- * import, and while discovery leaves documents out a broken extensionless reference given `.md` would be falsely
- * taken for a path left out. Explicit `.md` / `.markdown` specifiers still match via `base` itself.
+ * reader's own, and the assets'. Not a document's (`.md`, `.rst`): no code reader adds one to an extensionless import,
+ * so a broken import beside a left-out document of its name would be falsely taken for a path left out. A path written
+ * with its ending still matches via `base` itself, and a reader of documents that looks for a name with several endings
+ * hands on every path it looked for (`documents.ts`).
  */
 const EXTENSIONS: readonly string[] = [...new Set([
-  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.filter((extension) => !DOCUMENT_EXTENSIONS.has(extension)),
+  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.filter((extension) => !DOCUMENT_EXTENSIONS.includes(extension)),
   ...LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   ".d.ts", ".vb", ".resx", ".xml", ".yml", ".yaml", ".toml"
 ])];
@@ -67,12 +65,15 @@ const DRIVE = /^[a-z]:[\\/]/iu;
 /** A leading variable a reader reads as a folder: `$PSScriptRoot`, `${PSScriptRoot}`, `$(ProjectDir)`, `%~dp0`. */
 const LEADING_VARIABLE = /^(?:\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_][A-Za-z0-9_:]*|%[^%/\\]+%|%~dp0)/u;
 
-/** File suffixes probed for a slash-less module or namespace name, by source file extension. */
+const PYTHON_MODULE_SUFFIXES: readonly string[] = [".py", ".pyw", "/__init__.py", "/__init__.pyw"];
+
+/** File suffixes probed for a slash-less module or namespace name, by source file extension. A guide in reStructuredText names Python's modules (`automodule`). */
 const DOTTED_MODULE_SUFFIXES: ReadonlyMap<string, readonly string[]> = new Map([
   [".cs", [".cs"]],
   [".java", [".java"]],
-  [".py", [".py", ".pyw", "/__init__.py", "/__init__.pyw"]],
-  [".pyw", [".py", ".pyw", "/__init__.py", "/__init__.pyw"]]
+  [".py", PYTHON_MODULE_SUFFIXES],
+  [".pyw", PYTHON_MODULE_SUFFIXES],
+  [".rst", PYTHON_MODULE_SUFFIXES]
 ]);
 
 /** File suffixes probed for a `::`-separated module or namespace name, by source file extension. */
@@ -169,7 +170,7 @@ function joinWithinWorkspace(folder: string, relative: string): string | undefin
  * `written` should be read as a plain filesystem path instead.
  *
  * Always emits `${base}/index` (plus the language's file suffixes) rather than bare `${base}` so extensionless
- * module names such as `License` or `Notice` never trip `isNeverDocumented`'s plain-text document rule.
+ * module names such as `License` or `Notice` are never taken for a left-out document of that name.
  */
 function moduleCandidatePaths(written: string, sourcePath: string, sourceExt: string, context?: ModulePathContext): string[] | undefined {
   if (context?.asFilePath) return undefined;
@@ -238,6 +239,12 @@ function moduleCandidatePaths(written: string, sourcePath: string, sourceExt: st
   if (PYTHON_EXTENSIONS.has(sourceExt)) {
     const roots = new Set<string>(["", "src", sourceFolder]);
     for (const root of roots) emit(root, segments, true);
+    return [...candidates];
+  }
+
+  if (sourceExt === ".rst") {
+    // Where the reader looks for such a name: under each folder above the document, and the `src` of each.
+    for (const folder of folderAncestors(sourceFolder)) for (const root of [folder, folder === "" ? "src" : `${folder}/src`]) emit(root, segments, true);
     return [...candidates];
   }
 

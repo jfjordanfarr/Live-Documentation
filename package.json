@@ -80,6 +80,7 @@
     "oracle:sqlite": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/sql-sqlite.ts",
     "oracle:powershell": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/powershell-compare.ts",
     "oracle:csharp": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/csharp-compare.ts",
+    "oracle:documents": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/documents.ts",
     "proof:real-repositories": "tsx --tsconfig ./tsconfig.base.json scripts/real-repositories/real-repositories.ts",
     "proof:windows:facts": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/facts.ts",
     "proof:windows:compare": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/compare.ts",

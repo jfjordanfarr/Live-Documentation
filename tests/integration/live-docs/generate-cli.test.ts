@@ -108,7 +108,8 @@ beforeAll(async () => {
   // nothing to read, and a solution, which the solution reader reads since the .NET reader joined (2026-11-21).
   at.unsupported = makeWorkspace({});
   // And a JSON document its reader reads none of, being no JSON: not read, and listed apart from the partly read.
-  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Reports/Sales.Rdlc", "logo.png", "settings/broken.json"]) {
+  // Documents, which have readers of their own; and lock files, which are never on the map.
+  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Reports/Sales.Rdlc", "logo.png", "settings/broken.json", "LICENSE", "docs/guide.rst", "docs/guide.adoc", "package-lock.json", "src/packages.lock.json"]) {
     fs.mkdirSync(path.dirname(path.join(at.unsupported, name)), { recursive: true });
     fs.writeFileSync(path.join(at.unsupported, name), "x\n", "utf8");
   }
@@ -344,9 +345,19 @@ describe("the kinds of file no reader reads", () => {
     expect(result.stdout).not.toContain("Partly read");
   });
 
+  it("says what the run never took up, lock files among it, in counts and never by name", () => {
+    const result = ran("generate, unsupported kinds");
+    expect(result.stdout).toContain("[live-documentation] Left out: lock files 2.\n");
+    expect(result.stdout).not.toContain("package-lock.json");
+    // The configuration, the source a workspace begins with, and the nine files above that are no lock files.
+    expect(result.stdout).toContain("[live-documentation] Processed 11 file(s) (dry-run): 11 mapped, 0 skipped.\n");
+    expect(ran("generate, a repository").stdout).toContain("[live-documentation] Left out: git ignore, folders not looked inside 1.\n");
+  });
+
   it("are not mentioned when every file has a reader", () => {
     const result = ran("generate own");
     expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).not.toContain("Left out:");
     expect(result.stdout).not.toContain("Unsupported,");
     expect(result.stdout).not.toContain("Not read,");
   });

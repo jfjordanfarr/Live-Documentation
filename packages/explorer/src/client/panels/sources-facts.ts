@@ -434,6 +434,7 @@ export function leftOutWords(connections: number): string {
  * by whom, and a count of files, or of folders left out whole whose insides were never listed. Counts only, never a
  * name (the owner, 2026-12-03: "We could include the _number_ of excluded files"). The scanning page writes the
  * reasons: "leave-out list", "version control", "own output", each optionally followed by ", folders not looked inside".
+ * Every scan writes "lock files" where it met any, whatever else decided (`lockFilesRecord`).
  */
 export function scanLeftOutWords(entry: { reason: string; count: number }): { row: string; label: string; value: string } {
   const unlisted = entry.reason.endsWith(", folders not looked inside");
@@ -441,9 +442,10 @@ export function scanLeftOutWords(entry: { reason: string; count: number }): { ro
   const by = reason === "leave-out list" ? { row: "left-out-by-list", label: "Left out by the list" }
     : reason === "git ignore" ? { row: "left-out-git-ignore", label: "Left out by Git ignore rules" }
       : reason === "configuration exclude" ? { row: "left-out-config-exclude", label: "Left out by configuration exclude" }
-        : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
-          : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
-            : { row: "left-out-other", label: `Left out: ${reason}` };
+        : reason === "lock files" ? { row: "left-out-lock-files", label: "Left out: lock files" }
+          : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
+            : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
+              : { row: "left-out-other", label: `Left out: ${reason}` };
   const n = entry.count.toLocaleString();
   return unlisted
     ? { row: `${by.row}-folders`, label: by.label, value: entry.count === 1 ? "1 folder left out whole, not looked inside" : `${n} folders left out whole, not looked inside` }

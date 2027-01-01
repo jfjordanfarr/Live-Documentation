@@ -194,6 +194,45 @@ export function storedFormPath(
  */
 export const SQL_SCRIPT_EXTENSIONS: readonly string[] = [".sql", ".pks", ".pkb", ".pck", ".tps", ".tpb", ".prc", ".fnc", ".trg", ".syn", ".sqldataprovider"];
 
+const MARKDOWN_EXTENSIONS: readonly string[] = [".md", ".markdown"];
+
+/** The extensions of documents, prose written for people to read: Markdown, reStructuredText and AsciiDoc. */
+export const DOCUMENT_EXTENSIONS: readonly string[] = [...MARKDOWN_EXTENSIONS, ".rst", ".adoc", ".asciidoc"];
+
+/**
+ * The plain-text documents that a repository conventionally holds, by name, with no extension or `.txt`: a readme, a
+ * licence and its kin (`LICENSE-MIT`, `COPYING`, `NOTICE`), a changelog, the authors, how to contribute. Anything with
+ * another extension (`license.ts`, `readme-generator.ts`) is not one of them.
+ */
+const PLAIN_TEXT_DOCUMENT = /^(?:readme|licen[cs]e|unlicense|copying|notice|changelog|authors|contributing)(?:[-_][a-z0-9-]+(?:\.[0-9]+)*)?(?:\.txt)?$/iu;
+
+/** True for a file name by which a repository keeps a document in plain text ({@link PLAIN_TEXT_DOCUMENT}). */
+export function isPlainTextDocumentName(name: string): boolean {
+  return PLAIN_TEXT_DOCUMENT.test(name);
+}
+
+/** The extension of a path's file name in lower case, with its dot; empty where it has none, or only a dot in front. */
+function extensionOf(relativePath: string): string {
+  const name = relativePath.slice(relativePath.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot).toLowerCase() : "";
+}
+
+/** True for a Markdown document by its extension, whatever its case: the one format of documents whose text a page can render. */
+export function isMarkdownDocument(relativePath: string): boolean {
+  return MARKDOWN_EXTENSIONS.includes(extensionOf(relativePath));
+}
+
+/**
+ * True for a document: a file whose extension says it is prose for people ({@link DOCUMENT_EXTENSIONS}), or a plain-text
+ * document by its conventional name ({@link isPlainTextDocumentName}).
+ *
+ * @param relativePath - Workspace-relative path with forward slashes.
+ */
+export function isDocumentPath(relativePath: string): boolean {
+  return DOCUMENT_EXTENSIONS.includes(extensionOf(relativePath)) || isPlainTextDocumentName(relativePath.slice(relativePath.lastIndexOf("/") + 1));
+}
+
 /**
  * The extensions of every file the generator can read: the scripts the
  * built-in TypeScript parser reads, then each language adapter's files. Every
@@ -217,7 +256,7 @@ export const LIVE_DOCUMENTATION_SOURCE_EXTENSIONS: readonly string[] = [
   ".html", ".htm",
   ".java",
   ".json",
-  ".md", ".markdown",
+  ...DOCUMENT_EXTENSIONS,
   ".proto",
   ".ps1", ".psm1", ".psd1",
   ".py",
@@ -256,7 +295,7 @@ export const LIVE_DOCUMENTATION_ASSET_EXTENSIONS: readonly string[] = [
 
 /**
  * True when the TypeScript parser or a language adapter reads the file, by
- * its name or its extension. A file no reader handles still gets a doc, and
+ * its name or its extension, a document in plain text among them ({@link isPlainTextDocumentName}). A file no reader handles still gets a doc, and
  * that doc starts with a note in its authored block saying why its generated
  * sections are empty, unless it is an image, a font or a recording
  * ({@link LIVE_DOCUMENTATION_ASSET_EXTENSIONS}), which has nothing to read.
@@ -265,16 +304,14 @@ export const LIVE_DOCUMENTATION_ASSET_EXTENSIONS: readonly string[] = [
  */
 export function hasReader(relativePath: string): boolean {
   const name = relativePath.slice(relativePath.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
   return LIVE_DOCUMENTATION_SOURCE_FILE_NAMES.includes(name)
-    || (dot > 0 && LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.includes(name.slice(dot).toLowerCase()));
+    || LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.includes(extensionOf(name))
+    || isPlainTextDocumentName(name);
 }
 
 /** True for an image, a font or a recording, by its extension: a file with nothing for a reader to find. */
 export function isMediaAsset(relativePath: string): boolean {
-  const name = relativePath.slice(relativePath.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  return dot > 0 && LIVE_DOCUMENTATION_ASSET_EXTENSIONS.includes(name.slice(dot).toLowerCase());
+  return LIVE_DOCUMENTATION_ASSET_EXTENSIONS.includes(extensionOf(relativePath));
 }
 
 /**
@@ -298,10 +335,11 @@ export function noReaderHandles(relativePath: string): boolean {
  * holds. A file carries authorial intent or wiring whether or not a reader
  * understands it yet: "Is there authorial decisionmaking to convey here? If
  * so, there should be a live documentation file for it." (the owner,
- * 2026-10-15). Discovery then removes the kinds of file that never get a doc
- * (`.git`, `node_modules`, the docs root, lock files and documents, which the
- * Explorer shows as linked documentation; the owner's list, 2026-10-22), what
- * git ignores, and what the configuration's `exclude` names. A repository
+ * 2026-10-15). Discovery then removes the kinds of file that are never on the
+ * map (`.git`, `node_modules`, this tool's own output and lock files, which the
+ * scan counts; the owner's list of 2026-10-22, from which documents came back in
+ * December and January), what git ignores, and what the configuration's
+ * `exclude` names. A repository
  * that wants a narrower set names its own globs.
  */
 export const LIVE_DOCUMENTATION_DEFAULT_GLOBS: readonly string[] = ["**/*"];

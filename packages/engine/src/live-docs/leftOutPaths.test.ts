@@ -32,10 +32,9 @@ describe("the paths a reference might mean", () => {
     expect(candidatePaths("@scope/pkg/dist/types", "web/src/a.tsx")).toContain("@scope/pkg/dist/types");
     // No reader puts another extension in place of `.psd1`: `dbatools.psd1` never means `dbatools.ps1`.
     expect(candidatePaths("./dbatools.psd1", "tests/run.ps1")).not.toContain("tests/dbatools.ps1");
-    // No code reader appends `.md` or `.markdown` to an extensionless import, while explicit Markdown paths still match.
+    // No code reader appends a document's extension to an extensionless import, while a path written with one still matches.
     const missing = candidatePaths("./missing", "src/entry.ts");
-    expect(missing).not.toContain("src/missing.md");
-    expect(missing).not.toContain("src/missing.markdown");
+    for (const extension of [".md", ".markdown", ".rst", ".adoc"]) expect(missing).not.toContain(`src/missing${extension}`);
     expect(mightNameLeftOut("./missing", "src/entry.ts", rules("*.md\n*.markdown\n"))).toBe(false);
     expect(candidatePaths("./notes.md", "src/entry.ts")).toContain("src/notes.md");
     expect(candidatePaths("../docs/guide.markdown", "src/entry.ts")).toContain("docs/guide.markdown");
@@ -142,7 +141,7 @@ describe("the rule every reader's answer passes", () => {
     expect(mightNameLeftOut("Newtonsoft.Json", "App/Web/Usings.cs", csRules, csContext)).toBe(false);
     expect(mightNameLeftOut("Cake.Common.Tools.NuGet", "App/Web/Usings.cs", csRules, csContext)).toBe(false);
     expect(mightNameLeftOut("log4net", "Plugins/PluginInfo.cs", csRules)).toBe(false);
-    // Never emits bare `License` / `Notice` that would trip `isNeverDocumented`'s plain-text document rule.
+    // Never emits bare `License` / `Notice` that would be taken for a left-out document of that name.
     const neverDoc = (relative: string): boolean => /^(?:.*\/)?(?:license|notice)$/iu.test(relative);
     expect(mightNameLeftOut("Site.License", "App/Usings.cs", neverDoc, csContext)).toBe(false);
     expect(mightNameLeftOut("notice", "App/imports.py", neverDoc)).toBe(false);

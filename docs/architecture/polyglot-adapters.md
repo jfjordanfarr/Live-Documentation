@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-22. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2027-01-01. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -28,7 +28,29 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **Ruby** | `ruby.ts` | `.rb` | Hand-written scanner; classes/modules/methods, `require` / `require_relative` (comment-guarded) |
 | **HTML / CSS / JSON** | `html.ts`, `css.ts`, `webPaths.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, each address read as a browser reads it and found without regard to case or escapes, JSON key paths (`:`), `package.json` manifest & entries |
 | **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
+| **reStructuredText** | `restructuredText.ts`, `restructuredText.inline.ts` | `.rst` | Hand-written, block by block and mark by mark as docutils reads them; titles as symbols at the level their marks came in, docutils' ids as their addresses, the first settled paragraph as file description, and the files that its directives, `:doc:`, `:download:` and relative addresses name. A `toctree` entry and `:doc:` name a document without its ending, looked for as `.rst`, `.md`, `.txt`, `.markdown`, `.ipynb`; `:glob:` takes `.rst` alone. A path from `/` is read from the folder with `conf.py`. |
+| **AsciiDoc** | `asciidoc.ts` | `.adoc`, `.asciidoc` | Hand-written, line by line as Asciidoctor reads them; titles of one line and of two, attributes the document sets, `include::` even inside a listing (it is how AsciiDoc shows a file of code), pictures under `imagesdir`, and the addresses of a module of Antora |
+| **Plain-Text Documents** | `plainText.ts` | `README`, `LICENSE`, `COPYING`, `NOTICE`, `CHANGELOG`, `AUTHORS`, `CONTRIBUTING`, with no extension or `.txt`, and with a suffix (`LICENSE-MIT`) | The first paragraph that says something; no symbols and no links |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
+
+What the readers of documents share, what a title becomes, where a path leads and when a file is said to be missing, is in [`documents.ts`](../../packages/engine/src/live-docs/adapters/documents.ts).
+
+## What does a document name?
+
+A guide in reStructuredText names files in more ways than a link, and the scan follows those the text settles by itself. Requests' `docs/api.rst` holds `.. autoclass:: requests.adapters.HTTPAdapter`, and a line leads from there to the class in `src/requests/adapters.py`: the Python reader is asked where an import of that name would lead, from each folder above the document and its `src`, the nearest first ([`pythonOriginOf`](../../packages/engine/src/live-docs/adapters/python.ts)). A module that is not found there is somebody else's, and nothing is said of it.
+
+Not followed, and so no line: a label that another document defines (`:ref:`, `<<place>>`), a name that Sphinx looks up among what documents describe (`:class:`, `:c:func:`), what `autosummary` lists, what stands in a directive that only a project's own extension knows, and an address with a substitution or an attribute that the document does not set. A paragraph with such a substitution in it is no description either, since what it says is not in the text.
+
+Held to docutils and Sphinx, and to Asciidoctor, by [`documents.oracle.test.ts`](../../tests/integration/live-docs/documents.oracle.test.ts) over the [documents kept for it](../../tests/integration/fixtures/documents/SOURCES.md), and by `npm run oracle:documents` over any folder. On January 1, 2027 it was run over the documents of seven projects (`automodule` left out, which Sphinx answers only by running the code):
+
+| Documents | Files | Titles | Links | Differences |
+| --- | --- | --- | --- | --- |
+| Requests, libuv, bedtools | 110 | 741 | 245 | 0 |
+| Flask | 78 | 462 | 193 | 0 |
+| Python 3.14 | 525 | 5,143 | 630 | 0 |
+| Sphinx 9.1 | 154 | 1,143 | 248 | 1: a title inside what a directive describes |
+| docutils | 60 | 1,384 | 86 | 0 |
+| Git 2.51 (AsciiDoc) | 920 | 3,864 | 264 | titles of 4 documents, no link: one stands under a condition, one behind an include that the comparison leaves empty, and two documents are in an older AsciiDoc, which Asciidoctor itself reads otherwise than it was meant |
 
 ## Script imports
 
@@ -63,6 +85,7 @@ A reader that looks for a file by its path and finds none says so ([`missingFile
 - **It says it of** a relative address in a page, a style sheet or a document whose last part has a file's ending (`css/gone.css`), a script's relative import, a project that a project or a solution names, a page directive's path, and a PowerShell load from the script's own folder.
 - **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, an ASP.NET handler (`WebResource.axd`), a C or C++ `#include` (the compiler's search path is not in the text), or a package.
 - **An address from the top of a site** (`/vendor/jquery.js`) is looked for in each folder above the page and in the usual roots (`public`, `wwwroot`). Where it is not found it counts as a value known at runtime, since no file here says where the top is.
+- **A document named without its ending** (`toctree`, `:doc:`) is said to be missing by the path Sphinx looks for first, `guide/gone.rst`. In reStructuredText and AsciiDoc a page (`api.html`) that is not there is one of the site made from the documents, and is not said to be missing; nor is a picture of an AsciiDoc document that does not say where its pictures lie (`imagesdir`).
 - **Case and escapes.** `Images/Logo.PNG` finds `images/logo.png` where one file matches, and `my%20logo.png` finds `my logo.png`. Where two files differ by case alone, neither is linked.
 - **A path that the leave-out list leaves out** is counted and never named, as everywhere.
 
@@ -109,6 +132,7 @@ A row's address is its file and its name, and where another row of the file has 
 | PowerShell | the enclosing named functions | none |
 | Go, Rust, Python | the receiver, the enclosing scope or the class | none yet |
 | Markdown | the enclosing headings' stateless GitHub slugs, joined by `.` (non-positional) | none |
+| reStructuredText and AsciiDoc | the enclosing titles' addresses as docutils and Asciidoctor make them, joined by `.` (non-positional) | none |
 | SQL and the other readers | none | none |
 
 Parameter types are kept reduced, never as written: type names and their shape (array, generic arguments, optional, pointer or reference), the last segment of a qualified name, a literal as its base type, an inline object as `{}`, a function type as `function`. A dot stands only as the three of a variable tail (`String...`); a list holding any other dot is not kept, so no reader can hand on a qualified name or a module path by mistake. No parameter name, default, attribute, comment or module path is kept, and a list is never cut short or stood for by a hash; [row-facts.test.ts](../../packages/engine/src/live-docs/adapters/row-facts.test.ts) holds each reader to it and [the left-out fixture](../../tests/integration/live-docs/left-out-fixture.ts) plants an overload typed by an import of a left-out file.

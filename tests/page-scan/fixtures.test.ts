@@ -11,7 +11,7 @@ import { FIXTURES } from "./fixtures";
 /**
  * That the folders the check scans in the page reach every reader the engine registers: each reads at least one file
  * the scan of some fixture discovers, chosen as the engine chooses (`analyzeWithLanguageAdapters`: by name first, then
- * by extension). Prints which fixture reaches which reader, and the extensions read by no reader (TypeScript and
+ * by extension, then by the shape of a name). Prints which fixture reaches which reader, and the extensions read by no reader (TypeScript and
  * JavaScript, which the compiler reads, among them).
  */
 
@@ -19,7 +19,9 @@ import { FIXTURES } from "./fixtures";
 function readerOf(file: string): string {
   const name = path.basename(file);
   const extension = path.extname(name).toLowerCase();
-  const reader = LANGUAGE_ADAPTERS.find((candidate) => candidate.fileNames?.includes(name)) ?? (extension ? LANGUAGE_ADAPTERS.find((candidate) => candidate.extensions.includes(extension)) : undefined);
+  const reader = LANGUAGE_ADAPTERS.find((candidate) => candidate.fileNames?.includes(name))
+    ?? (extension ? LANGUAGE_ADAPTERS.find((candidate) => candidate.extensions.includes(extension)) : undefined)
+    ?? LANGUAGE_ADAPTERS.find((candidate) => candidate.readsName?.(name));
   return reader ? reader.id : `(no reader) ${extension || name}`;
 }
 

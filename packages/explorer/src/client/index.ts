@@ -53,7 +53,6 @@ import { momentGround, todayGround, type PathGround } from "./history/moment-pat
 import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources";
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
-import { renderMarkdown } from "./markdown";
 import { missingOnMap, withMissing } from "./missing-files";
 import { activePalette, whenPaletteChanges } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
@@ -112,6 +111,7 @@ import { createOwnSettings, sharedDisplayChanges } from "./persistence/own-setti
 import { placeOf } from "./persistence/place";
 import { readPlainAddress } from "./persistence/plain-address";
 import { beyondCode, extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
+import { renderDocumentText } from "./reader-document";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { readSceneAddress } from "./scene/address";
@@ -525,7 +525,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!hasBundledDoc(docPath)) return undefined;
     let cached = docSectionCache.get(docPath);
     if (!cached) {
-      const html = renderMarkdown(bundledMarkdown![docPath]);
+      const html = renderDocumentText(docPath, bundledMarkdown![docPath], files[docPath]);
       const ids = new Set<string>();
       for (const match of html.matchAll(/<h[1-6]\s+id="([^"]+)">/gu)) {
         ids.add(match[1].replace(/&amp;/gu, "&").replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'"));

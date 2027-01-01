@@ -44,7 +44,7 @@ live-documentation pack --from-stored-form .live-documentation/scan.fpk --single
 
 The first command previews the scan without saving it. The second writes `.live-documentation/scan.fpk` by default. If you configured a different `root`, use that path for the last command. Keep generated files out of version control. Lint checks the scan’s integrity. An isolated file can be legitimate.
 
-Open `map.html` directly in your browser. This copy uses just the scan. It includes the facts the scanner recorded, such as names and descriptions. To gather full Markdown documents from disk as well, include `--workspace .` when packing. To build a fresh scanner, run `live-documentation pack --blank --output ../scanner.html`.
+Open `map.html` directly in your browser. This copy uses just the scan. It includes the facts the scanner recorded, such as names and descriptions. To gather the full text of its documents from disk as well, a licence and the authors among them, include `--workspace .` when packing. To build a fresh scanner, run `live-documentation pack --blank --output ../scanner.html`.
 
 Try a question about two files in your scan. Substitute their paths relative to the scanned folder.
 
@@ -105,7 +105,7 @@ Place `.live-documentation.config.json` at the root of the folder you document (
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `root` | `.live-documentation` | Where derived scan outputs (`scan.fpk`, `cache/`, `history/`) live |
-| `glob` | `["**/*"]` | Which files are scanned (everything except lock files and ignored paths) |
+| `glob` | `["**/*"]` | Which files are scanned (everything except lock files, which the scan counts, and ignored paths) |
 | `archetypeOverrides` | `{}` | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `unsupported`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) |
 | `exclude` | `[]` | Paths or globs the scan skips (vendored trees, sample data). `*` stands for anything inside one name, `**/` for any number of folders, none among them |
 | `bundleExclude` | `[]` | Limit extra linked documents gathered when packing. Files already scanned still contribute facts. |

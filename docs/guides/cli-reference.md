@@ -76,6 +76,8 @@ A partial scan (`--changed`, `--include`, or a narrow `--glob`) replaces the sav
 - Outside Git, discovery reads `.gitignore` files throughout the tree and applies configured `exclude` rules.
 - **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
 - Links leaving the folder are skipped and counted. A linked output directory stops the scan.
+- Lock files (`package-lock.json`, `Cargo.lock`, `uv.lock` and the like) are never on the map, since a tool writes them from a manifest that is.
+- What was left out is counted in one line (`Left out: git ignore 12; lock files 2.`), which the scan keeps and the Knowledge Center shows. `skipped` counts something else: files the run took up and could not map.
 - For `--changed` and history, the CLI reads the files itself and [limits what it asks Git](../../SECURITY.md#the-scanned-folder-is-read-never-run).
 - `<root>/cache/extraction-v1.json` stores local per-file facts. Every scan resolves cross-file references afresh. A tool fingerprint, file stats, a two-second guard for recent changes and content hashes govern reuse. The cache ignores itself in Git. `--dry-run` and `--check` leave it alone on disk. `--no-cache` bypasses it. See [what the cache retains](../../SECURITY.md#local-scans-and-sharing).
 
@@ -388,7 +390,7 @@ With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--boar
 **What a site build reads beside the scan:**
 
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
-- A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
+- A workspace build gathers the full text of scanned documents (Markdown, reStructuredText, AsciiDoc, and plain-text ones such as `LICENSE` and `AUTHORS`) and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
 - **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. A supplied list also applies to names of deleted files in history. `scan history` does not take a leave-out list. Use `--history none` when sharing if those exclusions matter.
 - **A prepared scene (`--scene`).** Made from what the build carries. Where it carries a history, git is also asked when each change was made, in what words, and how many lines of which files it touched. Only files that the scan or the carried history names are named. A part of a history says nothing of the time before it.
 
@@ -429,7 +431,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |
-| `--docs <shown\|hidden>` | Show or hide related/citing Markdown documents in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
+| `--docs <shown\|hidden>` | Show or hide documents of every format in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
 | `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
 | `--base <address>` | Base URL (`http://`, `https://`, or `file://`) or site path without query/fragment (default: none, outputting `/?s=…`; `file://` uses `#s=…`; cannot combine with `--view-code`) |
 | `--view-code` | Emit a portable `ld:…` view code instead of a URL (cannot combine with `--base`) |

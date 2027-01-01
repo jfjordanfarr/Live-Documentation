@@ -16,6 +16,7 @@ import {
   GIT_IGNORE,
   kindOf,
   leftOutRecord,
+  lockFilesRecord,
   NOT_LOOKED_INSIDE,
   OWN_OUTPUT,
   walkLeftOutRecord,
@@ -617,6 +618,11 @@ describe("createLeaveOutSession", () => {
       { reason: "git ignore, folders not looked inside", count: 2, detail: "2 folders" },
       { reason: "configuration exclude", count: 5, detail: "2 patterns" }
     ]);
+  });
+
+  it("words the lock files a scan met as an entry of their own, and nothing where it met none", () => {
+    expect(lockFilesRecord(3)).toEqual([{ reason: "lock files", count: 3, detail: "" }]);
+    expect(lockFilesRecord(0)).toEqual([]);
   });
 
   it("writes walkLeftOutRecord counts with English grouping whatever language the machine counts in", () => {

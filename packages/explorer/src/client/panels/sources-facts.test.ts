@@ -101,6 +101,7 @@ describe("the bundle's shape", () => {
     expect(scanLeftOutWords({ reason: "leave-out list, folders not looked inside", count: 3 }))
       .toEqual({ row: "left-out-by-list-folders", label: "Left out by the list", value: "3 folders left out whole, not looked inside" });
     expect(scanLeftOutWords({ reason: "version control", count: 1 }).value).toBe("1 file left out");
+    expect(scanLeftOutWords({ reason: "lock files", count: 2 })).toEqual({ row: "left-out-lock-files", label: "Left out: lock files", value: "2 files left out" });
     expect(scanLeftOutWords({ reason: "own output, folders not looked inside", count: 1 }).value).toBe("1 folder left out whole, not looked inside");
   });
 });

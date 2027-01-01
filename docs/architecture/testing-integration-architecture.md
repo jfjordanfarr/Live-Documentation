@@ -29,6 +29,7 @@ Integration suites run the real generator, stored-form sink, page-scan bundle, a
 | `powershell-oracle.test.ts`, `powershell-judged.test.ts` | PowerShell adapter against `pwsh` AST (`powershell-ast.json`, empty miss register) and hand-judged script-to-script wires |
 | `sql-generation.test.ts`, `sql-oracle.test.ts`, `sqlite-oracle.test.ts` | T-SQL, PL/SQL, PostgreSQL, and SQLite parsing/linking against independent SQL parser oracles |
 | `classic-scripts-oracle.test.ts`, `package-modules.oracle.test.ts` | Classic browser `<script>` chains and `package.json` module resolution against real oracles |
+| `documents.oracle.test.ts` | reStructuredText and AsciiDoc readers against docutils, Sphinx and Asciidoctor (`restructuredtext.json`, `asciidoc.json`; neither program needed) |
 | `typescript-paths.oracle.test.ts` | TypeScript checker bindings for the browser and Node history readers, and fresh links after changing only inherited paths or the package's module type |
 | `include-dirs.test.ts` | C/C++ quoted `#include` resolution against `scip-clang` under `-I` flags |
 | `polyglot-fixtures.test.ts`, `rosettaParity.test.ts` | Multi-language symbol/doc/edge smoke tests and 9-language Rosetta topology parity (regression alarm, not correctness oracle) |
