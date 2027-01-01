@@ -197,13 +197,13 @@ The owner explicitly warned against copying their prompt syntax (`2026-12-31.1.m
 
 ### B. Examples README (`material/README.examples.now.md`, 65 lines / 4,297 bytes)
 
-#### True and good
+#### True and good in the examples README
 - **Lines 5–9:** Opening with concrete real-world programs (screen reader, genomics, folder search) immediately justifies the repository to a non-programmer, and the unofficial disclaimer is clear and unambiguous.
 - **Line 13:** Explaining the mouse wheel ("Turn the mouse wheel over a building to go in... Turn the wheel back to come out") gives a newcomer their first physical control.
 - **Lines 27–60:** The build commands, `examples.json` schema, and `board.md` / `settings.json` explanation match `live-documentation-examples/build.mjs` and `.github/workflows/pages.yml`.
 - **Lines 62–65 (`Whose code it is`):** Clear, respectful, and accurate—verified against `git -C live-documentation-examples ls-files` (no upstream source is tracked; `work/` and `site/` are gitignored).
 
-#### Hollow
+#### Hollow in the examples README
 - **Line 5 (`a list of a few thousand file names doesn't tell you much. Here you can go in and look around.`):** Generic throat-clearing that never actually tells the reader *how many* projects are here (17 public programs plus Live Documentation itself) or *which* ones they are (not even naming NVDA, SAMtools, bedtools, or ripgrep!).
 - **Line 15 (`Most of these programs have been worked on for years, and their maps know it.`):** Cute filler ("their maps know it") where saying "Each map includes the project's git commit history" would be immediately clear.
 - **Line 23 (`which is a file like that too`):** Vague way to describe a ~7 MB standalone WebAssembly scanner HTML file.
