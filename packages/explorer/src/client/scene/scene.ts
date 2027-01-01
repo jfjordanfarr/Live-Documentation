@@ -1588,6 +1588,8 @@ let speed: Speed | undefined, /** How fast the piece goes that is written. */ go
 let chapters: Written["chapters"] = [], written: Piece | null = null, asked = 0, waits: { id: number; done: (answered: boolean) => void } | null = null; let tuner: Worker | null = null;
 /** What somebody has asked for before the piece was written: that it plays, and that it is saved, and as what. */
 const wished: Record<"play" | "MP3" | "MIDI", boolean> = { play: false, MP3: false, MIDI: false };
+/** When it last began by itself, because it had been asked for before it was written. Who presses again just then is still asking for it, and has not seen yet that it plays. */
+let beganLate = -Infinity; const STILL_ASKING = 400;
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" }));
 /** All there is to hear, put together when it is first asked for. */
 let matter: Matter | null = null; const allToHear = (): Matter => matter ??= matterOf(data);
@@ -1598,7 +1600,7 @@ function drawLink([i, j]: readonly [from: number, to: number], long: number): vo
 /** Who tunes and writes, beside the page. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker {
   if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(false); waits = null; } if (tuner) return tuner;
-  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = goesBy = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); const plays = wished.play && !playing; if (plays) startPlaying(); done(!plays); for (const as of ["MP3", "MIDI"] as const) if (wished[as]) { wished[as] = false; keepSong(as); } };
+  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = goesBy = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); const plays = wished.play && !playing; if (plays) { startPlaying(); beganLate = performance.now(); } done(!plays); for (const as of ["MP3", "MIDI"] as const) if (wished[as]) { wished[as] = false; keepSong(as); } };
   // One that fails is let go, and nobody is kept waiting for it: what plays goes on as it was.
   tuner.onerror = () => { tuner?.terminate(); tuner = null; for (const as of ["play", "MP3", "MIDI"] as const) wished[as] = false; if (!keeper.busy) bar?.kept(null); const last = waits; waits = null; if (written) speed = goesBy; last?.done(false); sayTime(); };
   tuner.postMessage({ matter: allToHear() }); return tuner;
@@ -1682,7 +1684,7 @@ const countsOn = (k: number): (readonly [list: readonly number[], sign: string, 
 /** The bar of time, where anything is known of the past: a mark for every day, or for every change. */
 const bar = piece.length || data.days ? timeIn(page.parent, page.room, slices.map((_, k) => ({ at: data.days ? data.days[k].at : piece[k].at, name: data.days ? data.days[k].name : dayWords(piece[k].at), words: largestOn[k] < 0 ? "" : piece[largestOn[k]].words ?? "", count: countOf(countsOn(k)) })), data.days ? { one: "day", many: "days" } : { one: "change", many: "changes" }, {
   go: (k, resting) => { clearTimeout(resting1); const on = Boolean(playing); if (on) stopPlaying(); if (!resting && took > 60) { ahead = k; sayTime(); resting1 = window.setTimeout(() => { ahead = null; toSlice(k); }, 160); return; } ahead = null; toSlice(k); if (on) startPlaying(); },
-  play: on => { if (on) startPlaying(); else stopPlaying(); }, goes: wanted => { speed = wanted; writeAnew(false); }, keep: () => keepSong("MP3")
+  play: on => { if (on) startPlaying(); else if (performance.now() - beganLate > STILL_ASKING) stopPlaying(); }, goes: wanted => { speed = wanted; writeAnew(false); }, keep: () => keepSong("MP3")
 }) : null;
 /** How long it took to go to another day, in milliseconds: while a hand moves along the bar only days that come quickly are gone to on the way. */
 let took = 0, resting1 = 0, ahead: number | null = null, timely = Boolean(bar) && !given.timeless; if (bar && timely) bar.hide(false);
