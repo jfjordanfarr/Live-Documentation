@@ -12,7 +12,8 @@
  * resolved the way rustc resolves it: `crate`, `super` and `self` name modules of
  * the tree; a first segment names a child module, an item or a `use` binding of
  * the current module, or a library crate of the workspace by its package name;
- * a `use` re-export is followed to the item it names. Every module a path names
+ * a `use` re-export is followed to the item it names, and so is an `extern crate`,
+ * under the name it is given. Every module a path names
  * is a dependency, and the item it ends on is a dependency on its file. A glob
  * import links the names the file uses. The standard library (`std`, `core`,
  * `alloc`) is not listed; other crates the workspace does not contain are listed
@@ -49,6 +50,12 @@ interface UseBinding {
   path: string[];
 }
 
+/** `extern crate a as b` binds `b` to the crate `a`, `extern crate a` binds `a` itself. */
+interface ExternCrate {
+  name:  string;
+  crate: string;
+}
+
 /** One module of a file: the file's own, or an inline `mod x { }`. */
 interface ModuleFacts {
   name?:        string;
@@ -65,6 +72,8 @@ interface ModuleFacts {
   paths:        string[][];
   /** Every bare name used in the module. */
   identifiers:  Set<string>;
+  /** `extern crate a as b;`: the crate and the name it has here. Its own name is the crate's whatever else is called so. */
+  crates:       ExternCrate[];
   /** Whether a `use` path was written as an import (its last segment is an imported name). */
   imported:     Set<string>;
 }
@@ -113,7 +122,7 @@ const STANDARD_TRAITS = new Set([
 ]);
 
 function newModule(name?: string): ModuleFacts {
-  return { name, items: new Map(), declared: [], testDeclared: [], inline: [], uses: [], globs: [], paths: [], identifiers: new Set(), imported: new Set() };
+  return { name, items: new Map(), declared: [], testDeclared: [], inline: [], uses: [], globs: [], paths: [], identifiers: new Set(), crates: [], imported: new Set() };
 }
 
 function position(node: SyntaxNode): { line: number; character: number } {
@@ -208,6 +217,9 @@ class FileExtractor {
         }
         case "use_declaration":
           this.readUse(node.childForFieldName("argument"), [], module, isPublic(node));
+          break;
+        case "extern_crate_declaration":
+          this.readExternCrate(node, module);
           break;
         case "impl_item":
           this.readImpl(node, module, scope, published);
@@ -436,6 +448,12 @@ class FileExtractor {
     visit(node, role);
   }
 
+  private readExternCrate(node: SyntaxNode, module: ModuleFacts): void {
+    const crate = node.childForFieldName("name")?.text;
+    // `extern crate self as b` names the crate this file is in.
+    if (crate) module.crates.push({ name: node.childForFieldName("alias")?.text ?? crate, crate });
+  }
+
   /** `use` trees, flattened into bindings, globs and paths. */
   private readUse(node: SyntaxNode | null, prefix: string[], module: ModuleFacts, pub: boolean): void {
     if (!node) return;
@@ -504,6 +522,9 @@ class FileExtractor {
     switch (node.type) {
       case "use_declaration":
         this.readUse(node.childForFieldName("argument"), [], module, isPublic(node));
+        return;
+      case "extern_crate_declaration":
+        this.readExternCrate(node, module);
         return;
       case "mod_item": {
         // A module declared inside a function body is rare; treat it like a top-level one of this module.
@@ -598,6 +619,7 @@ interface PackedRustModuleFacts {
   globs: Array<number | string[]>;
   paths: string[][];
   identifiers: string[];
+  crates: ExternCrate[];
   imported: string[];
 }
 
@@ -621,6 +643,7 @@ function packRustModule(module: ModuleFacts): PackedRustModuleFacts {
     }),
     paths: module.paths,
     identifiers: Array.from(module.identifiers),
+    crates: module.crates,
     imported: Array.from(module.imported)
   };
 }
@@ -637,6 +660,7 @@ function unpackRustModule(packed: PackedRustModuleFacts): ModuleFacts {
     globs: packed.globs.map((item) => (typeof item === "number" ? paths[item] : item)),
     paths,
     identifiers: new Set(packed.identifiers),
+    crates: packed.crates,
     imported: new Set(packed.imported)
   };
 }
@@ -904,13 +928,22 @@ interface Resolved {
   external?: string;
 }
 
-/** What `name` means inside `module`: a child module, an item, a `use` binding, or something a glob brings in. */
+/** What an `extern crate` names: this crate by `self`, a library of the workspace, or a crate the workspace does not hold. */
+function crateNamed(crate: string, from: Module, table: ModuleTable): Resolved {
+  const root = crate === "self" ? from.crate.root : table.libraries.get(crate)?.root;
+  return root ? { modules: [root] } : { modules: [], external: crate };
+}
+
+/** What `name` means inside `module`: a child module, an item, a `use` binding, an `extern crate`, or something a glob brings in. */
 function lookup(module: Module, name: string, table: ModuleTable, seen: Set<string>): Resolved | undefined {
   const child = module.children.get(name);
   if (child) return { modules: [child] };
   if (module.facts.items.has(name)) return { modules: [], item: { module, name } };
   const binding = module.facts.uses.find((use) => use.name === name);
-  if (binding) return resolvePath(binding.path, module, table, seen, true);
+  // `use memchr::memchr` binds the function by the name of its crate: on the way to it, the name at the head is the crate's.
+  if (binding && !seen.has(keyOf(module, binding.path))) return resolvePath(binding.path, module, table, seen, true);
+  const named = module.facts.crates.find((each) => each.name === name);
+  if (named) return crateNamed(named.crate, module, table);
   for (const globPath of module.facts.globs) {
     const target = resolvePath(globPath, module, table, seen, true);
     const source = target.modules[target.modules.length - 1];
@@ -921,9 +954,11 @@ function lookup(module: Module, name: string, table: ModuleTable, seen: Set<stri
   return undefined;
 }
 
+const keyOf = (from: Module, segments: string[]): string => `${from.file}|${from.facts.name ?? ""}|${segments.join("::")}`;
+
 /** What a path leads to. `used` is one of a `use` declaration, which the edition of 2015 reads from the root of the crate. */
 function resolvePath(segments: string[], from: Module, table: ModuleTable, seen = new Set<string>(), used = false): Resolved {
-  const key = `${from.file}|${from.facts.name ?? ""}|${segments.join("::")}`;
+  const key = keyOf(from, segments);
   if (seen.has(key)) return { modules: [] };
   seen.add(key);
 
@@ -945,10 +980,16 @@ function resolvePath(segments: string[], from: Module, table: ModuleTable, seen 
       index += 1;
     }
   } else {
-    const found = (used && from.crate.fromRoot && from !== from.crate.root ? lookup(from.crate.root, head, table, seen) : undefined) ?? lookup(from, head, table, seen);
+    const { root } = from.crate;
+    // A crate that the root names with `extern crate` is known by that name in every module of the crate.
+    const named = root.facts.crates.find((each) => each.name === head);
+    const found = (used && from.crate.fromRoot && from !== root ? lookup(root, head, table, seen) : undefined) ?? lookup(from, head, table, seen)
+      ?? (named && crateNamed(named.crate, root, table));
     if (found) {
       modules.push(...found.modules);
       if (found.item) return { modules, item: found.item };
+      // What follows the name is in a crate the workspace does not hold. The declaration that brought the name here lists it.
+      if (found.external) return { modules };
       current = modules[modules.length - 1];
       index = 1;
     } else if (table.libraries.has(head)) {
@@ -966,6 +1007,7 @@ function resolvePath(segments: string[], from: Module, table: ModuleTable, seen 
     if (!found) break;
     for (const module of found.modules) if (!modules.includes(module)) modules.push(module);
     if (found.item) return { modules, item: found.item };
+    if (found.external) break;
     current = modules[modules.length - 1];
   }
   return { modules };
@@ -1051,6 +1093,7 @@ function toDependencies(thisFile: string, table: ModuleTable): DependencyEntry[]
       const child = module.children.get(name);
       if (child) link(child.file);
     }
+    for (const { crate } of module.facts.crates) linkResolved(crateNamed(crate, module, table), undefined, true);
     for (const segments of module.facts.paths) {
       const imported = module.facts.imported.has(segments.join("::"));
       const fromUse  = imported || module.facts.globs.includes(segments);

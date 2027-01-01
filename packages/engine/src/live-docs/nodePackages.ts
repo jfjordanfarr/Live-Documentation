@@ -6,6 +6,9 @@
  * Only what the repository itself says is one package manager's workspace is taken for one: the members its
  * `pnpm-workspace.yaml`, its root `package.json` or its `lerna.json` lists, and a folder a manifest names by path
  * (`file:../shared`). A copy of a library kept in the tree for reading shares the library's name and is not it.
+ *
+ * A package may offer a file that only its build writes, from sources nothing names: a bundle, or a parser made from a
+ * grammar. The import then leads to the package's `package.json`, where the name it uses is declared.
  */
 import { minimatch } from "minimatch";
 import ts from "typescript";
@@ -182,5 +185,11 @@ async function fileOf(name: string, part: string, folder: string, root: string, 
     const file = candidates.map(toSource).find(each => each !== undefined);
     if (file) return file;
   }
-  return undefined;
+  return offers(manifest, part) ? toWorkspaceRelativePath(path.join(folder, "package.json"), root) : undefined;
+}
+
+/** Whether a manifest says that its package has something under a part of its name, be the file there or not. */
+function offers(manifest: Manifest, part: string): boolean {
+  if (manifest.exports !== undefined && manifest.exports !== null) return packageModules(manifest, part).length > 0;
+  return part !== "." || ["main", "module", "types"].some(key => typeof manifest[key] === "string" && manifest[key] !== "");
 }

@@ -5,7 +5,8 @@
  * appSettings keys, connection string names, WCF client endpoint names and WCF
  * service names, and the addresses its services listen on. Its dependencies
  * are the workspace types its endpoints and services name through `contract`
- * and `service name`, and, observed from configuration, the file that listens
+ * and `service name`, those that any element names through `type` (providers,
+ * modules, handlers, section readers), and, observed from configuration, the file that listens
  * on the address each client endpoint points at. A `packages.config` lists the
  * packages the project stands on.
  */
@@ -172,6 +173,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     const hostedContracts = new Map<XmlElement, Set<string>>();
     const serviceNames    = new Set<string>();
     const contractNames   = new Set<string>();
+    const typeNames       = new Set<string>();
     const pendingClients: Array<{ address: string; name?: string; binding?: string; scheme?: string; contract?: string }> = [];
     const pendingListeners: Array<{ address: string; binding?: string; scheme?: string; contract?: string }> = [];
     const repeatedNames = new Set<string>();
@@ -194,6 +196,10 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       // .NET's configuration system reads its own elements unprefixed; `<x:add>` is none of them.
       if (element.prefix !== undefined) continue;
       const under = (name: string) => xmlAncestor(element, name) !== undefined;
+      // `type="Shop.Providers.SqlProvider, Shop.Providers"`: the class .NET makes for a provider, a module, a handler or
+      // a section. A name with neither a namespace nor an assembly is a word of some section's own (`type="Text"`).
+      const typeName = attribute(element, "type")?.trim();
+      if (typeName && root.name === "configuration" && /^[\p{L}_][\p{L}\p{N}_.+`]*(?:\s*[,[]|$)/u.test(typeName) && /[.,]/u.test(typeName)) typeNames.add(typeName);
       switch (element.name) {
         case "add": {
           if (under("appSettings") && attribute(element, "key") !== undefined && attribute(element, "value") !== undefined) {
@@ -281,7 +287,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     // project declares, or several, is said, not drawn.
     const byFile = new Map<string, Set<string>>();
     const noticedKeys = new Set<string>();
-    const resolveConfigTypes = async (names: Iterable<string>, role: "service" | "contract") => {
+    const resolveConfigTypes = async (names: Iterable<string>, role: "service" | "contract" | "type") => {
       for (const typeName of names) {
         const { targets, reason } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile, role);
         if (reason) {
@@ -300,6 +306,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     };
     await resolveConfigTypes(serviceNames, "service");
     await resolveConfigTypes(contractNames, "contract");
+    await resolveConfigTypes(typeNames, "type");
 
     // Attach IIS-hosted empty/relative-address WCF endpoint contracts as openings on their `<service>` symbol so the
     // configuration itself is an honest server door even when the service class lives in an external assembly or VB.

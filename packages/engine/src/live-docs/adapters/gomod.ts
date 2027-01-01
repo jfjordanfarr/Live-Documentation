@@ -91,8 +91,13 @@ export function readGoMod(text: string): GoModFile {
   return file;
 }
 
+/** The replacement a `go.mod` writes for a module at the version it requires, if any. */
+export function replacementOf(goMod: GoModFile, module: string, version: string | undefined): GoModFile["replaces"][number] | undefined {
+  return goMod.replaces.find((replace) => replace.path === module && (replace.version === undefined || replace.version === version));
+}
+
 /** True for a replacement that names a folder rather than a module, as Go tells them: a path starting `./`, `../` or `/`, or a Windows drive. */
-function isFolder(target: string): boolean {
+export function isFolder(target: string): boolean {
   return /^(?:\.\.?[/\\]|\/|[A-Za-z]:[/\\])/u.test(target);
 }
 
@@ -107,7 +112,7 @@ export const goModAdapter: LanguageAdapter = {
     const directory = path.dirname(input.absolutePath);
     const dependencies = new ManifestDependencies();
     for (const requirement of goMod.requires) {
-      const replacement = goMod.replaces.find((replace) => replace.path === requirement.path && (replace.version === undefined || replace.version === requirement.version));
+      const replacement = replacementOf(goMod, requirement.path, requirement.version);
       if (replacement && isFolder(replacement.target)) {
         const linked = manifestIn(replacement.target, directory, GO_MOD, context);
         if (linked) {
