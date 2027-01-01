@@ -17,3 +17,7 @@ Each is a page of its own with the same three waits in it; beside them stands wh
 ![It fills](it-fills.jpg)
 
 The owner's eye chooses. Nothing of this is in the product.
+
+## The owner's answers, January 1, 16:04 UTC
+
+"[D]o we have big pauses on door entries now? I feel like once you got it rather seamless for the mesh inside to be rendered through the windows with the consistent lighting, we didn't have to worry much about pauses in those scenarios." So none of the three forms is built. They asked for the halts to be measured instead: [where the page stands still](../halts/README.md).

@@ -18,13 +18,8 @@ export const SOUNDS = {
 } as const;
 /** The name of a sound: one of those, or an instrument. */
 export type Sound = keyof typeof SOUNDS | Instrumental;
-/**
- *
- */
-export const /**
- *
- */
-isSound = (name: string): name is Sound => Object.hasOwn(SOUNDS, name) || isInstrument(name);
+/** Whether this is the name of one of them. */
+export const isSound = (name: string): name is Sound => Object.hasOwn(SOUNDS, name) || isInstrument(name);
 /** How a voice sounds: one of these, or one built by hand (`patch.ts`), how loud it is, and what is taken from its low and high end or given to it. */
 export interface Voiced { sound: Sound | "Own"; loud: number; patch?: Patch; bands?: Bands }
 /** How each kind of thing sounds. */
@@ -41,7 +36,7 @@ export interface Playing { voices: Voices; reach: Reach; /** How loud a figure i
 /** Each pitch is written out by itself, up to so many: one that is read just as it stands is added up five times as fast. Past that, every third of an octave is, and between them a note is played a little faster or slower. */
 const OWN = 420, GRID = 3, LOWEST = 65.4, /** For how long at most, in milliseconds, new pitches are written out for one stretch, before the nearest of those third octaves has to do. */ PATIENCE = 60;
 /** The names of voices and fates by their place, so that a piece can be handed over as plain numbers. */
-const VOICES: readonly Voice[] = ["code", "test", "words", "thing", "unread", "roots", "ties"], FATES: readonly Fate[] = ["came", "changed", "left"];
+const VOICES: readonly Voice[] = ["code", "test", "words", "thing", "unread", "roots", "ties", "wires"], FATES: readonly Fate[] = ["came", "changed", "left"];
 
 /** One note written out, from a soft edge until it can no longer be heard. A damped turning point is as good as a sine and a decay, and twenty times as quick. */
 export function writtenOut(rate: number, sound: keyof typeof SOUNDS, f: number): Float32Array {
@@ -65,8 +60,8 @@ function backward(table: Float32Array, rate: number): Float32Array {
 /** A piece as plain numbers, which can be handed to a worker: its notes, and what rings along, each with the building it is heard from. */
 export interface Packed { notes: { at: Float64Array; hertz: Float32Array; loud: Float32Array; side: Float32Array; fore: Float32Array; voice: Uint8Array; how: Uint8Array; house: Int16Array; long: Float32Array; way: Uint8Array; again: Float32Array; /** How hard, from 0 to 1; less than nothing where it is as hard as it is loud. */ hard: Float32Array }; rings: { at: Float64Array; rise: Float32Array; hertz: Float32Array; loud: Float32Array; long: Float32Array; side: Float32Array; fore: Float32Array; house: Int16Array } }
 /** Packs a piece. `houseOf` says in which building a file stands. */
-export function packed({ notes, rings }: Pick<Score, "notes" | "rings">, houseOf: (file: number) => number): Packed {
-  return {
+export function packed({ notes: all, rings }: Pick<Score, "notes" | "rings">, houseOf: (file: number) => number): Packed {
+  const notes = all.filter(({ silent }) => !silent); return {
     notes: { at: Float64Array.from(notes, one => one.at), hertz: Float32Array.from(notes, one => one.hertz), loud: Float32Array.from(notes, one => one.loud), side: Float32Array.from(notes, one => one.side[0]), fore: Float32Array.from(notes, one => one.side[1]), voice: Uint8Array.from(notes, one => VOICES.indexOf(one.voice)), how: Uint8Array.from(notes, one => FATES.indexOf(one.how)), house: Int16Array.from(notes, one => one.house ?? houseOf(one.files[0])), long: Float32Array.from(notes, one => one.long ?? 0), way: Uint8Array.from(notes, one => one.way === "in" ? 1 : one.way === "out" ? 2 : 0), again: Float32Array.from(notes, one => one.again ?? 0), hard: Float32Array.from(notes, one => one.hard ?? -1) },
     rings: { at: Float64Array.from(rings, one => one.at), rise: Float32Array.from(rings, one => one.rise), hertz: Float32Array.from(rings, one => one.hertz), loud: Float32Array.from(rings, one => one.loud), long: Float32Array.from(rings, one => one.long), side: Float32Array.from(rings, one => one.side[0]), fore: Float32Array.from(rings, one => one.side[1]), house: Int16Array.from(rings, one => houseOf(one.files[0])) }
   };

@@ -5,6 +5,8 @@
  */
 import { AdditiveBlending, BackSide, Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from "three";
 
+import { SCENE_MARKS } from "../palette";
+
 /** What every material reads: how wide the eye stands open, how far off the place looked at is, how much of the room still comes through the skins one has gone into, and how far what changed has been made to shine. */
 export const eyeOpen = { value: 1 }, glare = { value: 1 }, near = { value: 1 }, sunColour = { value: new Vector3(1, 0.9, 0.7) }, sunFrom = { value: new Vector3(-0.5, 0.8, 0.3) }, through = { value: 1 }, change = { value: 0 }, /** How large a file is drawn at least, in the world's measure at arm's length: one that is there is seen. */ least = { value: 0 }, /** How much larger still one that changed is, as long as they are few. */ swell = { value: 1.5 }, /** Whether files are struck one after another: then one that is grows for a moment, and has a glow round it. */ pluck = { value: 0 };
 const FADE = "float veil(float depth, float near){ return smoothstep(near * .30, near * .62, depth); }", EYE = "uniform float uEye; vec3 seen(vec3 c){ return 1. - exp(-uEye * 2.1 * c); }", OUT = "#include <colorspace_fragment>\n",
@@ -58,11 +60,13 @@ export const walls = (light: unknown, half: Vector3, round: boolean, holes: Hole
       c *= mix(vec3(1.), exp(-length(vLook) * vec3(.0085, .0022, .0019)), .85);
       gl_FragColor = vec4(lit(seen(c * uThrough), gold * uThrough * uThrough), 1. - gap);\n${OUT} }` });
 
+/** The amber of a warning, as on the sign before a building: no palette changes it. */
+const doubt = { value: new Color(SCENE_MARKS.doubt[1]) };
 /** The files: each two triangles that face the eye, shaded as a ball in the light that reaches it. Those that have nearly gone are drawn apart, since what cannot be seen must not hide what stands behind it. */
-export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: !faint, uniforms: { uFaint: { value: faint ? 1 : 0 }, uNear: near, uEye: eyeOpen, uSunny: sunColour, uChange: change, uLeast: least, uSwell: swell, uPluck: pluck },
-  vertexShader: `uniform float uFaint, uNear, uLeast, uSwell, uChange, uPluck; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute vec4 way; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep;
-    void main(){ vAt = position.xy; vTone = tone; vAll = all; vOne = one; vWay = mat3(viewMatrix) * way.xyz; vGold = way.w; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vDeep = -mid.z; float r = where.w > 0. ? max(where.w * (1. + .75 * uPluck * vGold), uLeast * vDeep * (1. + uSwell * vGold * uChange)) : 0.; mid.xy += position.xy * r * 1.03; gl_Position = projectionMatrix * mid; float shown = tone.a * veil(vDeep, uNear); if (shown < .012 || (shown < .6) != (uFaint > .5)) gl_Position = vec4(2., 2., 2., 1.); }`,
-  fragmentShader: `uniform float uNear; uniform vec3 uSunny; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep; ${FADE} ${EYE} ${GOLD}
+export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: !faint, uniforms: { uFaint: { value: faint ? 1 : 0 }, uNear: near, uEye: eyeOpen, uSunny: sunColour, uChange: change, uLeast: least, uSwell: swell, uPluck: pluck, uDoubt: doubt },
+  vertexShader: `uniform float uFaint, uNear, uLeast, uSwell, uChange, uPluck; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute vec4 way; attribute float partly; varying float vPartly; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep;
+    void main(){ vAt = position.xy; vPartly = partly; vTone = tone; vAll = all; vOne = one; vWay = mat3(viewMatrix) * way.xyz; vGold = way.w; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vDeep = -mid.z; float r = where.w > 0. ? max(where.w * (1. + .75 * uPluck * vGold), uLeast * vDeep * (1. + uSwell * vGold * uChange)) : 0.; mid.xy += position.xy * r * 1.03; gl_Position = projectionMatrix * mid; float shown = tone.a * veil(vDeep, uNear); if (shown < .012 || (shown < .6) != (uFaint > .5)) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uNear; uniform vec3 uSunny, uDoubt; varying float vPartly; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep; ${FADE} ${EYE} ${GOLD}
     void main(){ float rr = dot(vAt, vAt); if (rr > 1.) discard; vec3 n = vec3(vAt, sqrt(1. - rr)); float edge = smoothstep(1., 1. - max(.02, fwidth(rr) * 1.6), rr), turn = dot(n, vWay), wrap = clamp(.42 + .58 * turn, 0., 1.);
       vec3 light = vAll.rgb * (1.15 + .3 * n.y) + vOne * wrap * wrap * 1.35, c = vTone.rgb * light + vOne * pow(max(0., dot(reflect(vec3(0., 0., -1.), n), vWay)), 14.) * .30;
       // What the sun or the moon falls on takes the light and shines with it in its own colour, by day and by night.
@@ -71,7 +75,9 @@ export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ tr
       float far = mix(1., .58, smoothstep(.82, 1.45, vDeep / uNear)); c *= far;
       float a = vTone.a * edge * veil(vDeep, uNear); if (a < .01) discard; vec3 own = vTone.rgb * (.44 + .30 * n.z + .18 * max(0., n.y)) * far; 
       // It is seen by its own colour, and on the side toward a light by that light as well: what stands beside something that shines says so.
-      float hue = smoothstep(0., .35, vGold * uChange); vec3 fromSide = seen(mix(vTone.rgb, vec3(1.), .22) * vOne * smoothstep(.35, 1., wrap) * 2.2); own = 1. - (1. - min(own, vec3(.98))) * (1. - fromSide * far); gl_FragColor = vec4(lit(mix(max(seen(c), own), max(seen(c), sunlit), vAll.w) * (1. - .92 * hue), max(vGold, .6 * hue) * (.62 + .38 * n.z)), a);\n${OUT} }` });
+      float hue = smoothstep(0., .35, vGold * uChange); vec3 fromSide = seen(mix(vTone.rgb, vec3(1.), .22) * vOne * smoothstep(.35, 1., wrap) * 2.2); own = 1. - (1. - min(own, vec3(.98))) * (1. - fromSide * far); gl_FragColor = vec4(lit(mix(max(seen(c), own), max(seen(c), sunlit), vAll.w) * (1. - .92 * hue), max(vGold, .6 * hue) * (.62 + .38 * n.z)), a);
+      // A file that was read only in part has a ring with pieces missing, in the amber of the sign before its building.
+      if (vPartly > .5) { float turn = fract(atan(vAt.y, vAt.x) / 6.2831853 * 3. + .25), r = sqrt(rr), soft = fwidth(r), inner = 1. - clamp(4.5 * soft, .035, .24); gl_FragColor.rgb = mix(gl_FragColor.rgb, uDoubt * far, smoothstep(inner - soft, inner, r) * (1. - smoothstep(.70, .74, turn))); }\n${OUT} }` });
 
 /** The cloud round a file, as wide and as dense as many others use it: size is what a file offers, and this is what is asked of it. */
 export const clouds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPluck: pluck, uNear: near, uEye: eyeOpen, uChange: change },

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SceneData } from "../payload";
 import type { Note } from "./cadence";
+import { heardIn } from "./heard";
 import { matterOf } from "./matter";
 import { packed, REACH } from "./mixer";
 import { RATE } from "./mp3";
@@ -28,6 +29,7 @@ describe("all there is to hear of a scene", () => {
     expect(matter.links.map(({ slice, from, to, houses, first, far }) => [slice, from, to, houses, first, +far.toFixed(2)])).toEqual([[40, 3, 2, [1, 1], false, 0.59], [40, 2, 0, [1, 0], true, 1]]);
   });
 });
+describe("a project whose files are all of one size", () => { it("has a measure for how much one of them was larger once", () => { for (const { size, ball } of heardIn(data).values()) { expect(size).toBe(0); expect(ball).toBeLessThanOrEqual(2); } }); });
 describe("notes that were found ahead of time", () => {
   const pitches = [0, 1, 2, 3].map(file => [file, 1 + file / 12] as const), matter = { ...matterOf(data), pitches }, heard = (steps: readonly number[]): number[] => [...writer(matter)({ id: 0, settings: { ...FIRST, steps }, speed: "each", retune: true }).answer.pitches];
   it("are taken for the tuning a map begins with, and for no other, whoever asks first", () => { expect(heard(FIRST.steps!)).toEqual(pitches.map(([, pitch]) => pitch)); const other = heard([0, 4, 6, 7, 11]); for (const pitch of other) expect([0, 4, 6, 7, 11]).toContain(Math.round(12 * pitch) % 12); });

@@ -37,7 +37,7 @@
  */
 
 import { fork, type ChildProcess } from "node:child_process";
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -71,9 +71,9 @@ export class Scratch {
   private readonly folders = new Set<string>();
   private readonly children = new Set<ChildProcess>();
 
-  /** A new empty folder, held until {@link release}. */
-  async folder(prefix: string): Promise<string> {
-    const made = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+  /** A new empty folder, held until {@link release}. Made in one step: a signal that came between making and holding it would leave it behind. */
+  folder(prefix: string): string {
+    const made = mkdtempSync(path.join(os.tmpdir(), prefix));
     this.folders.add(made);
     return made;
   }
@@ -100,9 +100,10 @@ export class Scratch {
 
   /** Runs `work`; a SIGINT or SIGTERM meanwhile ends every process held and removes every folder held, then exits. */
   async during<T>(work: () => Promise<T>): Promise<T> {
-    const stop = (signal: NodeJS.Signals): void => {
+    const stop = (): void => {
       for (const child of this.children) {
-        child.kill(signal);
+        // At once, whatever it is doing: one that still wrote would bring its folder back.
+        child.kill("SIGKILL");
       }
       for (const folder of this.folders) {
         rmSync(folder, { recursive: true, force: true });
@@ -145,7 +146,7 @@ export interface RegenerationContext {
   scratch: Scratch;
   progress: (line: string) => void;
   /** What starts a worker: {@link startWorker} unless a test hands a stand-in. */
-  startWorker?: (context: RegenerationContext) => Promise<Worker>;
+  startWorker?: (context: RegenerationContext) => Worker | Promise<Worker>;
 }
 
 /**
@@ -318,11 +319,11 @@ export interface Worker {
  * summarizingEnvironment} and nothing else of the command's; each tree's own environment is set by the worker for the
  * task that summarizes in it.
  */
-async function startWorker(context: RegenerationContext): Promise<Worker> {
+function startWorker(context: RegenerationContext): Worker {
   const bundled = isBundledCli();
   const worker = bundled ? bundledCliFile() : path.join(__dirname, `summarizeChange${path.extname(__filename)}`);
   const mode = bundled ? "--internal-history-worker" : "--worker";
-  const folder = await context.scratch.folder("live-docs-history-");
+  const folder = context.scratch.folder("live-docs-history-");
   const workerArgs = context.workspaceRoot !== undefined
     ? [mode, context.store, folder, context.workspaceRoot]
     : [mode, context.store, folder];

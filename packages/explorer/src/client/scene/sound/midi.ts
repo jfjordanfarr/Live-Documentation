@@ -18,7 +18,7 @@ const BEATS: Readonly<Record<Pace, number>> = { years: 3, months: 4, weeks: 7, d
 /** How finely a beat is cut. */
 const TICKS = 480;
 /** What plays, and the program of General MIDI nearest to it, counted from nothing. */
-const PROGRAMS: Readonly<Record<StruckName | HeldName, number>> = { Marimba: 12, Xylophone: 13, Glockenspiel: 9, Vibraphone: 11, "Tubular bell": 14, Chimes: 112, Kalimba: 108, "Wood block": 115, "Plucked string": 45, Trombone: 57, Horn: 60, "Pan flute": 75, Cellos: 48, Violins: 48 };
+const PROGRAMS: Readonly<Record<StruckName | HeldName | "Bubble", number>> = { Marimba: 12, Xylophone: 13, Glockenspiel: 9, Vibraphone: 11, "Tubular bell": 14, Chimes: 112, Kalimba: 108, "Wood block": 115, "Plucked string": 45, Trombone: 57, Horn: 60, "Pan flute": 75, Basses: 43, Cellos: 48, Violins: 48, "Warm pad": 89, "Airy pad": 88, Bubble: 115 };
 /** The same for sounds that are no instrument there is. */
 const PLAIN: Readonly<Record<string, number>> = { Pure: 79, Pluck: 24, Own: 80 };
 /** How long a note is written that is only struck, in seconds. */
@@ -45,7 +45,7 @@ export function midiOf({ score: { notes, bars = [], length } }: Piece, { voices,
   // Every note is as far off the piano's as every other, since all of them stand on the same lowest one.
   const heights = notes.map(({ hertz }) => 69 + 12 * Math.log2(hertz / 440)), off = heights.map(height => height - Math.round(height)).sort((a, b) => a - b)[heights.length >> 1] ?? 0;
   const put = (note: Note, when: number, much: number): void => { const voice = voices[note.voice]; if (voice.loud < 0.02) return; const hertz = heightOf(voice, { hertz: note.hertz, reach }), [name, program] = plays(voice, hertz, (note.long ?? 0) > 0), key = hold(Math.round(69 + 12 * Math.log2(hertz / 440) - off), 0, 127), one = tracks.get(name) ?? tracks.set(name, { program, events: [], loud: 0 }).get(name)!, from = tickOf(when), loud = hold(Math.round(127 * Math.sqrt(hold(much * voice.loud, 0, 1))), 1, 127), until = Math.max(from + 1, tickOf(when + (note.long ?? STRUCK))); one.events.push({ tick: from, order: 5, bytes: [144, key, loud] }, { tick: until, order: 4, bytes: [128, key, 0] }); one.loud += much; };
-  for (const note of notes) { put(note, note.at, note.loud); if (note.again && echo > 0.02) put(note, note.at + note.again, note.loud * echo); }
+  for (const note of notes) { if (note.silent) continue; put(note, note.at, note.loud); if (note.again && echo > 0.02) put(note, note.at + note.again, note.loud * echo); }
   const bent = hold(Math.round(8192 + off * 4096), 0, 16383), own = [...tracks].sort((a, b) => b[1].events.length - a[1].events.length).map(([name, { program, events }], i) => { const channel = [...Array(16).keys()].filter(c => c !== DRUMS)[i % 15]; for (const one of events) one.bytes[0] |= channel; return track([{ tick: 0, order: 0, bytes: text(3, name) }, { tick: 0, order: 1, bytes: [192 | channel, program] }, ...(Math.abs(off) > 0.03 ? [{ tick: 0, order: 2, bytes: [224 | channel, bent & 127, bent >> 7] }] : []), ...events]); });
   return Uint8Array.from([77, 84, 104, 100, 0, 0, 0, 6, 0, 1, ...big(own.length + 1, 2), ...big(TICKS, 2), ...track(lead), ...own.flat()]);
 }

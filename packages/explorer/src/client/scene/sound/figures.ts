@@ -64,11 +64,11 @@ const HALF = 6;
 const chordOn = (scale: readonly number[], root: number, tones: number): number[] => Array.from({ length: Math.min(scale.length, tones) }, (_, k) => scale[(root + k * (scale.length > 5 ? 3 : 2)) % scale.length]);
 /**
  * The notes of a broken chord that lie nearest to these, which go up: a tone of its own for each, and none farther than `most`
- * semitones. Where no chord is given it is the one that suits best, and where none does they stay as they are.
+ * semitones. The chord is the one that suits best, and where none does they stay as they are.
  */
-export function chordNear(pitches: readonly number[], scale: readonly number[], most: number, given?: number): number[] {
+export function chordNear(pitches: readonly number[], scale: readonly number[], most: number): number[] {
   const own = pitches.map(p => 12 * p), n = own.length, steps = scale.length; if (most < 0.1 || steps < 3) return [...pitches]; let least = Infinity, found: number[] | null = null;
-  for (let root = given ?? 0; root < (given === undefined ? steps : given + 1); root++) {
+  for (let root = 0; root < steps; root++) {
     const chord = chordOn(scale, root, Math.max(4, n)), low = Math.floor((own[0] - most) / 12) - 1, high = Math.ceil((own[n - 1] + most) / 12), tones = [...new Set(Array.from({ length: high - low + 1 }, (_, o) => chord.map(step => 12 * (low + o) + step)).flat())].sort((a, b) => a - b);
     // The best place for each, short of the next one's.
     let cost = tones.map(tone => Math.abs(tone - own[0]) <= most ? Math.abs(tone - own[0]) : Infinity); const way: Int16Array[] = [];
@@ -111,12 +111,18 @@ export function figuresOf(joins: Joins, pitchOf: (file: number) => number, scale
 }
 /** How long a chord stands at least where there are no bars, in seconds; what each tone costs that it does not share with the one before, against notes that lie so many semitones beside it; what it costs to stand beside the chord, against rubbing with what still sounds. */
 const CHORD = 2.2, MOVES = 0.04, RUBS = 0.5;
+/** Within how many seconds two notes are struck together, to an ear. */
+const TOGETHER = 0.03;
 /** How far a note gives way to the chord, in semitones: a step. */
 export const SHADE = 2.1;
 /**
  * Lets everything that is heard in the same few seconds rest on one chord. Which one is asked of the notes: that which they lie
  * nearest to, unless the one before does nearly as well, and rather one that shares most of its tones. Then every note leans to its tones where they are a step
  * away at most, and stays the one it is where not. So one chord leads to the next as the work went on from some files to others, and nobody has written it.
+ *
+ * Only what is struck together leans. A note struck by itself stays its own, as the passing notes of a tune do, and so does a figure, which is a chord already and is to be the same
+ * one wherever it comes. Until the evening of January 1, 2027 all of them leaned, and 97 notes of 100 stood on the chord of their bar; in music for mallets, for the piano and in songs it is
+ * 75 to 86. A file is now a quarter of a semitone off its own note on average, where it was two thirds.
  *
  * How far a note leans is where two goods pull against each other: to know a file by its sound, and music that hangs together. The owner, January 1, 2027: a file's
  * "pitch should be within the same ballpark on repeat plucks", and we go for "maximum of competing concerns". Measured over its whole range, a step is where both together are most:
@@ -127,12 +133,10 @@ export function inChords(notes: readonly Note[], pitchOf: (file: number) => numb
   for (const { at, files: [file], loud, voice } of notes) { if (file === undefined || voice === "roots" || voice === "ties") continue; const w = windowAt(at), q = Math.round((((12 * pitchOf(file)) % 12) + 12) % 12 * 4) % 48; sum[w] += loud; for (let root = 0; root < steps; root++) beside[root][w] += loud * off[root][q]; }
   const back: Int8Array[] = []; let cost = new Float64Array(steps); for (let w = 0; w < count; w++) { const came = new Int8Array(steps), next = new Float64Array(steps); for (let root = 0; root < steps; root++) { let from = root; for (let was = 0; was < steps; was++) if (cost[was] + other[was][root] < cost[from] + other[from][root]) from = was; came[root] = from; next[root] = cost[from] + other[from][root] + (sum[w] ? beside[root][w] / sum[w] : 0); } back.push(came); cost = next; }
   const chords = new Int8Array(count); let root = cost.indexOf(Math.min(...cost)); for (let w = count - 1; w >= 0; w--) { chords[w] = root; root = back[w][root]; }
-  const sung = new Map<number, Note[]>(); for (const note of notes) if (note.sung !== undefined) (sung.get(note.sung) ?? sung.set(note.sung, []).get(note.sung)!).push(note);
-  for (const own of sung.values()) { const byFile = new Map<number, Note[]>(); for (const note of own) (byFile.get(note.files[0]) ?? byFile.set(note.files[0], []).get(note.files[0])!).push(note); const up = [...byFile.values()].sort(([a], [b]) => a.hertz - b.hertz), tones = chordNear(up.map(([note]) => Math.log2(note.hertz / lowest)), scale, SHADE * give, chords[windowAt(own[0].at)]); up.forEach((strokes, i) => { for (const note of strokes) note.hertz = lowest * 2 ** tones[i]; }); }
-  // What is heard once leans to the chord as well, unless another file has just had that tone, for two files never sound as one for the sake of a chord, or it would stand a step beside a note that still sounds.
-  const tones = Array.from({ length: steps }, (_, root) => chordOn(scale, root, 4)), sounding: { at: number; file: number; pitch: number }[] = []; for (const note of notes) {
-    const [file] = note.files; if (file === undefined || note.voice === "roots" || note.voice === "ties") continue; while (sounding.length && note.at - sounding[0].at > 0.35) sounding.shift(); const pitch = 12 * Math.log2(note.hertz / lowest);
-    if (note.sung === undefined && !note.ends) {
+  // It leans unless another file has just had that tone, for two files never sound as one for the sake of a chord, or it would stand a step beside a note that still sounds.
+  const tones = Array.from({ length: steps }, (_, root) => chordOn(scale, root, 4)), sounding: { at: number; file: number; pitch: number }[] = [], struck = notes.filter(({ files, voice }) => files.length && voice !== "roots" && voice !== "ties"), close = (a: Note, b: Note | undefined): boolean => b !== undefined && Math.abs(a.at - b.at) < TOGETHER; for (const [i, note] of struck.entries()) {
+    const [file] = note.files; while (sounding.length && note.at - sounding[0].at > 0.35) sounding.shift(); const pitch = 12 * Math.log2(note.hertz / lowest);
+    if (note.sung === undefined && !note.ends && (close(note, struck[i - 1]) || close(note, struck[i + 1]))) {
       const rubs = (to: number): number => sounding.reduce((sum, one) => { const off = Math.abs(one.pitch - to); return sum + (off < 0.4 ? one.file === file ? 0 : 1 : off < 1.4 ? 0.6 : off < 2.6 ? 0.35 : 0) * Math.max(0.3, Math.min(1, (72 - to) / 48)); }, 0);
       let to = pitch, least = rubs(pitch) + RUBS; for (const tone of tones[chords[windowAt(note.at)]]) { const near = tone + 12 * Math.round((pitch - tone) / 12), off = Math.abs(near - pitch), against = rubs(near) + 0.12 * off; if (off <= SHADE * give + 0.01 && against < least) { least = against; to = near; } } if (to !== pitch) note.hertz = lowest * 2 ** (to / 12); sounding.push({ at: note.at, file, pitch: to });
     } else sounding.push({ at: note.at, file, pitch });

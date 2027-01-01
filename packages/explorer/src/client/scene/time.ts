@@ -31,7 +31,7 @@ const SPEEDS: Readonly<Record<Speed, readonly [name: string, means: string]>> = 
 const GAP = 12;
 
 /** Stands the bar in the page. */
-export function timeIn(parent: HTMLElement, room: HTMLElement, steps: readonly { at: number; name: string; words: string; count: string }[], unit: { one: string; many: string }, asked: TimeAsked): { show(what: TimeShown): void; hide(hidden: boolean): void; jumped(): void; /** How much of a recording is done, from 0 to 1, or that none is under way. */ kept(share: number | null): void; dispose(): void } {
+export function timeIn(parent: HTMLElement, room: HTMLElement, steps: readonly { at: number; name: string; words: string; count: string }[], unit: { one: string; many: string }, asked: TimeAsked): { show(what: TimeShown): void; hide(hidden: boolean): void; jumped(): void; /** How much of a recording is done, from 0 to 1, or that none is under way. */ kept(share: number | null): void; /** Whether the piece is being written anew. */ writes(on: boolean): void; dispose(): void } {
   let range: HistoryRange | null = null, last: TimeShown | null = null, shown = false; const dates = steps.map(({ at }) => new Date(at).toISOString()), commits: CommitInfo[] = steps.map(({ words }, i) => ({ id: "", parents: [], date: dates[i], subject: words })), names = steps.map(({ name }) => name), counts = steps.map(({ count }) => count), final = steps.length - 1;
   const again = (): void => { if (last) show(last); }, within = (next: HistoryRange | null): void => { range = next; again(); };
   const bar = createScrubber({
@@ -44,9 +44,9 @@ export function timeIn(parent: HTMLElement, room: HTMLElement, steps: readonly {
     last = what; const { step, playing, much, part, name, count, counted, words, lengths, speed } = what, moved = much.flatMap((each, i) => each > 0 ? [i] : []);
     bar.sync({
       steps: final, step, range: range ?? [0, final], commits, dates, names, counts, axis: "time", model: rangedTickModel({ dates, ticks: { major: moved, minor: [], much }, pinned: part, granularity: "auto", axis: "time" }, range ?? [0, final]), valueText: `${name}: ${words || counted}`, date: name, hash: count, hashTitle: counted, truncated: null, playing,
-      rate: Math.max(1, lengths.findIndex(each => each.speed === speed) + 1), rates: lengths.map(({ speed: own, takes, each }, i) => [i + 1, `${SPEEDS[own][0]} \u00b7 ${inWords(takes)}`, `${SPEEDS[own][1]}${each < 1.15 ? "" : `. About ${each < 9.5 ? each.toFixed(1) : Math.round(each)} changes to a stroke`}`]), authors: { carried: false, shown: false }, details: false, notice: words || null
+      rate: Math.max(1, lengths.findIndex(each => each.speed === speed) + 1), rates: lengths.map(({ speed: own, takes, each }, i) => [i + 1, `${SPEEDS[own][0]} \u00b7 ${inWords(takes)}`, `${SPEEDS[own][1]}${each === undefined || each < 1.15 ? "" : `. About ${each < 9.5 ? each.toFixed(1) : Math.round(each)} changes to a stroke`}`]), authors: { carried: false, shown: false }, details: false, notice: words || null
     }); kept(done);
   }
   const tell = (): void => { room.style.setProperty("--history-room", shown ? `${bar.element.offsetHeight + GAP}px` : "0px"); }, watch = new ResizeObserver(() => { if (shown) tell(); }); watch.observe(bar.element); bar.element.classList.add("scene-time");
-  return { show, kept, hide(hidden) { shown = !hidden; bar.hide(hidden); tell(); }, jumped() { bar.element.classList.remove("jumped"); void bar.element.offsetWidth; bar.element.classList.add("jumped"); }, dispose() { watch.disconnect(); shown = false; tell(); bar.element.remove(); } };
+  return { show, kept, writes(on) { bar.element.querySelector(".history-rate")?.setAttribute("aria-busy", String(on)); }, hide(hidden) { shown = !hidden; bar.hide(hidden); tell(); }, jumped() { bar.element.classList.remove("jumped"); void bar.element.offsetWidth; bar.element.classList.add("jumped"); }, dispose() { watch.disconnect(); shown = false; tell(); bar.element.remove(); } };
 }

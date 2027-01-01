@@ -55,24 +55,28 @@ describe("three bands", () => {
   it("leave a note alone where nothing is turned", () => { expect(through(tone(440), rate, FLAT)).toEqual(tone(440)); });
 });
 
+describe("a note that is only drawn", () => { it("is no part of what is played", () => { const { notes } = packed({ notes: [note(1), { ...note(2), silent: true as const }, note(3)], rings: [] }, () => 0); expect([...notes.at]).toEqual([1, 3]); }); });
 describe("the settings", () => {
   it("take what was kept before there was all that there is now, and fill in the rest", () => {
     const old = JSON.parse('{"by":"file","voices":{"code":{"sound":"Steel","loud":0.5},"words":{"sound":"Kazoo","loud":-3}},"air":{"loud":2,"rush":1,"bright":1},"pace":2}') as Parameters<typeof settingsOf>[0], all = settingsOf(old);
     expect(all.voices.code).toEqual({ sound: "Vibraphone", loud: 0.5 }); expect(all.voices.words).toEqual(FIRST.voices.words); expect(all.voices.roots).toEqual(FIRST.voices.roots); expect(all.voices.ties).toEqual(FIRST.voices.ties); expect(all.air.loud).toBe(2); expect(all.air.cutoff).toBe(FIRST.air.cutoff); expect(all.pace).toBe(2); expect(settingsOf(JSON.parse(JSON.stringify(FIRST)) as typeof FIRST)).toEqual(FIRST);
     expect(settingsOf({ bright: 0.5 }).bands).toEqual({ ...FLAT, high: -12 });
   });
+  it("are never such that no piece can be written with them, whatever somebody pastes", () => {
+    const odd = JSON.parse('{"by":"smell","loudBy":7,"steps":"dorian","pace":"fast","middle":null,"range":{"octaves":0,"lowest":0},"pulls":{"use":"x"},"form":{"swing":"x","full":null},"figures":{"way":"sideways","give":[]},"air":{"kind":"gas","loud":"loud"}}') as Parameters<typeof settingsOf>[0], all = settingsOf(odd);
+    expect(all).toEqual({ ...FIRST, range: { octaves: 1, lowest: 15 } }); for (const pace of [0, -1, 1e9]) expect(settingsOf({ pace }).pace).toBeGreaterThan(0); expect(settingsOf({ steps: [7, 0, 7, 3.5, 99] }).steps).toEqual([0, 7]); expect(settingsOf({ steps: null }).steps).toBeNull();
+  });
 });
 describe("what a system stands on, for the ear", () => {
   const piece = (): Parameters<typeof withRoots>[0] => ({ score: { notes: [note(0.6), note(3)], rings: [], starts: [], ends: [], length: 6, pulse: [] }, slices: [0.6, 2, 3], told: [], strokes: 2, changes: 2 }), heard = answer(ask(new Map(), [], FIRST)), turnings: Turning[] = [{ slice: 1, house: 2, weight: 1, loud: 1, how: "came" }, { slice: 1, house: 2, weight: 0, loud: 0.5, how: "left" }, { slice: 2, house: 0, weight: 1, loud: 1, how: "changed" }, { slice: 2, house: 0, weight: 0.4, loud: 1, how: "changed" }], loud = { ...FIRST, voices: { ...FIRST.voices, roots: { ...FIRST.voices.roots, loud: 1 } } };
   it("adds nothing where it is turned down", () => { expect(withRoots(piece(), turnings, { ...loud, voices: { ...loud.voices, roots: { ...FIRST.voices.roots, loud: 0 } } }, heard).score.notes).toHaveLength(2); });
-  it("sounds where its day begins and under its building, down to the one that brings the most, which alone is held, and always on the same note", () => {
-    const { notes } = withRoots(piece(), turnings, loud, heard).score, roots = notes.filter(({ voice }) => voice === "roots"); expect(notes.map(({ at }) => at)).toEqual([...notes.map(({ at }) => at)].sort((a, b) => a - b)); expect(roots.map(({ house, how, way }) => [house, how, way])).toEqual([[2, "left", "out"], [2, "came", undefined], [0, "changed", undefined]]);
-    const [left, came, version] = roots; expect(left.at).toBe(2); expect(came.at).toBeGreaterThan(2); expect(came.hertz).toBeLessThan(left.hertz); expect(came.long).toBeGreaterThan(2 * left.long!);
-    // Another version of the same package is the same note high up, short and softer.
-    const octaves = Math.log2(version.hertz / came.hertz); expect(octaves).toBeGreaterThan(0.9); expect(octaves).toBeCloseTo(Math.round(octaves), 6); expect(version.loud).toBeLessThan(came.loud); expect(version.long).toBeLessThan(0.5);
+  it("is one breath where its day begins and under its building, that of the package which brings the most, and always the same note", () => {
+    const { notes } = withRoots(piece(), turnings, loud, heard).score, roots = notes.filter(({ voice }) => voice === "roots"); expect(notes.map(({ at }) => at)).toEqual([...notes.map(({ at }) => at)].sort((a, b) => a - b)); expect(roots.map(({ at, house, how, way }) => [at, house, how, way])).toEqual([[2, 2, "came", undefined]]);
+    const other = withRoots(piece(), [{ slice: 2, house: 2, weight: 1, loud: 0.2, how: "left" }], loud, heard).score.notes.find(({ voice }) => voice === "roots")!; expect(other.hertz).toBe(roots[0].hertz); expect(other.way).toBe("out"); const small = withRoots(piece(), [{ slice: 1, house: 2, weight: 0.1, loud: 1, how: "came" }], loud, heard).score.notes.find(({ voice }) => voice === "roots")!; expect(small.hertz).toBeGreaterThan(roots[0].hertz); expect(small.long).toBeLessThan(roots[0].long!);
   });
-  it("holds no more than three at once, and lets versions alone be one breath every two seconds", () => {
-    const many = Array.from({ length: 8 }, (_, house): Turning => ({ slice: 1, house, weight: 1, loud: 1, how: "came" })), versions = [0, 1, 2].map((slice): Turning => ({ slice, house: 1, weight: 0.5, loud: 1, how: "changed" }));
-    const held = withRoots(piece(), many, loud, heard).score.notes.filter(({ long = 0 }) => long > 0.33); expect(held).toHaveLength(3); expect(withRoots(piece(), versions, loud, heard).score.notes.filter(({ voice }) => voice === "roots").map(({ at }) => at)).toEqual([0.6, 3]);
+  it("says nothing of a package that is only at another version", () => { expect(withRoots(piece(), [0, 1, 2].map((slice): Turning => ({ slice, house: 1, weight: 0.5, loud: 1, how: "changed" })), loud, heard).score.notes.filter(({ voice }) => voice === "roots")).toEqual([]); });
+  it("is heard from one building at a time, with a rest after it, the largest first", () => {
+    const many = Array.from({ length: 8 }, (_, house): Turning => ({ slice: house % 3, house, weight: house / 8, loud: 1, how: "came" })), breaths = withRoots(piece(), many, loud, heard).score.notes.filter(({ voice }) => voice === "roots"); expect(breaths.map(({ house }) => house)).toEqual([7]);
+    const far = { ...piece(), slices: [0.6, 20, 40] }; expect(withRoots(far, many, loud, heard).score.notes.filter(({ voice }) => voice === "roots").map(({ house }) => house)).toEqual([6, 7, 5]);
   });
 });

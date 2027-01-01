@@ -15,13 +15,13 @@ import type { Pair } from "./tune";
 /** A change: when it was made, which files came, changed or left, and what its author called it. */
 export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[]; /** Which day it was, where `at` does not say. */ day?: number }
 /** What sounds: code, tests, documents, pictures and other assets, files of a kind that no reader knows, the packages that a system stands on, and the connections between files. */
-export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots" | "ties";
+export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots" | "ties" | "wires";
 /** What a change did to a file. */
 export type Fate = "came" | "changed" | "left";
 /** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
 export type Side = readonly [east: number, south: number];
 /** What a file sounds like: its pitch in octaves, its voice by its kind, how loud, where it stands, and how much it is used, from 0 to 1. */
-export interface Tone { pitch: number; voice: Voice; loud: number; side: Side; used: number }
+export interface Tone { pitch: number; /** How many octaves that is over where it will lie in the end, while the file is smaller than it will be, or under it while it is larger. */ up?: number; voice: Voice; loud: number; side: Side; used: number }
 /**
  * The note a change begins on: that of its most used file, and of two that are used alike the lower. So the same files are heard
  * in the same order whenever they change together, and one knows them again. Until December 31, 2026 a run began wherever the
@@ -29,7 +29,7 @@ export interface Tone { pitch: number; voice: Voice; loud: number; side: Side; u
  */
 export const firstOf = <T extends { tone: Pick<Tone, "pitch" | "used"> }>(all: readonly T[]): T => all.reduce((a, b) => b.tone.used > a.tone.used || b.tone.used === a.tone.used && b.tone.pitch < a.tone.pitch ? b : a);
 /** One note: a file, or several at one pitch, touched by a change; or packages under a building, which are no files and say which building it is. */
-export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number; /** How long it is held, in seconds, where it is not only struck; and whether it comes in or goes out meanwhile. */ long?: number; way?: "in" | "out"; /** Of a note in a figure: which telling of one it is in, so that all of it keeps together, and after how many seconds its echo comes. */ sung?: number; again?: number; /** How hard it is struck or blown, from 0 to 1, where that is not by its loudness: in a busy time all is brighter. */ hard?: number; /** It is in the stroke on which a phrase ends, and has the note it ends on already. */ ends?: true; /** The two files that a connection joins, the one that uses the other first. */ link?: readonly [from: number, to: number] }
+export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number; /** How long it is held, in seconds, where it is not only struck; and whether it comes in or goes out meanwhile. */ long?: number; way?: "in" | "out"; /** Of a note in a figure: which telling of one it is in, so that all of it keeps together, and after how many seconds its echo comes. */ sung?: number; again?: number; /** How hard it is struck or blown, from 0 to 1, where that is not by its loudness: in a busy time all is brighter. */ hard?: number; /** It is in the stroke on which a phrase ends, and has the note it ends on already. */ ends?: true; /** The two files that a connection joins, the one that uses the other first. */ link?: readonly [from: number, to: number]; /** It is drawn when its time comes and not played. */ silent?: true; /** Of a package: which of those under its building it is. */ root?: number }
 /** A file that nobody touched and that rings along, or that begins to ring before a large change reaches it. */
 export interface Ring { at: number; rise: number; hertz: number; loud: number; long: number; side: Side; files: number[] }
 /** A whole piece, ready to be played. */
@@ -41,6 +41,8 @@ export function stretchAt(begins: readonly number[], at: number): number { let l
  * on the bar of time tall. `loud` 0 is not silence but the softest that is played (mixer.ts), so this can be less than nothing.
  */
 export function inItsTime(loud: number, { bars, moved }: Pick<Score, "bars" | "moved">, at: number): number { return bars?.length && moved ? ((SOFTEST + LOUDER * loud) * moved[stretchAt(bars, at)] - SOFTEST) / LOUDER : loud; }
+/** Of things that are held, those for which there is room: one at a time, with a rest of so many seconds after each. Whoever stands first in the list has the first choice. */
+export function oneAtATime<T extends { at: number; long: number }>(ranked: readonly T[], rest: number): T[] { const taken: T[] = []; for (const one of ranked) if (taken.every(({ at, long }) => one.at >= at + long + rest || at >= one.at + one.long + rest)) taken.push(one); return taken; }
 /** How strong the softest note is, and how much stronger a loud one. */
 export const SOFTEST = 0.09, LOUDER = 0.23;
 
@@ -67,7 +69,7 @@ export function cadence(moments: readonly Moment[], toneIn: (file: number, chang
   moments.forEach((moment, k) => {
     const toneOf = (file: number): Tone | null => toneIn(file, k);
     const left: { file: number; files: number[]; how: Fate; tone: Tone }[] = [], taken = new Set<number>(); for (const [how, list] of [["left", moment.left], ["came", moment.came], ["changed", moment.changed]] as const) for (const file of list) { const tone = toneOf(file); if (tone && !taken.has(file)) { taken.add(file); left.push({ file, files: [file], how, tone }); } }
-    const many = left.length, figured: (typeof left)[number][][] = [], beats: number[] = []; let notes = 0; for (const { files, pitches, beats: own } of figuresIn(k)) { if (notes + files.length > FIGURED) break; const mine = new Map<number, (typeof left)[number]>(), list = files.flatMap((file, i) => { const before = mine.get(file); if (before) return [{ ...before, tone: { ...before.tone, loud: before.tone.loud * AGAIN } }]; const at = left.findIndex(one => one.file === file); if (at < 0) return []; const [one] = left.splice(at, 1); one.tone = { ...one.tone, pitch: pitches[i] }; mine.set(file, one); return [one]; }); if (!list.length) continue; list.forEach((_, i) => beats.push(i ? own[i] : notes ? BREATH : 0)); figured.push(list); notes += list.length; }
+    const many = left.length, figured: (typeof left)[number][][] = [], beats: number[] = []; let notes = 0; for (const { files, pitches, beats: own } of figuresIn(k)) { if (notes + files.length > FIGURED) break; const mine = new Map<number, (typeof left)[number]>(), list = files.flatMap((file, i) => { const before = mine.get(file); if (before) return [{ ...before, tone: { ...before.tone, loud: before.tone.loud * AGAIN } }]; const at = left.findIndex(one => one.file === file); if (at < 0) return []; const [one] = left.splice(at, 1); one.tone = { ...one.tone, pitch: pitches[i] + (one.tone.up ?? 0) }; mine.set(file, one); return [one]; }); if (!list.length) continue; list.forEach((_, i) => beats.push(i ? own[i] : notes ? BREATH : 0)); figured.push(list); notes += list.length; }
     if (k) now += 0.22 + 0.30 * log2(1 + Math.max(0, moment.at - moments[k - 1].at) / (12 * MINUTE)); if (left.length > SHARED) { const tongues = new Map<string, (typeof left)[number]>(); for (const one of left) { const key = `${Math.round(one.tone.pitch * 40)} ${one.tone.voice} ${one.how}`, had = tongues.get(key); if (had) { had.files.push(one.file); const used = Math.max(had.tone.used, one.tone.used); if (one.tone.loud > had.tone.loud) { had.file = one.file; had.tone = one.tone; } had.tone = { ...had.tone, used }; } else tongues.set(key, one); } left.splice(0, left.length, ...tongues.values()); for (const one of left) one.tone = { ...one.tone, loud: Math.min(1, one.tone.loud * (1 + 0.16 * log2(one.files.length))) }; }
     const n = left.length + notes; score.pulse.push(pulse); if (!n) { score.starts.push(now); score.ends.push(now); return; }
     // The way through a change: each time to the file that is nearest, by use and by ear.

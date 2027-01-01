@@ -59,6 +59,30 @@ describe("a long history told in little time", () => {
       expect([...runs.keys()], String(pace)).toHaveLength(1); expect([...runs.values()][0]).toBeGreaterThan(5); expect([...runs.keys()][0].split(",")[0]).toBe(String(set.reduce((a, b) => toneIn(b).used > toneIn(a).used ? b : a)));
     }
   });
+  it("goes by one grid in all buildings, also after a figure's breath, and never so fast that an ear loses the beat", () => {
+    const moments = Array.from({ length: 200 }, (_, k): Moment => ({ at: Date.UTC(2026, 0, 1) + k * 31 * HOUR, came: [], changed: Array.from({ length: 1 + k % 7 }, (_, f) => (k * 5 + f * 3) % 60), left: [] })), figure = (k: number, house: number) => { const files = moments[k].changed.filter(file => file % 2 === house).slice(0, 3); return files.length === 3 ? [{ files, beats: [0, 1, 2], pitches: files.map(file => toneIn(file).pitch), times: 5 }] : []; };
+    for (const pace of ["years", "months"] as const) {
+      const { score } = written({ moments, slices: moments.map((_, k) => [k]), pace, figures: figure }, { ...form, rest: 0 }), [pulse] = score.pulse, off = score.notes.map(({ at }) => { const place = (at - score.bars!.filter(begins => begins <= at + 0.02).at(-1)!) / pulse; return Math.min(...[0, 4 / 3, 2].map(one => Math.abs(((place - one + 3) % 2) - 1))); });
+      // What is left is how far a hand is off on purpose, a sixteenth of a pulse.
+      expect(Math.max(...off), pace).toBeLessThan(0.07); expect(Math.min(...score.notes.slice(1).map(({ at }, i) => at - score.notes[i].at).filter(wait => wait > 0.03)), pace).toBeGreaterThan(0.07);
+    }
+  });
+  it("has no note before its beginning where clocks differ and a later change is the older one", () => {
+    const at = Date.UTC(2026, 0, 5, 12), moments: Moment[] = [{ at: at + 5 * HOUR, came: [], changed: [2], left: [] }, { at, came: [], changed: [1], left: [] }, { at: at + 30 * HOUR, came: [], changed: [4, 3], left: [] }]; for (const pace of [undefined, "weeks"] as const) { const { score, told } = written({ moments, slices: [[0, 1], [2]], ...(pace ? { pace } : { pace: undefined }) }); expect(score.notes).toHaveLength(4); for (const one of [...score.notes, ...told]) { expect(one.at).toBeGreaterThan(0); expect(one.at).toBeLessThan(score.length); } }
+  });
+  it("is a tune note for note where somebody commits one: a file for each note, and eight changes a day", () => {
+    // "I'm curious if you could produce a set of commits which reproduce patterns or melodies or motifs deterministically as a means of testing such a process?" (the owner, January 1, 2027) This is the Ode to Joy, in semitones from its lowest note.
+    const tune = [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2, 2, 4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 2, 0, 0, 0], monday = Date.UTC(2026, 0, 5), moments = tune.map((file, i): Moment => ({ at: monday + Math.floor(i / 8) * 24 * HOUR + (9 + i % 8) * HOUR, came: [], changed: [file], left: [] }));
+    const sung = (file: number): Tone => ({ ...toneIn(file), pitch: 2 + file / 12 }), { score: { notes } } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "days" }, sung, [], 41.7, { ...time, form: { ...form, rest: 0, swing: 0 } });
+    expect(notes.map(({ hertz }) => Math.round(12 * Math.log2(hertz / 41.7)) - 24)).toEqual(tune); const waits = notes.slice(1).map(({ at }, i) => at - notes[i].at), even = waits.reduce((a, b) => a + b, 0) / waits.length; for (const wait of waits) expect(Math.abs(wait - even)).toBeLessThan(0.15 * even);
+  });
+  it("strikes a file that comes back between others between them, in the order in which that was done, and no longer than there is time", () => {
+    // Four changes in one afternoon of every other week, and the first file is in all of them. In Months they all have one place.
+    const moments = Array.from({ length: 12 }, (_, week) => [11, 12, 13, 14].map((file, i): Moment => ({ at: Date.UTC(2026, 0, 6 + 14 * week, 14) + i * 0.1 * HOUR, came: [], changed: [1, file], left: [] }))).flat(), { score } = written({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "months" }, { ...form, rest: 0 }), struck = score.notes.map(({ files }) => files.join());
+    expect(struck.slice(0, 56)).toEqual(Array.from({ length: 7 }, () => ["11", "1", "12", "1", "13", "1", "14", "1"]).flat()); const waits = score.notes.slice(1, 56).map(({ at }, i) => at - score.notes[i].at); expect(Math.min(...waits), "one after another, and none into the next").toBeGreaterThan(0.06);
+    // Where nothing comes back each is told once.
+    const other = moments.map((moment, k) => ({ ...moment, changed: [20 + k % 4 * 2, 21 + k % 4 * 2] })), all = written({ moments: other, slices: other.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "months" }, { ...form, rest: 0 }).score.notes.flatMap(({ files }) => files); expect(all).toHaveLength(96);
+  });
   it("tells a file for which there is no time by a note of its own kind", () => {
     const kindOf = (file: number): Tone["voice"] => file % 2 ? "code" : "words", files = Array.from({ length: 24 }, (_, i) => i), moments = Array.from({ length: 12 }, (_, k): Moment => ({ at: k * 24 * HOUR, came: [], changed: files, left: [] }));
     const { score } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "weeks" }, file => ({ pitch: 1 + file / 10, voice: kindOf(file), loud: 1 - 0.03 * Math.floor(file / 2), side: [0, 0], used: 0.5 }), [], 41.7, time);

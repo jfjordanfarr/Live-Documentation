@@ -21,7 +21,10 @@
  * workspace root, trying each directory itself, then its `include/`, then
  * its `src/`, nearest first; that rule was chosen on 2026-10-16 by measuring
  * the four strategies below against scip-clang over five fixtures, where it
- * alone agreed with the compiler on every include. A resolved include carries
+ * alone agreed with the compiler on every include. One that names a folder
+ * (`htslib/sam.h`) and is found nowhere on that way is followed to the one
+ * place in the scan where that folder holds that file, if there is but one:
+ * so a program leads to the library that lies beside it. A resolved include carries
  * the file's path and the names the file uses from it: identifiers in its
  * code, outside comments and strings, that the header declares at file
  * scope. A system include, or a quoted one that resolves to nothing, is
@@ -857,6 +860,41 @@ function baseDirectories(includingDirectory: string, workspaceRoot: string, stra
   }
 }
 
+/** For each folder name of a scan, the folders that hold one of that name, once a run. */
+const holders = new WeakMap<WorkspaceFileIndex, ReadonlyMap<string, readonly string[]>>();
+function holdersOf(name: string, workspaceRoot: string, files: WorkspaceFileIndex): readonly string[] {
+  let known = holders.get(files);
+  if (!known) {
+    const found = new Map<string, string[]>();
+    for (const directory of workspaceDirectories(workspaceRoot, files)) if (directory) { const parent = path.posix.dirname(directory), own = path.posix.basename(directory); (found.get(own) ?? found.set(own, []).get(own)!).push(parent === "." ? "" : parent); }
+    holders.set(files, known = found);
+  }
+  return known.get(name) ?? [];
+}
+
+/** What the folder is called in which a library keeps what others include; and the one in which a project keeps copies of what others wrote. */
+const OFFERS = /^includes?$|^inc$/iu, COPIES = /^(?:vendor(?:ed)?|third[-_]?party|3rd[-_]?party|externals?|extern|deps|contrib|submodules)$/iu;
+/**
+ * The one file of a scan that an include with a folder in it can mean, wherever it lies: `htslib/sam.h`, named in samtools, which is built
+ * against the htslib that lies beside it. The build says so with a flag that is not read here, so it has to be plain from where the file lies. It is
+ * in a library that is called so itself, `htslib/htslib/sam.h`, or in the folder in which a library keeps what others include, `BamTools/include/api/BamAux.h`; there is
+ * no other place in the scan that fits; and it is no copy that another project keeps for itself, or `curl/curl.h` would lead from a program that is built against the
+ * machine's own curl into somebody else's. Anything less is left open, a `util/log.h` of a neighbour as well as a bare `config.h`. Found missing on January 1, 2027: 70
+ * files of samtools name htslib, and the map drew no line.
+ */
+function onlyPlace(spellings: readonly string[], includingDirectory: string, workspaceRoot: string, files: ListedFiles | undefined): string | undefined {
+  if (!files || !isWholeScan(files)) return undefined;
+  const offered = (base: string, first: string): boolean => {
+    const folders = base.split("/"), own = folders.at(-1)!, copied = folders.findIndex((folder) => COPIES.test(folder)), keeper = folders.slice(0, Math.max(0, copied)).join("/");
+    return (own === first || OFFERS.test(own)) && (copied < 0 || !keeper || includingDirectory === keeper || includingDirectory.startsWith(`${keeper}/`));
+  };
+  const found = new Map(spellings.flatMap((spelling) => {
+    const [first, ...rest] = spelling.split("/");
+    return !rest.length || first.startsWith(".") ? [] : holdersOf(first, workspaceRoot, files).flatMap((base) => { const candidate = path.posix.join(base, spelling); return workspaceFileExists(workspaceRoot, candidate, files) ? [[candidate, offered(base, first)] as const] : []; });
+  }));
+  const [[only, plain] = []] = found; return found.size === 1 && plain ? only : undefined;
+}
+
 /**
  * The workspace-relative path, with forward slashes, of the file a quoted
  * include names under a strategy, or undefined when none exists inside the
@@ -874,7 +912,7 @@ export function resolveInclude(options: { includingFile: string; workspaceRoot: 
       if (workspaceFileExists(options.workspaceRoot, candidate, options.fileIndex)) return candidate;
     }
   }
-  return undefined;
+  return options.strategy === DEFAULT_INCLUDE_STRATEGY ? onlyPlace(spellings, includingDirectory, options.workspaceRoot, options.fileIndex) : undefined;
 }
 
 // ---------------------------------------------------------------------------

@@ -30,6 +30,16 @@ describe("a C file behind the headers", () => {
     expect(await to("store.h"), "a prototype is no use").toEqual({ "types.h": ["item"] });
   });
 
+  it("is led to the library that lies beside its own project, where only one place can be meant", async () => {
+    const files = { "tool/src/main.c": "#include \"lib/api.h\"\n#include \"config.h\"\nint main(void) { return api_open(); }\n", "lib/lib/api.h": "int api_open(void);\n", "other/config.h": "#define A 1\n" };
+    expect(await (await links(files)).to("tool/src/main.c")).toEqual({ "lib/lib/api.h": ["api_open"] });
+    expect(await (await links({ ...files, "old/lib/api.h": "int api_open(void);\n" })).to("tool/src/main.c"), "two places, and nothing says which").toEqual({});
+    // A library offers what lies in its include folder, and a copy in a vendor folder serves the project that keeps it.
+    const api = "int api_open(void);\n", used = async (at: string): Promise<unknown> => (await links({ "tool/src/main.c": files["tool/src/main.c"], [at]: api })).to("tool/src/main.c");
+    expect(await used("deep/down/include/lib/api.h")).toEqual({ "deep/down/include/lib/api.h": ["api_open"] }); expect(await used("tool/vendor/include/lib/api.h")).toEqual({ "tool/vendor/include/lib/api.h": ["api_open"] });
+    expect(await used("other/vendor/include/lib/api.h"), "somebody else's copy of what may be installed here").toEqual({}); expect(await used("other/lib/api.h"), "a folder of a neighbour that happens to have the same name").toEqual({});
+  });
+
   it("does not take a function's own variable, a file's own function or the C library's for another file's", async () => {
     const { to } = await links({
       "main.c": "#include \"all.h\"\nstatic int check(void) { return 1; }\nint main(void) { int count = 2; return count + check() + (int)strlen(\"a\"); }\n",

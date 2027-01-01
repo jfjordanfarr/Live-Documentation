@@ -42,7 +42,7 @@ export interface SlimSystem {
   days?: SlimDay[]; fine?: number;
 }
 /** A day of a history: what came, what left, what changed, and what each of those uses from then on, all by place in the list of paths. */
-export interface SlimWhen { name: string; /** When it ended. */ at: number; came: number[]; left: number[]; changed: number[]; /** How many of those only went along with a folder that was moved whole. */ moved?: number; uses: number[][]; /** How much each file moved on that day, in tenths, one after another: its place and how much (the engine's `stir.ts`). */ stirs?: number[] }
+export interface SlimWhen { name: string; /** When it ended. */ at: number; came: number[]; left: number[]; changed: number[]; /** How many of those only went along with a folder that was moved whole. */ moved?: number; uses: number[][]; /** How much each file moved on that day, in tenths, one after another: its place and how much (the engine's `stir.ts`). */ stirs?: number[]; /** How large files are from this day on, in hundredths of what they are in the end, one after another: its place and how large. Only those that are another than before. */ sizes?: number[] }
 /** What a file was called until a day, from the day before that or an earlier such day on: its place in the list of paths, the day by its place in `days`, and the path. */
 export type Called = [file: number, before: number, path: string];
 /** A wire of the board. */

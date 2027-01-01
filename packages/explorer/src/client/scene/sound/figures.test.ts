@@ -1,10 +1,10 @@
 /** What changes together again and again is one figure, and is heard as the same one wherever it comes. */
 import { describe, expect, it } from "vitest";
 
-import type { Moment, Tone } from "./cadence";
+import type { Moment, Note, Tone } from "./cadence";
 import type { Pace } from "./calendar";
 import { estate } from "./estate";
-import { chordNear, figuresOf, Joins, tellers, type Figure } from "./figures";
+import { chordNear, figuresOf, inChords, Joins, tellers, type Figure } from "./figures";
 
 const DORIAN = [0, 2, 3, 5, 7, 9, 10], HOUR = 3_600_000, pitchOf = (file: number): number => 1 + (file * 7 % 29) / 7, shape = { way: "own", give: 1 } as const;
 /** Three files that change together every third time, now by themselves and now among others; the rest is different each time. */
@@ -42,6 +42,14 @@ const heard = (list: readonly Figure[]): number => new Set(list.map(({ pitches, 
   });
 });
 
+describe("the chord of a bar", () => {
+  const LOWEST = 41.7, note = (at: number, tone: number, file: number, sung?: number): Note => ({ at, hertz: LOWEST * 2 ** (tone / 12), voice: "code", loud: 0.5, side: [0, 0], how: "changed", files: [file], ...(sung === undefined ? {} : { sung }) }), toneOf = ({ hertz }: Note): number => Math.round(12 * Math.log2(hertz / LOWEST)), own = new Map([[1, 36], [2, 41], [3, 46], [4, 38], [5, 50]]);
+  it("is kept by what is struck together; what is struck alone, and what is in a figure, keeps its own note", () => {
+    // Most of the bar stands on 0, 5 and 10. The 2 lies beside all of them: by itself it stays, in a figure it stays, and with another it gives way by a step.
+    const bar = [note(0, 36, 1), note(0.3, 41, 2), note(0.6, 46, 3), note(0.9, 38, 4), note(1.2, 38, 4, 7), note(1.8, 41, 2), note(1.8, 38, 4), note(2.2, 36, 1), note(2.6, 46, 3)], chords = inChords(bar, file => own.get(file)! / 12, DORIAN, LOWEST, 1, [0]); expect(chords!.tones[0].map(hertz => toneOf({ hertz } as Note)).sort((a, b) => a - b)).toEqual([0, 3, 5, 10]);
+    expect([toneOf(bar[3]), toneOf(bar[4])]).toEqual([38, 38]); expect(toneOf(bar[6])).not.toBe(38); expect(Math.abs(toneOf(bar[6]) - 38)).toBeLessThanOrEqual(2);
+  });
+});
 describe("a figure in a piece", () => {
   const moments = changes.map((files, k): Moment => ({ at: k * 30 * HOUR, came: [], changed: files, left: [] })), toneIn = (file: number): Tone => ({ pitch: pitchOf(file), voice: "code", loud: 0.3 + file % 5 / 10, side: [0, 0], used: (file * 13 % 17) / 17 }), known = tellers(changes, () => 0, 1), all = figuresOf(known.joins[0], pitchOf, DORIAN, shape), own = all.find(({ files }) => same(files, SET))!;
   const written = (pace?: Pace) => estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace, figures: change => (known.told[change][0] ?? []).map(one => all[-one - 1]) }, toneIn, [], 41.7, { pace: 1.55, pulse: 0.5, along: 0, form: { swell: 1, rest: 1, full: 1, swing: 1 } });

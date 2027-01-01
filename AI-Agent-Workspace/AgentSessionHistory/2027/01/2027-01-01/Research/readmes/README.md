@@ -25,3 +25,5 @@ Both texts are Astra's second version, almost whole. In the second round Neon al
 **What left the project's page:** the sentence about writing, Kevin Bacon, the password path, the "Ask it why" table, the film of a folder being added to the board (`plant.webp`, which also still showed the payment sample), the remark about other tools. **What came:** moving and sharing in plain steps, one import statement followed from the text to the map, and the day on which a documentation project deleted nearly 2,000 pages of documentation.
 
 **What they distrust in it themselves:** whether both files are easy to find on a small screen, whether a sorting function is interesting enough to come first, and that the links to single days need a published site with its history.
+
+**The owner, January 1, 16:04 UTC:** "Much better, and if we don't intend to use it again, we can discard." Both READMEs stand, and `docs/films/plant.webp` is gone.

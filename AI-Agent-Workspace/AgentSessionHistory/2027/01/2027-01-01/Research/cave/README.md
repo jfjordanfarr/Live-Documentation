@@ -50,10 +50,29 @@ Every row after the first also has names on any side. Small folders are fine as 
 
 Every part of a bowl would mean something: the wall is what the folder holds, the width of the clearing is how much, the mouth leads to its holder, and straight ahead stands what is used most. A gallery's passage is a use, but only two extra passages for each folder can be drawn and the rest would have to be announced. That a closed ball is closed says nothing about the code.
 
-## Where it stands
+## The owner's answers, January 1, 16:04 UTC
 
-1. The turn on arrival and names on any side need no decision about shape.
-2. Bowls wait for the owner's answers on the page.
-3. Closed balls, loops for their own sake, mystery as a value, and the clearing as a force are dropped.
+Twelve pairs, of which seven were decided. Wins, ties and losses of each shape:
+
+| | Chosen | Neither | Not chosen |
+| --- | ---: | ---: | ---: |
+| Bowls | 3 | 3 | 0 |
+| Closed balls | 2 | 3 | 1 |
+| Galleries | 2 | 2 | 2 |
+| As today | 0 | 2 | 4 |
+
+`weigh.mjs` puts bowls first in both projects. In their words, before they knew which was which: a bowl was the "nicely-resolved layout", today's heap "excessively bunched up" and "so globbed up and amalgomous that it's broderline incoherent", a closed ball "excessively loose/diffuse with small nodes drifting away", and in a gallery they saw "lots of stray hollow tubes of membrane/electron density that I don't know what to make of, going nowhere". They found six of the twelve files they were asked for; names of folders misled them more than shapes ("I had no effing idea 'cliproxyApi.ts' would be inside **Usage**!").
+
+## Bowls in the product
+
+[`arrange/bowl.ts`](../../../../../../../packages/explorer/src/client/scene/arrange/bowl.ts), since that evening. Three things differ from the trial:
+
+- **Each day begins where the day before stood.** So a file moves about as little as in the heaps: on a day on which something moved, 0.032 of the building's radius in ripgrep (0.035 before), 0.014 in Requests (0.023), 0.011 in NVDA (0.016), 0.025 in SAMtools (0.014) ([`still.mts`](lab/still.mts)).
+- **A folder with one thing that is nearly all of it is no wall.** In T3 Code's `web`, the one folder `src` with 2,344 of 2,390 files stood at a wall made for it, with a handful of small things on the other side, and the building seemed empty: what it held took up a third of its height. Now the small things stand round the large one.
+- **Nothing stands at the far end of a wall by itself.** The skin had to reach there, which gave the same hollow tubes the owner had named.
+
+**The price:** seen from outside, a ball is smaller against its building: 3.0% of the radius in ripgrep (3.6 before), 1.4% in NVDA (2.1), 1.8% in Requests (2.6).
+
+The turn on arrival is in as well ("For sure!"). Closed balls, galleries, loops for their own sake, mystery as a value, and the clearing as a force are dropped.
 
 Scripts and tables are in `lab/`; they read the layouts of packed maps and import the scene's own `grow.ts`.

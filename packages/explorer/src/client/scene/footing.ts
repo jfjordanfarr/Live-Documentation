@@ -56,9 +56,9 @@ export class Footing {
     if (!this.weights) { const most = new Map<number, number>(); for (const { there } of this.slim.days) for (const [one, on, , brings = 0] of there) if (on < 0) most.set(one, Math.max(most.get(one) ?? 0, brings)); const all = Math.log2(2 + Math.max(0, ...most.values())); this.weights = new Map([...most].map(([one, brings]) => [one, Math.log2(1 + Math.max(0, brings)) / all])); } return this.weights.get(id) ?? 0;
   }
   /** What became day by day of all that it asks for itself, for the ear: how much each brings against the one that ever brought most, and how much it is used. */
-  heard(): { day: number; weight: number; loud: number; how: "came" | "changed" | "left" }[] {
+  heard(): { day: number; id: number; weight: number; loud: number; how: "came" | "changed" | "left" }[] {
     const { days } = this.slim;
-    let before = new Map<number, { version: number; used: number }>(); return days.flatMap(({ day }) => { this.to(day); const now = new Map([...this.now].flatMap(([id, { on, version, by }]) => on < 0 ? [[id, { version, used: by.size }] as const] : [])), had = before; before = now; if (day <= 0) return []; const one = (id: number, how: "came" | "changed" | "left", used: number): { day: number; weight: number; loud: number; how: typeof how } => ({ day, how, weight: this.weight(id), loud: 0.3 + 0.7 * reachOf(used) });
+    let before = new Map<number, { version: number; used: number }>(); return days.flatMap(({ day }) => { this.to(day); const now = new Map([...this.now].flatMap(([id, { on, version, by }]) => on < 0 ? [[id, { version, used: by.size }] as const] : [])), had = before; before = now; if (day <= 0) return []; const one = (id: number, how: "came" | "changed" | "left", used: number): { day: number; id: number; weight: number; loud: number; how: typeof how } => ({ day, id, how, weight: this.weight(id), loud: 0.3 + 0.7 * reachOf(used) });
       return [...[...now].flatMap(([id, { version, used }]) => { const was = had.get(id); return !was ? [one(id, "came", used)] : was.version !== version && version >= 0 && was.version >= 0 ? [one(id, "changed", used)] : []; }), ...[...had].flatMap(([id, { used }]) => now.has(id) ? [] : [one(id, "left", used)])]; });
   }
   /** What became of a package from the first day to the last. */

@@ -24,6 +24,7 @@ describe("the song as notes", () => {
     expect(file.tracks.map(({ name }) => name).sort()).toEqual(["Cellos", "Marimba", "Title", "Trombone", "Xylophone"]); const all = Object.fromEntries(file.tracks.map(({ name, notes }) => [name, notes[0]])); expect(all.Marimba.at).toBeCloseTo(0, 3); expect(all.Xylophone.at).toBeCloseTo(2.5, 3); expect(all.Cellos.at).toBeCloseTo(4.3, 3); expect(all.Cellos.long).toBeCloseTo(1.5, 2); expect(all.Trombone.at).toBeCloseTo(6.7, 3); expect(all.Marimba.loud).toBeGreaterThan(all.Xylophone.loud);
     expect(file.tracks.find(({ name }) => name === "Trombone")!.program).toBe(57); expect(file.metres).toEqual([[0, 7]]);
   });
+  it("has no note that is only drawn", () => { const { tracks } = read(midiOf(pieceOf([note(1), note(2, { voice: "ties", long: 1, silent: true })]), HOW, undefined, "")); expect(tracks.flatMap(({ notes }) => notes)).toHaveLength(1); });
   it("has the calendar's own metre at every speed", () => {
     const DAY = 864e5, times = Array.from({ length: 300 }, (_, i) => Date.UTC(2025, 0, 6, 12) + 2 * i * DAY), of = { years: [3], months: [4, 5], weeks: [7], days: [4] }; for (const pace of PACES) { const { bars } = layOut(times, pace, 1), at = bars.map(bar => 0.6 + 0.135 * bar.at); const { metres } = read(midiOf(pieceOf([note(1)], at, at.at(-1)! + 3), HOW, pace, "")); expect([...new Set(metres.map(([, beats]) => beats))].sort(), pace).toEqual(of[pace]);
       // Of months each with as many weeks as it has.

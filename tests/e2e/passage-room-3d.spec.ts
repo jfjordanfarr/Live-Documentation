@@ -231,11 +231,12 @@ test("a group pressed among all the others comes near where it is, and a second 
   await page.goto(`/?s=${linkCode({ start: "room", room: "flow" })}`);
   const rests = (): Promise<void> => expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await rests();
-  // A body named for one file stands for a group that nothing outside it uses. The largest of them is pressed: how much is left
+  // A body named for one file stands for a group that nothing outside it uses. One of the largest is pressed: how much is left
   // in the window after that hangs on how many it is joined to, and of a small one that may be next to nothing.
   const wrapped = await page.locator(".force-graph-label[data-node-id]:visible").evaluateAll(labels => labels.filter(label => / · \d\d/u.test(label.textContent!) && !/^(?:sub)?community:|^shell:/u.test((label as HTMLElement).dataset.nodeId!)).sort((a, b) => Number(/ · (\d+)/u.exec(b.textContent!)![1]) - Number(/ · (\d+)/u.exec(a.textContent!)![1])).map(label => (label as HTMLElement).dataset.nodeId!));
   expect(wrapped.length).toBeGreaterThan(0);
-  const all = await renderedNodes(page), group = all.find(({ id }) => id === wrapped[0])!;
+  // Such a body is clear as glass, and a press goes to a file that is seen through it. So the one pressed has none behind its middle.
+  const all = await renderedNodes(page), group = wrapped.map(id => all.find(node => node.id === id)!).find(body => all.every(node => node === body || Math.hypot(node.x - body.x, node.y - body.y) > node.screenRadius + 4))!;
   const across = (nodes: readonly { x: number; y: number }[]): number => Math.hypot(...(["x", "y"] as const).map(axis => Math.max(...nodes.map(node => node[axis])) - Math.min(...nodes.map(node => node[axis]))));
   const reach = async (): Promise<number> => across(await renderedNodes(page));
   await page.mouse.move(group.x, group.y, { steps: 4 });
