@@ -1576,7 +1576,7 @@ function declaredParameters(node: SyntaxNode): SyntaxNode[] {
 // ---------------------------------------------------------------------------
 
 /** What a method gives back, asked for more, where a command takes it as an argument: `New-Item -Path $entry.Folder().FullName`. */
-const MORE_OF_WHAT_IT_GAVE = /(\$[\w:.]+\([^()\r\n]*\))((?:\.\w+)+)(?!\()/gu;
+const MORE_OF_WHAT_IT_GAVE = /(\$[\w:.]+\([^()\r\n]*\))((?:\.\w+)+)\b(?!\()/gu;
 
 /**
  * Reads one script or module. The grammar cannot read an argument that asks more of what a method gave back, and once
@@ -1882,8 +1882,8 @@ function scriptLoads(facts: FileFacts, directory: string, files: WorkspaceFileIn
 /** Why a load draws nothing, as the notices say it. */
 const UNFIXED_LOAD = "dot-sources and imports whose path the text does not fix, left unlinked";
 const UNFOUND_LOAD = "loads whose path the text fixes but no file of the workspace holds, left unlinked";
-/** The beginning of a path that is reckoned from the script's own folder. */
-const BESIDE = /^(?:\$\{PSScriptRoot\}|\$PSScriptRoot|\.{1,2})(?=[\\/])/iu;
+/** The beginning of a path that is reckoned from the script's own folder; and of one that is reckoned from wherever somebody stands who runs it. */
+const BESIDE = /^(?:\$\{PSScriptRoot\}|\$PSScriptRoot)(?=[\\/])/iu, FROM_WHERE_ONE_STANDS = /^\.{1,2}(?=[\\/])/u;
 
 /**
  * The dependencies of a script or module: what it loads, each under its file
@@ -1901,6 +1901,7 @@ function toDependencies(facts: FileFacts, sourcePath: string, files: WorkspaceFi
     const unfound = load.to || files === undefined ? undefined : !specifier ? load.computed
       : BESIDE.test(specifier) && isMissing(specifier.replace(SCRIPT_ROOT, "."), path.posix.dirname(sourcePath), files) ? specifier : undefined;
     if (unfound !== undefined) notices.push({ reason: UNFOUND_LOAD, subject: unfound, path: unfound });
+    else if (!load.to && files && specifier && FROM_WHERE_ONE_STANDS.test(specifier) && isMissing(specifier, path.posix.dirname(sourcePath), files)) notices.push({ reason: UNFIXED_LOAD, subject: specifier, path: specifier });
     if (!specifier || load.to === sourcePath || dependencies.has(specifier)) continue;
     dependencies.set(specifier, { specifier, resolvedPath: load.to, symbols: [], kind: "import" });
   }

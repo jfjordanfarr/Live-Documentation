@@ -9,7 +9,7 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { LockFile } from "@live-documentation/engine/live-docs/lockFiles";
 import { missingFilesOf } from "@live-documentation/engine/live-docs/missingFiles";
-import { namedIn } from "@live-documentation/engine/live-docs/packageNames";
+import { namedIn, PackagesUnder } from "@live-documentation/engine/live-docs/packageNames";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from "../views/worldMap/layout";
@@ -138,9 +138,11 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   }
 
   say("roots", 1); const packages = new Said(), versions = new Said(), named: readonly NamedDay[] = history ? history.named ?? [] : [{ lock, changed: Object.entries(files).map(([path, file]) => [path, namedIn(file)]) }];
+  // What is named on a day and by which building is asked of the whole board, since the manifest may lie in another one.
+  const houses = new Map(model.pieces.flatMap(({ name, files: theirs }) => theirs.map(path => [path, name]))), under = new PackagesUnder(path => houses.get(path)), stoodOn = named.map(({ changed }) => { under.turn(changed); return under.now(); });
   systems.forEach((system, i) => {
     const nest = nests.get(system.name); if (!nest) return; const piece = model.pieces[i], [, , w, d, h] = system.box, scale = FILLS * Math.min(w, d, h) / nest.radius, stand = new Map<string, [number, number]>(), lay = (at: Folder, x: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, z + unit.z); else { const own = stood.get(unit.file!); stand.set(unit.file!, own ? [own[0] * scale, own[2] * scale] : [(x + unit.x) * scale, (z + unit.z) * scale]); } }; lay(nest, 0, 0);
-    const own = new Set(stand.keys()), stands = model.roads.filter(road => road.kind === "stands" && road.from === piece.name).flatMap(road => model.pieces.filter(({ name, sealed }) => name === road.to && !sealed)); if (named.length) system.ground = groundOf({ days: named, own, stand, half: [w / 2, h / 2, d / 2], placeOf: path => index.get(path), names: packages, versions, libraries: stands.map(({ name, files: theirs }) => ({ name, users: usersOf(own, new Set(theirs)) })) }) ?? undefined;
+    const own = new Set(stand.keys()), stands = model.roads.filter(road => road.kind === "stands" && road.from === piece.name).flatMap(road => model.pieces.filter(({ name, sealed }) => name === road.to && !sealed)); if (named.length) system.ground = groundOf({ days: named, asked: day => stoodOn[day].get(piece.name) ?? new Map(), stand, half: [w / 2, h / 2, d / 2], placeOf: path => index.get(path), names: packages, versions, libraries: stands.map(({ name, files: theirs }) => ({ name, users: usersOf(own, new Set(theirs)) })) }) ?? undefined;
     system.nest = slim(nest);
   });
   /** Which files of a system use those of another that it stands on, on a day; null while one of the two is not there. */

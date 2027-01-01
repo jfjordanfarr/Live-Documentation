@@ -40,10 +40,13 @@ const INTEGRATION_ROOT = path.resolve(__dirname, "..");
  * `database..name`, and on a linked server with its schema written and left
  * out, each bound by the order Microsoft documents. Its one
  * register entry is a kind of object the reader gives no symbol, a trigger.
+ *
+ * Since 2027-01-01 the reader leaves out what belongs to SQL Server itself also where it is named without its schema, by the list
+ * its maker gives (`sqlEngineOwn.ts`). The parser only says what is written, so `sp_executesql` stands here: a difference that is meant.
  */
 const MEASURED_MISSES: Record<string, string[]> = {
   "fixtures/sql-schemas": ["object missing: archive.OrdersKept.sql:2 trigger OrdersKept"],
-  "fixtures/sql-server": [],
+  "fixtures/sql-server": ["dependency missing: Procedures/Billing.usp_Settle.sql = sp_executesql (execute)"],
   "programs/csharp/estate": []
 };
 

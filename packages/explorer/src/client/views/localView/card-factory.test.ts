@@ -275,8 +275,8 @@ describe("unsupported and partly-read 2D card rendering", () => {
     expect(notes).toHaveLength(1);
     expect(notes[0].classList.contains("local-parse-error")).toBe(true);
     expect(notes[0].getAttribute("role")).toBe("note");
-    expect(notes[0].textContent).toBe("Parse error · line 12");
-    expect(notes[0].title).toBe("Parse error on line 12: symbols and connections from unread lines may be missing.");
+    expect(notes[0].textContent).toBe("Not read · line 12");
+    expect(notes[0].title).toBe("Live Documentation could not read line 12: names and connections there may be missing.");
     expect(notes[0].getAttribute("aria-label")).toBe(notes[0].title);
     expect(card.textContent).not.toContain("Not supported yet");
     expect(card.textContent).not.toContain("No public symbols");
@@ -295,8 +295,8 @@ describe("unsupported and partly-read 2D card rendering", () => {
     expect(card.classList.contains("local-file-unsupported")).toBe(true);
     const notes = card.findAll(el => el.classList.contains("local-parse-error"));
     expect(notes).toHaveLength(1);
-    expect(notes[0].textContent).toBe("Parse error · lines 1-3 (the whole file)");
-    expect(notes[0].title).toBe("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+    expect(notes[0].textContent).toBe("Not read · lines 1-3 (the whole file)");
+    expect(notes[0].title).toBe("Live Documentation could not read lines 1-3 (the whole file).");
     expect(card.textContent).not.toContain("Not supported yet");
     expect(card.textContent).not.toContain("No public symbols");
   });

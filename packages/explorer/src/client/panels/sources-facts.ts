@@ -366,17 +366,19 @@ function parseUnreadSummary(unreadLines: string | readonly LineSpan[] | undefine
   };
 }
 
+/** So many places a card names; the panel names them all. */
+const PLACES_SHOWN = 3;
 /**
- * Concise visible parse-error label for a 2D card whose reader hit parse errors (`unreadLines`):
- * e.g. `"Parse error · line 12"` or `"Parse error · lines 1-3 (the whole file)"`; null when read whole.
+ * What a 2D card says of a file its reader could not read all of: `"Not read · line 12"`, `"Not read · lines 1-3 (the whole
+ * file)"`, `"Not read · lines 4, 9-11, 30 and 5 more"`; null when read whole. Until January 1, 2027 it said "Parse error" and every
+ * place, which in a large C file ran over the rows below; and the error is the reader's, not the file's.
  */
 export function parseErrorCardLabel(unreadLines: string | readonly LineSpan[] | undefined, unreadWhole?: boolean): string | null {
   const summary = parseUnreadSummary(unreadLines, unreadWhole);
   if (!summary) return null;
   const noun = summary.singleLine ? "line" : "lines";
-  return summary.whole
-    ? `Parse error · ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}`
-    : `Parse error · ${noun} ${summary.spansText}`;
+  const places = summary.spansText.split(", "), shown = places.length > PLACES_SHOWN + 1 ? `${places.slice(0, PLACES_SHOWN).join(", ")} and ${places.length - PLACES_SHOWN} more` : summary.spansText;
+  return `Not read · ${noun} ${shown}${summary.whole ? WHOLE_FILE_SUFFIX : ""}`;
 }
 
 /**
@@ -388,8 +390,8 @@ export function parseErrorDetailText(unreadLines: string | readonly LineSpan[] |
   if (!summary) return null;
   const noun = summary.singleLine ? "line" : "lines";
   return summary.whole
-    ? `Parse error: Live Documentation could not read ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}.`
-    : `Parse error on ${noun} ${summary.spansText}: symbols and connections from unread lines may be missing.`;
+    ? `Live Documentation could not read ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}.`
+    : `Live Documentation could not read ${noun} ${summary.spansText}: names and connections there may be missing.`;
 }
 
 /**

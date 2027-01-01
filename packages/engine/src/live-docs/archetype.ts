@@ -198,14 +198,14 @@ function isMarkdownPath(sourcePath: string): boolean {
  * as a test. Then a file no reader read whole is unsupported
  * ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no reader handles
  * ({@link noReaderHandles}), one its kind's reader found is none of its files,
- * or one whose reader hit parse errors (`unreadLines`) and could not read some
- * or all of its lines (`unsupported`, the caller's answer from analysis),
- * before the rules of tests, so that a test folder's YAML or a test file with
- * unread lines is marked unsupported before it is a test (the cards' builder's
- * proposal of 2026-12-03, extended to partly-read and whole-file parse-failed
- * files on 2026-12-08: "the engine's `resolveArchetype` says it after the
+ * or one of which its reader could not read most of the lines
+ * (`unsupported`, the caller's answer from analysis),
+ * before the rules of tests, so that a test folder's YAML is marked
+ * unsupported before it is a test (the cards' builder's
+ * proposal of 2026-12-03: "the engine's `resolveArchetype` says it after the
  * overrides and the binary rule and before the test rules; the doc carries
- * it"). An override still decides, since it is a person's own word for the
+ * it"). A file with a few lines unread is the kind of file it is, and its doc
+ * says which lines those are. An override still decides, since it is a person's own word for the
  * file. Then the rule of tests of the file's own language decides
  * ({@link TEST_RULES}), with the facts the readers report (`tests`), and within
  * a sample root it reads the path inside the sample, so that a sample's own
@@ -220,7 +220,7 @@ function isMarkdownPath(sourcePath: string): boolean {
  * @param config - Live Documentation configuration containing archetype overrides.
  * @param binary - Whether the file's content is binary; false when not known.
  * @param tests - The readers' facts of which files exist for the tests, from the first pass; absent, none is known.
- * @param unsupported - Whether the reader declined the file or could not read some or all of its lines (`unreadLines`); false when not known.
+ * @param unsupported - Whether the reader declined the file or could not read most of its lines (`unreadLines`); false when not known.
  *
  * @returns The archetype that should be reflected in the generated markdown metadata.
  *

@@ -597,18 +597,30 @@ export function unreadLinesWords(spans: readonly LineSpan[], whole: boolean | un
  * unread whole, nor one with no run.
  */
 export function everyLineUnread(text: string, spans: readonly LineSpan[]): boolean {
-  if (spans.length === 0) return false;
-  let any = false;
-  let run = 0;
-  const lines = text.split("\n");
-  for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].trim() === "") continue;
-    any = true;
-    const line = index + 1;
-    while (run < spans.length && spans[run].to < line) run += 1;
-    if (run === spans.length || spans[run].from > line) return false;
-  }
-  return any;
+  const { all, unread } = linesUnread(text, spans);
+  return all > 0 && unread === all;
+}
+
+/**
+ * True when the reader read less than half of the file, so that little can be said of it. One of which a few lines stayed unread
+ * is the kind of file it is: of 304 C, C# and PowerShell files with unread lines in the published examples most lost fewer than
+ * one line in a hundred, and stood on the map as a kind nobody reads (January 1, 2027).
+ */
+export function mostLinesUnread(text: string, spans: readonly LineSpan[]): boolean {
+  const { all, unread } = linesUnread(text, spans);
+  return 2 * unread > all;
+}
+
+/** How many lines hold anything but spaces, and how many of those no reader read. */
+function linesUnread(text: string, spans: readonly LineSpan[]): { all: number; unread: number } {
+  let all = 0, unread = 0, run = 0;
+  if (spans.length > 0) text.split("\n").forEach((written, index) => {
+    if (written.trim() === "") return;
+    all += 1;
+    while (run < spans.length && spans[run].to < index + 1) run += 1;
+    if (run < spans.length && spans[run].from <= index + 1) unread += 1;
+  });
+  return { all, unread };
 }
 
 /** Reads the runs of an `Unread Lines` line: in order and apart, each from no later than its end, numbers from 1. */

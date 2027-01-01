@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LockFile } from "@live-documentation/engine/live-docs/lockFiles";
-import type { Named } from "@live-documentation/engine/live-docs/packageNames";
+import { PackagesUnder, type Named } from "@live-documentation/engine/live-docs/packageNames";
 
 import { groundOf, Said, type NamedDay } from "./beneath";
 import { Footing } from "./footing";
@@ -12,7 +12,7 @@ import { growth, shapeUnder } from "./roots";
 const lockOf = (all: Record<string, string[]>): LockFile => ({ packages: new Map(Object.entries(all).filter(([key]) => key).map(([key, brings]) => [key, { name: key.slice(0, key.lastIndexOf("@")), version: key.slice(key.lastIndexOf("@") + 1), brings }])), declared: new Map([["", new Map(all[""].map(key => [key.slice(0, key.lastIndexOf("@")), key]))]]) });
 const names = (...labels: string[]): Named => ({ manifest: false, labels }), asks = (...labels: string[]): Named => ({ manifest: true, labels }), FILES = ["package.json", "a.ts", "b.ts", "c.ts"];
 const under = (days: readonly NamedDay[], libraries: Parameters<typeof groundOf>[0]["libraries"] = []): Footing => {
-  const packages = new Said(), versions = new Said(), slim = groundOf({ days, own: new Set(FILES), libraries, stand: new Map(FILES.map((path, i) => [path, [i * 10 - 15, 5] as const])), half: [50, 40, 50], placeOf: path => FILES.indexOf(path), names: packages, versions })!; return new Footing(JSON.parse(JSON.stringify(slim)) as typeof slim, packages.list, versions.list);
+  const packages = new Said(), versions = new Said(), all = new PackagesUnder(path => FILES.includes(path) ? "app" : undefined), asked = days.map(({ changed }) => { all.turn(changed); return all.under("app"); }), slim = groundOf({ days, asked: day => asked[day], libraries, stand: new Map(FILES.map((path, i) => [path, [i * 10 - 15, 5] as const])), half: [50, 40, 50], placeOf: path => FILES.indexOf(path), names: packages, versions })!; return new Footing(JSON.parse(JSON.stringify(slim)) as typeof slim, packages.list, versions.list);
 };
 const seen = (footing: Footing, day: number): unknown[] => footing.stands(day, [50, 50]).map(({ name, version, by, brings, below }) => [name, version, by.map(i => FILES[i]).sort(), brings, below.map(one => one.name)]);
 

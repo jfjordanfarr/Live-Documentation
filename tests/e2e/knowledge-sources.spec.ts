@@ -287,7 +287,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
       await expect(page.locator("#detail-body .archetype-label")).toHaveText("unsupported");
       await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
       await expect(page.locator("#detail-body .unread-lines-value")).toHaveText(linesWords(partlyFile));
-      await expect(page.locator("#detail-body .unread-lines-detail")).toContainText("Parse error on ");
+      await expect(page.locator("#detail-body .unread-lines-detail")).toContainText("Live Documentation could not read ");
     }
   });
 

@@ -197,6 +197,22 @@ function parseArgs(argv: string[]): ParsedArgs {
   return parsed;
 }
 
+/**
+ * A folder is no pattern: `scan .` and `scan src` mean what is in it. Taken as patterns they matched nothing, and until
+ * January 1, 2027 an empty scan was written and called a success.
+ */
+async function foldersAmong(globs: readonly string[], workspaceRoot: string): Promise<{ globs: string[]; folders: string[] }> {
+  const rest: string[] = [], folders: string[] = [];
+  for (const glob of globs) {
+    const named = path.resolve(invocationFolder(), glob);
+    if (!(await fs.stat(named).then((found) => found.isDirectory(), () => false))) { rest.push(glob); continue; }
+    const inside = path.relative(workspaceRoot, named).split(path.sep).join("/");
+    if (inside === ".." || inside.startsWith("../") || path.isAbsolute(inside)) throw new UsageError(`${glob} is a folder outside ${workspaceRoot}. To scan it: --workspace ${glob}`);
+    if (inside !== "") folders.push(`${inside}/**`);
+  }
+  return { globs: rest, folders };
+}
+
 function usage(): string {
   const bare = scanCommand();
   const cmd = getCommandInvocation() ?? "npm run live-documentation:generate --";
@@ -209,7 +225,8 @@ function usage(): string {
     `                            when it has one, else the shipped defaults).\n` +
     `  --root <path>             In place of the configuration's root (controls <root>/scan.fpk and <root>/cache/).\n` +
     `  --glob <pattern>          Which files to scan, in place of the configuration's glob (can\n` +
-    `                            repeat); an argument that is not an option is taken as one too.\n` +
+    `                            repeat); an argument that is not an option is taken as one too,\n` +
+    `                            and a folder, such as . or src, as all there is in it.\n` +
     `  --include <pattern>       Include only this file or glob, resolved against the whole workspace (can repeat).\n` +
     `  --leave-out <file>        Read a one-list leave-out file (.gitignore syntax), bypassing git ignore rules.\n` +
     `  --ignore-case             Match --leave-out pattern names without regard to case (default on Windows).\n` +
@@ -330,8 +347,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     configInput.root = args.root;
   }
 
-  if (args.globs.length > 0) {
-    configInput.glob = args.globs;
+  const { globs, folders } = await foldersAmong(args.globs, workspaceRoot);
+  if (globs.length > 0) {
+    configInput.glob = globs;
   }
 
   const normalizedConfig: LiveDocumentationConfig = normalizeLiveDocumentationConfig({
@@ -381,7 +399,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     }
   }
 
-  const includePatterns = args.include
+  const includePatterns = [...args.include, ...folders]
     .map((entry) => entry.trim())
     .filter(Boolean)
     .map((pattern) => {
@@ -454,6 +472,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   console.log(
     `${LIVE_DOCUMENTATION_LOG_PREFIX} Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
+  if (result.processed === 0 && !args.changedOnly) {
+    console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} Nothing was read: ${sanitizeSingleLineTerminalText(workspaceRoot)} holds no file that ${[...normalizedConfig.glob, ...includePatterns].map((pattern) => sanitizeSingleLineTerminalText(pattern)).join(", ")} names and no rule leaves out.`);
+  }
 
   // Links that lead out of the folder were not followed, listed or read; said by the links' own paths, never by where they lead.
   const outward = [...new Set(linksNotFollowed().map((link) => path.relative(workspaceRoot, link).split(path.sep).join("/")))].filter((link) => !link.startsWith("../")).sort(compareText);

@@ -30,7 +30,7 @@ const PARTLY_READ = "tests/integration/programs/csharp/procedures-review-2/App/P
 /** What the unsupported file says of itself on hover. */
 const REASON = `Live Documentation cannot read files named ${UNSUPPORTED} yet.`;
 /** What the partly-read file says of itself on hover, in search, and in the detail panel. */
-const PARTLY_READ_REASON = "Parse error on line 12: symbols and connections from unread lines may be missing.";
+const PARTLY_READ_REASON = "Live Documentation could not read line 12: names and connections there may be missing.";
 
 /** This repository's top level at reading size, with Show Unsupported Files as given (ticked unless said). */
 async function landOnTheTopLevel(page: Page, showUnsupported = true): Promise<void> {
@@ -178,7 +178,7 @@ test("the 3D key and spheres draw unsupported files as a hollow neutral outline,
   expect(sample.background, "hollow legend dot keeps transparent fill").toBe("rgba(0, 0, 0, 0)");
   expect(Number.parseFloat(sample.borderWidth), "hollow legend dot draws a visible outline").toBeGreaterThanOrEqual(1);
 
-  // Verify the actual GPU instanced attribute marks unsupported and partly-read spheres hollow (1) and read code spheres solid (0).
+  // Verify the actual GPU instanced attribute marks unsupported spheres hollow (1), and read code solid (0), also where a line of it was not read.
   await expect.poll(() => page.evaluate(({ unsupportedId, partlyReadId, readId }) => {
     const graph = (window as unknown as { renderedGraph?: { scene: { getObjectByName: (name: string) => unknown } } }).renderedGraph;
     const nodes = graph?.scene.getObjectByName("Spatial nodes") as {
@@ -192,7 +192,7 @@ test("the 3D key and spheres draw unsupported files as a hollow neutral outline,
       return entry && hollow ? hollow.getX(entry.slot) : null;
     };
     return { unsupported: readHollow(unsupportedId), partlyRead: readHollow(partlyReadId), read: readHollow(readId) };
-  }, { unsupportedId: UNSUPPORTED, partlyReadId: PARTLY_READ, readId: READ }), { timeout: 30_000 }).toEqual({ unsupported: 1, partlyRead: 1, read: 0 });
+  }, { unsupportedId: UNSUPPORTED, partlyReadId: PARTLY_READ, readId: READ }), { timeout: 30_000 }).toEqual({ unsupported: 1, partlyRead: 0, read: 0 });
 });
 
 /** The top level's unsupported cards drawn now: their files, by path. */
@@ -249,7 +249,7 @@ test("a link that carries Show Unsupported Files unticked lands with unsupported
   await expect(page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`)).toHaveClass(/local-file-unsupported/u);
 });
 
-test("a partly-read file surfaces honestly as Unsupported with parse error on 2D card, detail panel, and search in Dark and Paper palettes", async ({ page }) => {
+test("a file of which a line was not read keeps its kind and says which line, on its card, in the detail panel and in the search, in Dark and Paper palettes", async ({ page }) => {
   const measureElementContrast = (selector: string) => page.locator(selector).evaluate(element => {
     const rgb = (css: string): string => {
       const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/u.exec(css);
@@ -280,12 +280,12 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     await localMapStill(page);
     await expect(page.locator("html")).toHaveAttribute("data-ground", palette === "paper" ? "light" : "dark");
 
-    // Card wears unsupported family, shows crisp parse-error note (never "Not supported yet"), and keeps valid symbols.
-    await expect(card).toHaveClass(/local-file-unsupported/u);
+    // It is the kind of file it is, with a crisp note of what was not read (never "Not supported yet"), and keeps its names.
+    await expect(card).not.toHaveClass(/local-file-unsupported/u);
     await expect(card).not.toContainText("Not supported yet");
     const note = card.locator(".local-unsupported.local-parse-error");
     await expect(note).toBeVisible();
-    await expect(note).toHaveText("Parse error · line 12");
+    await expect(note).toHaveText("Not read · line 12");
     expect(await note.getAttribute("role")).toBe("note");
     expect(await note.getAttribute("title")).toBe(PARTLY_READ_REASON);
     expect(await note.getAttribute("aria-label")).toBe(PARTLY_READ_REASON);
@@ -301,9 +301,9 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"] .thing-opens'), "and what is inside the class can be brought out").toHaveCount(1);
     await expect(page.locator('#map-container .node-card[data-id="tests/integration/programs/csharp/procedures-review-2/Database/dbo.LineSeparatorRun.sql"]')).toHaveCount(1);
 
-    // Detail panel surfaces archetype unsupported and crisp parse-error callout with >= 4.5:1 AA contrast.
+    // The detail panel says its kind, and what was not read at 4.5 to 1 or better.
     await expect(page.locator("#detail-panel")).toHaveAttribute("aria-hidden", "false");
-    await expect(page.locator("#detail-body .archetype-label")).toHaveText("unsupported");
+    await expect(page.locator("#detail-body .archetype-label")).toHaveText("implementation");
     await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
     await expect(page.locator("#detail-body .unread-lines-value")).toHaveText("12");
     await expect(page.locator("#detail-body .unread-lines-detail")).toHaveText(PARTLY_READ_REASON);
@@ -314,17 +314,14 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     }
   }
 
-  // Search shows Unsupported badge with the truthful parse-error explanation rather than "cannot read this kind of .cs file yet".
+  // The search finds it as any other file.
   await page.click("#search-subject");
   await page.fill("#search-subject", "LineSeparatorDirective.cs");
   const row = page.locator("#search-subject-results .search-row--file").filter({
     has: page.locator(".search-row-context", { hasText: PARTLY_READ })
   });
   await expect(row).toHaveCount(1);
-  const badge = row.locator(".search-row-badge");
-  await expect(badge).toHaveText("Unsupported");
-  expect(await badge.getAttribute("title")).toBe(PARTLY_READ_REASON);
-  expect(await row.getAttribute("aria-description")).toBe(PARTLY_READ_REASON);
+  await expect(row.locator(".search-row-badge")).not.toHaveText("Unsupported");
 });
 
 test("symbol-less unsupported cards render compactly without empty Internals boxes and disambiguate cross-directory test badges", async ({ page }) => {

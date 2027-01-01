@@ -52,7 +52,7 @@ live-documentation scan --workspace <folder> --leave-out .live-documentation-lea
 | `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-documentation.config.json`, else current directory) |
 | `--config <file>` | Configuration file (default: `<workspace>/.live-documentation.config.json` when present) |
 | `--root <path>` | Override configured `root` (controls `<root>/scan.fpk` and `<root>/cache/`) |
-| `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same) |
+| `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same, and a folder such as `.` or `src` means all there is in it) |
 | `--include <pattern>` | Include only matching files while keeping full workspace resolution context (repeatable) |
 | `--leave-out <file>` | Read a one-list leave-out file (`.gitignore` syntax), bypassing Git ignore discovery |
 | `--ignore-case` | Match `--leave-out` pattern names case-insensitively (default on Windows, matching `scan leave-out`) |

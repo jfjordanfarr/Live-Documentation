@@ -52,6 +52,7 @@ import {
   DEFAULT_AUTHORED_BLOCK,
   UNSUPPORTED_AUTHORED_BLOCK,
   everyLineUnread,
+  mostLinesUnread,
   type LineSpan
 } from "@live-documentation/engine/live-docs/document";
 import {
@@ -473,11 +474,10 @@ export async function runLiveDocs(
         fileContexts.set(normalizedSourcePath, modulePathContextOf(rawReading.symbols, normalizedSourcePath));
       }
       // A file its kind's reader found is none of the files it reads is unsupported, and nothing of the reading is drawn
-      // or said. A file whose reader hit parse errors (`unreadLines`, whether partly read or unread whole) also takes the
-      // `unsupported` archetype so maps and filters surface it honestly, while keeping every validly parsed fact from the
-      // lines the reader did read (2026-12-08).
-      const hasUnreadLines = reading.unreadLines !== undefined && reading.unreadLines.length > 0;
-      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
+      // or said. So is one of which the reader read less than half. One with a few lines unread keeps its kind, and says
+      // which lines those are; from 2026-12-08 to January 1, 2027 it was unsupported as well.
+      const mostlyUnread = reading.unreadLines !== undefined && mostLinesUnread(await readSourceText(absoluteSourcePath, fileIndex), reading.unreadLines);
+      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || mostlyUnread);
       const analysis: SourceAnalysisResult = reading.unsupported === true || binary ? { symbols: [], dependencies: [] } : reading;
       const fileBytes = cachedMeta ? cachedMeta.fileBytes : await reads.sizeOf?.(absoluteSourcePath);
       const noReader = reading.unsupported === true || noReaderHandles(normalizedSourcePath);

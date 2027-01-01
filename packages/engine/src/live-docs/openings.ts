@@ -15,6 +15,7 @@
  */
 
 import type { ResolvedSymbolLocation, SqlEngine, WorkspaceSymbolIndex } from "./coreTypes";
+import { isEngineOwn } from "./sqlEngineOwn";
 import { sqlParts, type SqlPart } from "./sqlParts";
 import { groupEnd, isNameToken, isSymbol, isWord, itemEnd, readName, SQL_RESERVED, SQL_TABLE_ITEMS_NOT_COLUMNS, sqlTokens, sqlTokensWithMarks, type SqlToken } from "./sqlTokens";
 
@@ -1426,6 +1427,7 @@ export function sqlStringObjects(
       reference.name.linked
     );
     if (declared.length === 0 || filtered.noCompatible) {
+      if (declared.length === 0 && isEngineOwn(sqlNameParts(reference.raw))) continue;
       const kind = sqlKeptKind(reference.verb);
       const before = objects.kinds.get(reference.raw);
       objects.kinds.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
