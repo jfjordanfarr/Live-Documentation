@@ -7,7 +7,7 @@
  * play is one strip for each building, whose walls and distance go on following whoever listens.
  */
 import { isFlat, through, type Bands } from "./bands";
-import type { Fate, Score, Voice } from "./cadence";
+import { LOUDER, SOFTEST, type Fate, type Score, type Voice } from "./cadence";
 import { holds, isInstrument, playedOn, type Instrumental, type Manner } from "./instruments";
 import { lasts, played, type Patch } from "./patch";
 import { OVERTONES } from "./tune";
@@ -110,7 +110,7 @@ export class Mixer {
     // What can be held is held as long as the note is, by steps an ear hardly hears, so that few have to be written out; and it goes out where a thing goes, and is not heard backward.
     const held = isInstrument(sound) && holds(sound) && long[i] > 0, left = how[i] === 2 && !held, manner: Manner = { hard: hard[i] >= 0 ? HARD[Math.min(HARD.length - 1, Math.floor(hard[i] * HARD.length))] : loud[i] < 0.28 ? 0.15 : loud[i] < 0.55 ? 0.4 : 0.75, long: held ? +(0.3 * 1.25 ** Math.round(Math.log(Math.max(0.3, long[i]) / 0.3) / Math.log(1.25))).toFixed(2) : 0, ...(held && way[i] ? { way: way[i] === 1 ? "in" : "out" } : {}) };
     // An ear is keenest at two to four thousand and dull low down.
-    const ear = f > 700 ? (700 / f) ** 0.42 : f < 160 ? (160 / f) ** 0.3 : 1, much = (0.09 + 0.23 * loud[i]) * share * ear * (left ? 0.6 : 1);
+    const ear = f > 700 ? (700 / f) ** 0.42 : f < 160 ? (160 / f) ** 0.3 : 1, much = (SOFTEST + LOUDER * loud[i]) * share * ear * (left ? 0.6 : 1);
     const put = (h: number, m: number, late: number, wide = 1): void => { const { table, step } = this.table(own, h, left, manner), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, much: m, east: m * side[i] * wide, south: m * fore[i] * wide, house: house[i], dies: 1 / ((sound === "Own" ? patch ? lasts(patch) / 4 : 1 : isInstrument(sound) ? Math.max(0.12, held ? manner.long : table.length / this.rate / 5) : SOUNDS[sound].ring) * this.rate) }); };
     // One that is new has its octave above it, softly.
     put(f, much, 0); if (how[i] === 0 && voice[i] < 5 && f < Math.min(1000, reach.high / 2)) put(2 * f, 0.22 * much, 0.09);

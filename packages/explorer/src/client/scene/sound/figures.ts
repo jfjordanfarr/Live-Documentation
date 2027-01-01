@@ -19,7 +19,7 @@
  * is heard once, while a figure stays what it is. "Simple patterns that the ear can pick up on easily and don't really feel excessively
  * overt", the owner asked for on January 1, 2027, and gave two songs as examples of a family, not as the pattern.
  */
-import type { Note } from "./cadence";
+import { stretchAt, type Note, type Score } from "./cadence";
 
 /** From how many times on two belong together, in how large a part of the times that either comes both must come, how many files a figure has at most, and past how many things a change says nothing of who belongs together. */
 const OFTEN = 3, CLOSE = 0.25, MOST = 5, LARGE = 40;
@@ -122,8 +122,8 @@ export const SHADE = 2.1;
  * "pitch should be within the same ballpark on repeat plucks", and we go for "maximum of competing concerns". Measured over its whole range, a step is where both together are most:
  * AI-Agent-Workspace/AgentSessionHistory/2027/01/2027-01-01/Research/music/README.md.
  */
-export function inChords(notes: readonly Note[], pitchOf: (file: number) => number, scale: readonly number[], lowest: number, give: number, /** When each bar begins: a chord stands for one, since nothing says so plainly where a bar begins as another chord. */ bars?: readonly number[]): void {
-  const steps = scale.length, other = Array.from({ length: steps }, (_, a) => Float64Array.from({ length: steps }, (_, b) => { const had = chordOn(scale, a, 4); return MOVES * chordOn(scale, b, 4).filter(tone => !had.includes(tone)).length; })), last = notes.at(-1); if (!last || give < 0.02 || steps < 3) return; const edges = bars?.length ? bars : Array.from({ length: Math.floor(last.at / CHORD) + 1 }, (_, i) => i * CHORD), count = edges.length, windowAt = (at: number): number => { let low = 0, high = count; while (low < high) { const mid = (low + high) >> 1; if (edges[mid] <= at + 0.03) low = mid + 1; else high = mid; } return Math.max(0, low - 1); }, beside = Array.from({ length: steps }, () => new Float64Array(count)), sum = new Float64Array(count), off = Array.from({ length: steps }, (_, root) => { const chord = chordOn(scale, root, 4); return Float64Array.from({ length: 48 }, (_, q) => Math.min(...chord.map(tone => { const d = Math.abs(q / 4 - tone) % 12; return Math.min(d, 12 - d); }))); });
+export function inChords(notes: readonly Note[], pitchOf: (file: number) => number, scale: readonly number[], lowest: number, give: number, /** When each bar begins: a chord stands for one, since nothing says so plainly where a bar begins as another chord. */ bars?: readonly number[]): Score["chords"] {
+  const steps = scale.length, other = Array.from({ length: steps }, (_, a) => Float64Array.from({ length: steps }, (_, b) => { const had = chordOn(scale, a, 4); return MOVES * chordOn(scale, b, 4).filter(tone => !had.includes(tone)).length; })), last = notes.at(-1); if (!last || give < 0.02 || steps < 3) return undefined; const edges = bars?.length ? bars : Array.from({ length: Math.floor(last.at / CHORD) + 1 }, (_, i) => i * CHORD), count = edges.length, windowAt = (at: number): number => stretchAt(edges, at), beside = Array.from({ length: steps }, () => new Float64Array(count)), sum = new Float64Array(count), off = Array.from({ length: steps }, (_, root) => { const chord = chordOn(scale, root, 4); return Float64Array.from({ length: 48 }, (_, q) => Math.min(...chord.map(tone => { const d = Math.abs(q / 4 - tone) % 12; return Math.min(d, 12 - d); }))); });
   for (const { at, files: [file], loud, voice } of notes) { if (file === undefined || voice === "roots" || voice === "ties") continue; const w = windowAt(at), q = Math.round((((12 * pitchOf(file)) % 12) + 12) % 12 * 4) % 48; sum[w] += loud; for (let root = 0; root < steps; root++) beside[root][w] += loud * off[root][q]; }
   const back: Int8Array[] = []; let cost = new Float64Array(steps); for (let w = 0; w < count; w++) { const came = new Int8Array(steps), next = new Float64Array(steps); for (let root = 0; root < steps; root++) { let from = root; for (let was = 0; was < steps; was++) if (cost[was] + other[was][root] < cost[from] + other[from][root]) from = was; came[root] = from; next[root] = cost[from] + other[from][root] + (sum[w] ? beside[root][w] / sum[w] : 0); } back.push(came); cost = next; }
   const chords = new Int8Array(count); let root = cost.indexOf(Math.min(...cost)); for (let w = count - 1; w >= 0; w--) { chords[w] = root; root = back[w][root]; }
@@ -137,6 +137,7 @@ export function inChords(notes: readonly Note[], pitchOf: (file: number) => numb
       let to = pitch, least = rubs(pitch) + RUBS; for (const tone of tones[chords[windowAt(note.at)]]) { const near = tone + 12 * Math.round((pitch - tone) / 12), off = Math.abs(near - pitch), against = rubs(near) + 0.12 * off; if (off <= SHADE * give + 0.01 && against < least) { least = against; to = near; } } if (to !== pitch) note.hertz = lowest * 2 ** (to / 12); sounding.push({ at: note.at, file, pitch: to });
     } else sounding.push({ at: note.at, file, pitch });
   }
+  return { at: [...edges], tones: [...chords].map(root => tones[root].map(tone => lowest * 2 ** (tone / 12))), reach: SHADE * give / 12 };
 }
 /** What a change is told with in one building: the figures in it, those heard most often first, so that changes that are alike begin alike. */
 export type Told = (change: number, house: number) => readonly Figure[];

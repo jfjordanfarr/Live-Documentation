@@ -121,7 +121,7 @@ export function told({ moments, slices, parts, pace, pulse, step, form, home, fi
     }
     score.starts.push(timeOf(opens)); score.ends.push(timeOf(end)); score.pulse.push(pulse);
   }
-  score.bars = bars.map(({ at }) => timeOf(at));
+  score.bars = bars.map(({ at }) => timeOf(at)); if (stirs) score.moved = bars.map(bar => moved.get(bar) ?? STILL);
   // A stretch in which nothing was done passes in the silence before the next.
   const at = begun, over = timeOf(long); for (let s = at.length - 1, later = over; s >= 0; s--) { if (Number.isNaN(at[s])) { let first = s; while (first > 0 && Number.isNaN(at[first - 1])) first--; const before = first ? Math.max(at[first - 1], later - 1.2) : Math.max(0, later - 1.2); for (let i = first; i <= s; i++) at[i] = before + (later - before) * (i - first + 1) / (s - first + 2); s = first; } later = at[s]; } piece.slices = at;
   score.notes.sort((a, b) => a.at - b.at); score.length = Math.max(over, ...score.notes.slice(-40).map(one => one.at)) + 1.5; return piece;

@@ -33,7 +33,16 @@ export interface Note { at: number; hertz: number; voice: Voice; loud: number; s
 /** A file that nobody touched and that rings along, or that begins to ring before a large change reaches it. */
 export interface Ring { at: number; rise: number; hertz: number; loud: number; long: number; side: Side; files: number[] }
 /** A whole piece, ready to be played. */
-export interface Score { notes: Note[]; rings: Ring[]; /** When each change begins and ends, in seconds. */ starts: number[]; ends: number[]; length: number; /** The pulse as it was at each change, in seconds. */ pulse: number[]; /** When each bar begins, where there are bars. */ bars?: number[] }
+export interface Score { notes: Note[]; rings: Ring[]; /** When each change begins and ends, in seconds. */ starts: number[]; ends: number[]; length: number; /** The pulse as it was at each change, in seconds. */ pulse: number[]; /** When each bar begins, where there are bars. */ bars?: number[]; /** How much moved on the map in each of them, from 0.3 to 1, where that is known. */ moved?: number[]; /** The chord that each stretch of time rests on: when it begins, its tones in vibrations a second in any octave, and how far a note may lean to them, in octaves. */ chords?: { at: number[]; tones: number[][]; reach: number } }
+/** Which stretch of time something falls into, by when each begins. */
+export function stretchAt(begins: readonly number[], at: number): number { let low = 0, high = begins.length; while (low < high) { const mid = (low + high) >> 1; if (begins[mid] <= at + 0.03) low = mid + 1; else high = mid; } return Math.max(0, low - 1); }
+/**
+ * A package or a connection as loud as its time: softer where little moved on the map, by the number that makes files loud and the marks
+ * on the bar of time tall. `loud` 0 is not silence but the softest that is played (mixer.ts), so this can be less than nothing.
+ */
+export function inItsTime(loud: number, { bars, moved }: Pick<Score, "bars" | "moved">, at: number): number { return bars?.length && moved ? ((SOFTEST + LOUDER * loud) * moved[stretchAt(bars, at)] - SOFTEST) / LOUDER : loud; }
+/** How strong the softest note is, and how much stronger a loud one. */
+export const SOFTEST = 0.09, LOUDER = 0.23;
 
 const log2 = Math.log2, MINUTE = 60_000;
 /** From how many files on those that share a tongue are struck together, and from how many a change is a large one, that one hears coming. */

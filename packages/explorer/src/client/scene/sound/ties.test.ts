@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Note } from "./cadence";
+import { LOUDER, SOFTEST, type Note } from "./cadence";
 import type { Piece } from "./estate";
 import { strungAt, withTies, type Link } from "./ties";
 
@@ -31,6 +31,14 @@ describe("new connections, for the ear", () => {
     // 392 lies two semitones over 349, and a fifth under 587.
     const last = (hertz: number, ends?: true): number => strings(piece({ ...note(11, 0), hertz, ...(ends ? { ends } : {}) }), [link(1, 0, 3)])[0].hertz, off = (a: number, b: number): number => { const up = Math.log2(a / b); return 12 * Math.abs(up - Math.round(up)); };
     expect(off(last(349.2, true), 349.2)).toBeCloseTo(0, 6); expect(off(last(349.2), 392)).toBeCloseTo(0, 6); expect(off(last(587, true), 392)).toBeCloseTo(0, 6);
+  });
+  it("are as loud as their time, by how much the map moved in it", () => {
+    const at = (moved: number[], across: boolean): number => { const made = piece(note(11, 0)); made.score.bars = [0, 10, 20]; made.score.moved = moved; return strings(made, [link(1, 0, 4, across ? { houses: [0, 1] } : {})])[0].loud; }, strong = (loud: number): number => SOFTEST + LOUDER * loud;
+    for (const across of [true, false]) { expect(strong(at([1, 0.3, 1], across)) / strong(at([0.3, 1, 0.3], across))).toBeCloseTo(0.3, 6); expect(at([1, 1, 1], across)).toBeCloseTo(strings(piece(note(11, 0)), [link(1, 0, 4, across ? { houses: [0, 1] } : {})])[0].loud, 6); }
+  });
+  it("lean to the chord of their bar where they are held, as far as a file does", () => {
+    const made = (reach: number): Piece => { const one = piece(note(11, 0)); one.score.chords = { at: [0, 10, 20], tones: [[300], [440, 300], [587]], reach }; return one; }, across = link(1, 0, 4, { houses: [0, 1] }), off = (a: number, b: number): number => { const up = Math.log2(a / b); return 12 * Math.abs(up - Math.round(up)); };
+    expect(off(strings(made(2.1 / 12), [across])[0].hertz, 440)).toBeCloseTo(0, 6); expect(off(strings(made(1 / 12), [across])[0].hertz, 494)).toBeCloseTo(0, 6); expect(off(strings(made(2.1 / 12), [link(1, 0, 4)])[0].hertz, 494), "a pluck is over before it could rub").toBeCloseTo(0, 6);
   });
   it("say nothing where the voice is turned down, or where the file was not heard", () => { expect(strings(piece(note(11, 0)), [link(1, 0, 1)], 0)).toEqual([]); expect(strings(piece(note(1, 0)), [link(1, 0, 1)])).toEqual([]); });
 });
