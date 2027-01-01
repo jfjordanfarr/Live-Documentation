@@ -21,7 +21,10 @@
  * workspace root, trying each directory itself, then its `include/`, then
  * its `src/`, nearest first; that rule was chosen on 2026-10-16 by measuring
  * the four strategies below against scip-clang over five fixtures, where it
- * alone agreed with the compiler on every include. A resolved include carries
+ * alone agreed with the compiler on every include. One that names a folder
+ * (`htslib/sam.h`) and is found nowhere on that way is followed to the one
+ * place in the scan where that folder holds that file, if there is but one:
+ * so a program leads to the library that lies beside it. A resolved include carries
  * the file's path and the names the file uses from it: identifiers in its
  * code, outside comments and strings, that the header declares at file
  * scope. A system include, or a quoted one that resolves to nothing, is
@@ -857,6 +860,33 @@ function baseDirectories(includingDirectory: string, workspaceRoot: string, stra
   }
 }
 
+/** For each folder name of a scan, the folders that hold one of that name, once a run. */
+const holders = new WeakMap<WorkspaceFileIndex, ReadonlyMap<string, readonly string[]>>();
+function holdersOf(name: string, workspaceRoot: string, files: WorkspaceFileIndex): readonly string[] {
+  let known = holders.get(files);
+  if (!known) {
+    const found = new Map<string, string[]>();
+    for (const directory of workspaceDirectories(workspaceRoot, files)) if (directory) { const parent = path.posix.dirname(directory), own = path.posix.basename(directory); (found.get(own) ?? found.set(own, []).get(own)!).push(parent === "." ? "" : parent); }
+    holders.set(files, known = found);
+  }
+  return known.get(name) ?? [];
+}
+
+/**
+ * The one file of a scan that an include with a folder in it can mean, wherever it lies: `htslib/sam.h`, named in samtools, which is built
+ * against the htslib that lies beside it. The build says so with a flag that is not read here; where the folder and the file exist
+ * in one place only there is nothing to choose, and where they exist in several it is left open. A bare `config.h` is not
+ * looked for like this, since a name alone is no address. Found missing on January 1, 2027: 70 files of samtools name htslib, and the map drew no line.
+ */
+function onlyPlace(spellings: readonly string[], workspaceRoot: string, files: ListedFiles | undefined): string | undefined {
+  if (!files || !isWholeScan(files)) return undefined;
+  const found = new Set(spellings.flatMap((spelling) => {
+    const [first, ...rest] = spelling.split("/");
+    return !rest.length || first.startsWith(".") ? [] : holdersOf(first, workspaceRoot, files).map((base) => path.posix.join(base, spelling)).filter((candidate) => workspaceFileExists(workspaceRoot, candidate, files));
+  }));
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
 /**
  * The workspace-relative path, with forward slashes, of the file a quoted
  * include names under a strategy, or undefined when none exists inside the
@@ -874,7 +904,7 @@ export function resolveInclude(options: { includingFile: string; workspaceRoot: 
       if (workspaceFileExists(options.workspaceRoot, candidate, options.fileIndex)) return candidate;
     }
   }
-  return undefined;
+  return options.strategy === DEFAULT_INCLUDE_STRATEGY ? onlyPlace(spellings, options.workspaceRoot, options.fileIndex) : undefined;
 }
 
 // ---------------------------------------------------------------------------
