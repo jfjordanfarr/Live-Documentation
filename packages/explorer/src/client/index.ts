@@ -4680,7 +4680,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       // shortest connection, and its tooltip what it is not; the wording is the owner's to settle.
       const from = carriesQuestion() && !isReference(origin) && origin.kind === "folder" ? thingOfFolder(origin.path) : undefined;
       const to = from && !isReference(target) && target.kind === "folder" ? thingOfFolder(target.path) : undefined;
-      const found = from && to ? `One shortest connection between ${from} and ${to}: ${drawn.length} files` : `Path found: ${drawn.length} files`;
+      // Where several paths are equally short the first is drawn, and the report says how many there are.
+      const many = result.shortestPaths > 1 ? result.shortestPaths.toLocaleString("en-US") : "";
+      const ways = many ? ` · one of ${many} equally short` : "";
+      const found = from && to ? `One ${many ? `of ${many} shortest connections` : "shortest connection"} between ${from} and ${to}: ${drawn.length} files` : `Path found: ${drawn.length} files${ways}`;
       const limited = result.unproved.length > 0 || (!!pathReference && !!shownMoment);
       const reason = shownMoment ? "History omits reference rows"
         : result.unproved.length > 1 ? "The scan can’t confirm this pair of rows"

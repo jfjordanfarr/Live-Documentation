@@ -108,7 +108,7 @@ live-documentation export scan.fpk --output ./exported-docs --extension .doc.md 
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Explicit `.fpk` stored-form scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
+| `--from-stored-form <file>` | The `.fpk` scan file, or the saved `.html` map of one folder, to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
 | `--workspace <path>` | Workspace root used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--config <file>` | Configuration file used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--file <path>` | Export a single scanned file (exact code path or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
@@ -187,7 +187,7 @@ live-documentation scan lint --from-stored-form scan.fpk
 | Flag | Description |
 | --- | --- |
 | `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-documentation scan`) |
-| `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
+| `--from-stored-form <file>` | Check an explicit `.fpk` scan file, or the scan inside a saved `.html` map, instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
 - **Enforced (exits `1`):** the `.fpk` scan exists and passes canonical `readScan` verification (which enforces canonical relative workspace paths on every target).
@@ -233,13 +233,14 @@ live-documentation inspect --follow Contracts/PaymentRequest.cs#PaymentRequest/A
 # Decode a shared Format 4 link or ld: view code against this scan (or pipe directly from `link --view-code`)
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
-# Query directly from an explicit .fpk stored-form scan file
+# Query directly from an explicit .fpk scan file, or a map that somebody sent you
 live-documentation inspect --from-stored-form scan.fpk --reachable --json
+live-documentation inspect --from-stored-form map.html --from src/app.ts --to src/db.ts
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
+| `--from-stored-form <file>` | Read an explicit `.fpk` scan file instead of `<root>/scan.fpk`, or a saved `.html` map: the scans inside it are read as data and nothing of the page runs. A map of several folders is read as its page shows it, joined. Cannot be combined with `--at`, `--between`, or `--root` |
 | `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol`; requires `--to`). Alone, the path of a file that is not there answers with the files that name it (`{ kind: "missing", path, namedBy }` with `--json`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
@@ -271,6 +272,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
   - `4` — No path found (walk completed with no route; `3` stays reserved for `history --stop-after`). With an explicit single `--direction`, prints the reverse command when a route runs the other way.
   - `1` — Could not ask (unknown or ambiguous name, invalid flags, unreadable scan, or both ends are the same files).
 - **Named endpoints** accept row addresses (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), unique displayed names or stored anchors. Both `inspect` and `link` list candidates for ambiguous names. Quote spaces and escape `#` as `%23`, `'` as `%27` and `%` as `%25`. Use `--held internals:<file>` for references the scan cannot assign to a named row.
+- Where several paths are equally short, the answer shows the first one found and says how many there are (`shortestPaths` in JSON).
 - Symbol paths need evidence at each end and continuity through intermediate rows. All permitted directions are tried before falling back to files. JSON includes `{ address, kind, path }` for each end, `hops[].references` and a `verdict` of `found-rows`, `found-files` or `no-path`. `--verbose` adds row descriptors. A file-only fallback gives `found: false`, `filePath` and `unconfirmed` (`from`, `to` or `through`). See [worked examples](tracing-impact.md#symbol-level-pathfinding).
 - When a path falls short, check the reported reading gaps. For a pipeline rule forbidding a path, require exit 4 and zero counts throughout `notRead`. Terminal text escapes control and bidi override characters.
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
@@ -406,7 +408,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
+| `--from-stored-form <file>` | Read an explicit `.fpk` scan file, or a saved `.html` map, instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
 | `--pin <path[#symbol]>` | Pin a file, an exposed symbol (`path#Symbol`), or file internals (`internals:path`); repeatable (last given is newest pin). Cannot pin both a file and its own symbol or internals |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |

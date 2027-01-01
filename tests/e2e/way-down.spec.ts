@@ -295,7 +295,7 @@ test.describe("The way down from the World Map", () => {
       // portal", listed SqlServer's file first and kept SqlServer's folder as the start.)
       const folder = { portal: "Portal", sqlserver: "Database/SqlServer" } as const;
       const status = page.locator("#pathfind-status");
-      await expect(status).toHaveText(new RegExp(`^One shortest connection between ${from} and ${to}: \\d+ files`, "u"));
+      await expect(status).toHaveText(new RegExp(`^One (?:of [\\d,]+ shortest connections|shortest connection) between ${from} and ${to}: \\d+ files`, "u"));
       await expect(status).not.toContainText("No path");
       const hops = await page.locator("#pathfind-path .pathfind-path-hop").evaluateAll(buttons => buttons.map(button => button.getAttribute("title")!));
       expect(hops[0].startsWith(`${folder[from]}/`), `told from ${from}: ${hops[0]}`).toBe(true);

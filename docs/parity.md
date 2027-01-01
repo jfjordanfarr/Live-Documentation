@@ -41,7 +41,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A file that others name and that is not there: the empty frame beside what names it, and the list of them all in the Knowledge Center | `inspect --from <where it would stand>` says who names it (`--json`); `inspect --stops` lists them all under `Unanswered` | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
-| The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
+| The shortest path in the preferred direction, in the order asked, and how many others are as short | `inspect --from A --to B` (`shortestPaths` with `--json`) | yes |
 | The path between two symbols | `inspect --from A#S --to B#T` follows references through the same row at each intermediate file | yes |
 | A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 2, names the missing evidence and gives the file route separately | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |

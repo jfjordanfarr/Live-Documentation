@@ -5,7 +5,7 @@
  */
 import { isReference, resolveAddress, type Held } from "@live-documentation/engine/live-docs/address";
 import {
-  neighboursOf, reachFrom, routeBetween, symbolReach, type Neighbours, type PathGraph, type Route, type WalkEnd
+  neighboursOf, reachFrom, routeBetween, shortestPaths, symbolReach, type Neighbours, type PathGraph, type Route, type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../shared/types";
@@ -25,6 +25,8 @@ export interface PathfindResult extends Pick<Route, "match" | "unproved"> {
   drawn: PathHop[];
   against: boolean;
   repeatedFile: boolean;
+  /** How many paths are as short as the one drawn, itself included. */
+  shortestPaths: number;
   searchedNodes: number;
   maxDepthReached: boolean;
 }
@@ -111,15 +113,17 @@ function endpoint(item: Held, ground: PathGround): WalkEnd | undefined {
 export function findPath(origin: Held, target: Held, ground: PathGround, maxHops = Infinity): PathfindResult {
   const from = endpoint(origin, ground);
   const to = endpoint(target, ground);
+  const graph = graphOf(ground);
   // An end that stands for no file here is no walk, as two ends with no files were.
   const result: Route = from && to
-    ? routeBetween(graphOf(ground), from, to, undefined, maxHops)
+    ? routeBetween(graph, from, to, undefined, maxHops)
     : { direction: "outbound", match: "none", verdict: "no-path", steps: [], unproved: [] };
   const against = result.match !== "none" && result.direction === "outbound";
   const drawn = result.steps.map(({ path: nodeId, row }) => ({ nodeId, node: ground.nodesById.get(nodeId)!, symbol: row?.name }));
   if (against) drawn.reverse();
   return {
     route: result, drawn, against, match: result.match, unproved: result.unproved,
+    shortestPaths: from && to ? shortestPaths(graph, from, to, result) : 0,
     repeatedFile: new Set(drawn.map(hop => hop.nodeId)).size !== drawn.length,
     searchedNodes: result.search?.visited.size ?? 0,
     maxDepthReached: result.search?.frontier.some(stop => stop.reason === "max-depth") ?? false

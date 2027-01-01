@@ -161,6 +161,29 @@ export function pathTo<Id>(found: Walk<Id>, id: Id): Id[] {
   return path.reverse();
 }
 
+/**
+ * How many paths of the fewest hops lead to a target, for a walk that ended at one. The path a walk returns is the first
+ * it met; this counts those as short. Two references between the same two stops are one path, and so are two paths that
+ * differ only in targets `end` gives one name: rows of a file, where the file was asked for.
+ */
+function shortestTo<Id>(
+  found: Walk<Id>, neighbours: Neighbours<Id>, targets: Pick<ReadonlySet<Id>, "has">, end: (target: Id) => unknown = target => target
+): number {
+  if (found.reached === undefined) return 0;
+  const length = found.hops.get(found.reached)!;
+  const paths = new Map<Id, number>();
+  let total = 0;
+  // `hops` is in the order of the walk, so every path to a stop has been counted before the walk goes on from it.
+  for (const [id, depth] of found.hops) {
+    if (depth >= length) break;
+    const here = depth === 0 ? 1 : paths.get(id) ?? 0;
+    const next = [...new Set(neighbours(id))].filter(stop => found.hops.get(stop) === depth + 1);
+    if (depth === length - 1) total += here * new Set(next.filter(stop => targets.has(stop)).map(end)).size;
+    else for (const stop of next) paths.set(stop, (paths.get(stop) ?? 0) + here);
+  }
+  return total;
+}
+
 /** Every file a path reaches from the starts, with the fewest hops to it; the starts themselves are not listed. */
 export function reachFrom(starts: Iterable<string>, neighbours: Neighbours, maxDepth: number = Infinity): Map<string, number> {
   const from = [...starts];
@@ -680,26 +703,33 @@ const opposite = (direction: OneWay): OneWay => direction === "outbound" ? "inbo
  * Walk from a named end. With two named ends always follow the references from user to provider, so
  * reversing the question follows the same evidence. A missing anchor ends the walk at its file.
  */
-function rowPath(
+function rowWalk(
   graph: LiveDocGraph, from: WalkEnd, to: WalkEnd, direction: OneWay, maxDepth: number
-): Step[] | undefined {
+): { found: Walk<Position>; neighbours: Neighbours<Position>; targets: Pick<ReadonlySet<Position>, "has">; reverse: boolean } | undefined {
   const reverse = !isRow(from) || (isRow(to) && direction === "inbound");
   const start = reverse ? to : from;
   const end = reverse ? from : to;
   const origin = rowPosition(graph, start);
   const target = rowPosition(graph, end);
   if (!origin || (isRow(end) && !target)) return undefined;
-  const targets = new Set(pathsOf(end));
-  targets.delete(origin.codePath);
+  const files = new Set(pathsOf(end));
+  files.delete(origin.codePath);
   // Two distinct rows in one file can be joined through a second file. A row or a file is never its own path.
-  if (target ? target === origin : !targets.size) return undefined;
+  if (target ? target === origin : !files.size) return undefined;
   const way = reverse ? opposite(direction) : direction;
-  const found = walk([origin], row => nextRows(graph, row, way), maxDepth, {
-    has: row => target ? row === target : targets.has(row.codePath)
-  });
-  if (!found.reached) return undefined;
-  const path = pathTo(found, found.reached).map(({ codePath, row }): Step => ({ path: codePath, ...(row ? { row } : {}) }));
-  if (reverse) path.reverse();
+  const neighbours = (row: Position): Position[] => nextRows(graph, row, way);
+  const targets = { has: (row: Position): boolean => target ? row === target : files.has(row.codePath) };
+  return { found: walk([origin], neighbours, maxDepth, targets), neighbours, targets, reverse };
+}
+
+/** The rows of the first shortest chain between two ends of which one at least is named. */
+function rowPath(
+  graph: LiveDocGraph, from: WalkEnd, to: WalkEnd, direction: OneWay, maxDepth: number
+): Step[] | undefined {
+  const walked = rowWalk(graph, from, to, direction, maxDepth);
+  if (!walked?.found.reached) return undefined;
+  const path = pathTo(walked.found, walked.found.reached).map(({ codePath, row }): Step => ({ path: codePath, ...(row ? { row } : {}) }));
+  if (walked.reverse) path.reverse();
   // A file end is not a request to single out one of its rows.
   if (!isRow(from)) delete path[0].row;
   if (!isRow(to)) delete path[path.length - 1].row;
@@ -779,4 +809,22 @@ export function routeBetween(
   // an inbound one. A missing line on any file that end reaches could be the missing step.
   const passable = ways.flatMap(way => usedFrom(graph, pathsOf(way === "outbound" ? from : to), maxDepth));
   return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [], search: missed, notRead: notReadOn(graph, passable) };
+}
+
+/**
+ * How many shortest paths there are where {@link routeBetween} returned one: as long as that route, in its direction,
+ * through rows where it runs through rows and through files otherwise. The route is one of them, the first
+ * the walk met, so 1 says it is the only one. This walks a second time, and only where somebody reads the answer.
+ */
+export function shortestPaths(graph: PathGraph, from: WalkEnd, to: WalkEnd, route: Route): number {
+  if (route.match === "none") return 0;
+  const length = route.steps.length - 1;
+  if (route.match === "symbols") {
+    const walked = "files" in graph ? rowWalk(graph, from, to, route.direction, length) : undefined;
+    const oneRow = isRow(from) && isRow(to);
+    return walked ? shortestTo(walked.found, walked.neighbours, walked.targets, stop => oneRow ? stop : stop.codePath) : 0;
+  }
+  const neighbours = neighboursOf(graph, route.direction);
+  const ends = endsApart(pathsOf(from), pathsOf(to));
+  return shortestTo(walk(ends.from, neighbours, length, ends.to), neighbours, ends.to);
 }

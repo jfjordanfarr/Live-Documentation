@@ -18,7 +18,6 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
-import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readBoardWithin, readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 
@@ -45,9 +44,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   let scanHash: string | undefined;
 
   if (args.fromStoredForm !== undefined) {
-    const loaded = await readStoredFormGraph(args.fromStoredForm);
-    graph = loaded.graph;
-    scanHash = scanTagOf([{ folder: "", name: loaded.scan.name }]);
+    ({ graph, scanHash } = await readStoredFormGraph(args.fromStoredForm));
     ({ workspaceRoot, config } = await configForStoredForm(graph, {
       workspace: args.workspace,
       configPath: args.configPath
@@ -144,7 +141,7 @@ function usage(): string {
     `                           from the address (v, optional scan tag, ask, start, and optional look).\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
-    `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
+    `  --from-stored-form <file>  Read an explicit scan file (.fpk), or the scans inside a saved map (.html), instead of <root>/scan.fpk.\n` +
     `                           Cannot be combined with --root.\n` +
     `  --config <file>          The configuration (default: the workspace's .live-documentation.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +

@@ -117,7 +117,7 @@ function usage(): string {
     "When no <file.fpk> or --from-stored-form is given, reads the workspace's <root>/scan.fpk.",
     "",
     "Options:",
-    "  --from-stored-form <file>  The stored-form (.fpk) scan file to read (may also be given positionally).",
+    "  --from-stored-form <file>  The scan file (.fpk), or the saved map (.html), to read (may also be given positionally).",
     "  --workspace <path>         Workspace root used to locate <root>/scan.fpk when no .fpk file is passed.",
     "  --config <file>            The configuration used to locate <root>/scan.fpk when no .fpk file is passed.",
     "  --file <path>              Export a single scanned file (code path or unique case-insensitive match).",

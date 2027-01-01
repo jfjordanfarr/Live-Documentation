@@ -76,6 +76,14 @@ describe("findPath", () => {
     expect(ids(findPath(pin("c"), pin("a"), mutual).drawn)).toEqual(["a", "b", "c"]);
   });
 
+  it("counts the paths as short as the one it draws, for the report to say", () => {
+    const two = groundOf(["a", "b", "c", "d"], [...links, link("d", "a"), link("c", "d")]);
+    expect(findPath(pin("a"), pin("c"), ground).shortestPaths).toBe(1);
+    expect(findPath(pin("a"), pin("c"), two).shortestPaths).toBe(2);
+    expect(findPath(pin("c"), pin("a"), two)).toMatchObject({ against: true, shortestPaths: 2 });
+    expect(findPath(pin("a"), pin("d"), ground).shortestPaths).toBe(0);
+  });
+
   it("finds nothing for a file that is not in the bundle", () => {
     const result = findPath(pin("a"), pin("zz"), ground);
     expect(result.drawn).toEqual([]);

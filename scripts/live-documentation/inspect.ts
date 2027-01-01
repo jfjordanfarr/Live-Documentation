@@ -24,7 +24,6 @@ import {
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { graphCommunities } from "@live-documentation/engine/live-docs/communities";
-import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 import { missingFilesIn } from "@live-documentation/engine/live-docs/missingFiles";
@@ -34,6 +33,7 @@ import {
   reachFrom,
   reachability,
   routeBetween,
+  shortestPaths,
   endsApart,
   type Direction,
   type OneWay,
@@ -263,9 +263,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   let scanHash: string | undefined;
 
   if (args.fromStoredForm !== undefined) {
-    const loaded = await readStoredFormGraph(args.fromStoredForm);
-    graph = loaded.graph;
-    scanHash = scanTagOf([{ folder: "", name: loaded.scan.name }]);
+    ({ graph, scanHash } = await readStoredFormGraph(args.fromStoredForm));
     ({ workspaceRoot, config: configInput } = await configForStoredForm(graph, {
       workspace: args.workspace,
       configPath: args.configPath
@@ -432,9 +430,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       emitSymbolRoutes(origin, target, routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
     } else if (other) {
       emitDualDirectionResult(fromId, toId, result.search!, other.search!, graph, args.json, args.verbose, asked, args.maxDepth,
-        { forward: result.notRead, reverse: other.notRead });
+        { forward: result.notRead, reverse: other.notRead },
+        { forward: shortestPaths(graph, origin, target, result), reverse: shortestPaths(graph, origin, target, other) });
     } else if (result.search!.path) {
-      emitPathResult(result.search!.path, result.direction, graph, args.json, args.verbose, asked);
+      emitPathResult(result.search!.path, result.direction, graph, args.json, args.verbose, asked, shortestPaths(graph, origin, target, result));
     } else {
       emitNotFound(fromId, toId, direction, graph, result.search!, args.json, args.verbose, reverse,
         !args.directionGiven || asked.narrowed === "same", asked, args.maxDepth, result.notRead);
@@ -866,7 +865,7 @@ function usage(): string {
     `                           for at another version, step by step; with --from <dir>, those of that folder.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
-    `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
+    `  --from-stored-form <file>  Read an explicit scan file (.fpk), or the scans inside a saved map (.html), instead of <root>/scan.fpk.\n` +
     `                           Cannot be combined with --at, --between, --landmarks, --packages or --root.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
     `  --stack                  Print the full error stack trace on failure.\n` +

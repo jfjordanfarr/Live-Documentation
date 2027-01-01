@@ -38,7 +38,7 @@ import {
     normalizeLiveDocumentationConfig,
     type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { deriveEstateGraph, scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
+import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
 import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { accountLines, gatherPublishedCopy, type ExportedHistory } from "@live-documentation/explorer/shared/publishedCopy";
@@ -48,7 +48,7 @@ import { portablePath } from "@live-documentation/explorer/shared/staticExplorer
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
 import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, readLeaveOutFile, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
-import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
+import { configForStoredForm, graphOfFolders, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
     help: boolean;
@@ -373,24 +373,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 ? multiNamedScans!.map(({ folderName: name, bytes, scan }) => ({ folderName: name, bytes, scan }))
                 : [{ folderName: singleFolderName, bytes: first.rawBytes, scan: first.scan }];
 
-            const graph = several
-                ? deriveEstateGraph(
-                    namedScans.map((entry) => ({
-                        folder: entry.folderName,
-                        graph: graphOf(entry.scan),
-                        scanner: entry.scan.head.scanner,
-                        leftOut: entry.scan.head.leftOut,
-                        ...(entry.scan.head.nestedRepositories && entry.scan.head.nestedRepositories.length > 0
-                            ? { nestedRepositories: entry.scan.head.nestedRepositories }
-                            : {}),
-                        name: entry.scan.name
-                    })),
-                    { root: first.scan.head.root }
-                )
-                : graphOf(first.scan);
-            const scanHash = several
-                ? (graph as { scanHash?: string }).scanHash
-                : scanTagOf([{ folder: "", name: first.scan.name }]);
+            const { graph, scanHash } = several
+                ? graphOfFolders(namedScans)
+                : { graph: graphOf(first.scan), scanHash: scanTagOf([{ folder: "", name: first.scan.name }]) };
 
             // The board, documents, and history a single file carries are gathered through the single published-copy
             // gate so every leave-out, .gitignore, bundleExclude, and workspace-boundary rule holds identically.
