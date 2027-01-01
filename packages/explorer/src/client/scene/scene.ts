@@ -19,6 +19,7 @@ import { pathOutline, sampleOutline } from "../views/perspectiveGeometry";
 import { webglByProcessor } from "../views/webgl-support";
 import type { Glance, SceneAddress } from "./address";
 import { skinAt } from "./arrange/grow";
+import { bearingOn, type Own } from "./bearing";
 import { cardIn, leads, leaves, list, says, side as sideOf, sides } from "./card";
 import { Footing } from "./footing";
 import { Graphics, type Wish } from "./graphics";
@@ -48,14 +49,14 @@ import type { Length, Matter, Speed, Wanted, Written } from "./sound/tuner";
 import { turnedTo, footOf, inSight, lens, wholeOf as boardWhole, type Patch } from "./stand";
 import { timeIn } from "./time";
 import { dimmed, DIMMED, hopsOf, pressOn, REST, wayLight, withHops, type Looked, type Subject, type Trail } from "./trail";
-import { Bubbles, specks } from "./water";
+import { Bubbles, specks, type Vent } from "./water";
 
 /** A silhouette from where one stands: its middle, and how far it reaches at each bearing, on the plane one looks at. */
 interface Rim { key: string; at: Point; wide: Float32Array }
 interface Folder { path: string; name: string; at: Vector3; r: number; count: number; depth: number; parent: Folder | null; system: System; slim: SlimFolder; scale: number; open: number; /** How far one has gone into it, and not only come up to it: only then does the rest of the room grow quiet. */ sunk: number; light: number; px: number; mesh: Mesh<BufferGeometry, ShaderMaterial> | null; /** Its shape as one sees it from afar, and from near. */ rough: BufferGeometry | null; smooth: BufferGeometry | null; /** How often it has been given a new shape to have: one that is worked out for an earlier one is let go. */ made: number; /** All that is in it at any depth, and how far its skin stands off from them. */ within: File[]; off: number; /** How far the place one looks at is from the nearest file in it. */ gap: number; body: Body; bright: number; pores: Pore[]; heed: number; aside: number; entered: number; /** How far its skin has come out, on a new day; and how much it counts from where one is: whole for one that can be gone into next, and less for each skin in between. */ born: number; rank: number; rim: Rim | null }
 /** A hole in a skin: which way, whether out of it or into it, how wide, whom it leads to, by how many uses, and how far off the skin is there. */
 interface Pore { at: Vector3; out: boolean; wide: number; to: { who: Folder | File | Vector3; count: number }[]; count: number; far: number }
-interface File { /** The cloud round it, by how many use it; and where it stands by use alone, with no folders. */ halo: number; loose: Vector3; /** Where it stood the day before. */ from: Vector3; /** How far it has come in, from 0 where it is not there on this day to 1. */ here: number; there: boolean; home: Vector3; heed: number; cloud: number; path: string; name: string; at: Vector3; r: number; folder: Folder; kind: string; names: string[]; count: number; uses: File[]; usedBy: File[]; words: string; light: number; px: number; index: number; body: Body }
+interface File { /** The cloud round it, by how many use it; and where it stands by use alone, with no folders. */ halo: number; loose: Vector3; /** Where it stood the day before. */ from: Vector3; /** How far it has come in, from 0 where it is not there on this day to 1. */ here: number; there: boolean; home: Vector3; heed: number; cloud: number; path: string; name: string; at: Vector3; r: number; folder: Folder; kind: string; names: string[]; count: number; uses: File[]; usedBy: File[]; words: string; light: number; px: number; index: number; body: Body; /** How large it is in the end, and how large it was drawn on the day before this one. */ full: number; was: number }
 interface System { name: string; kind?: string; about?: string; links?: SlimLink[]; /** How much light it has, among what one looks at on the board. */ heed: number; at: Vector3; size: Vector3; /** The largest it ever is, and where its middle is then; what share of that it has, and had the day before. */ full: { at: Vector3; size: Vector3 }; share: number; had: number; shadow: Mesh | null; /** Where in its room what changed shines from, and how strongly: the walls follow it slowly. */ gleam: Vector4; sealed: boolean; form: string; root: Folder | null; open: number; /** How far its walls clear because it is pointed at: whoever sees in knows that one can go in. */ peek: number; px: number; shell: Mesh<BufferGeometry, ShaderMaterial>; edges: LineSegments; inside: Mesh<BufferGeometry, ShaderMaterial> | null; windows: Window[]; room: Room | null; /** What its glass mirrors. */ around: DataTexture | null; bright: number; shafts: { mesh: Mesh<BufferGeometry, ShaderMaterial>; file: File }[]; floor: Rgb; /** What it stands on over all days, and on this one. */ ground: Footing | null; stands: Beneath[]; /** What its roots were planted for. */ planted: string; under: Mesh<InstancedBufferGeometry, ShaderMaterial> | null; /** The light its roots throw on the board, and on its own underside. */ pools: Mesh<PlaneGeometry, ShaderMaterial>[]; busy: number; /** What a reader could not make whole here, and how it is painted on the ground. */ signs: Sign[]; painted: Painted | null }
 type Thing = Folder | File | System;
 
@@ -144,7 +145,7 @@ for (const source of data.systems) {
       const there = new Vector3(x, y, z).multiplyScalar(scale).add(middle);
       if (typeof what === "number") {
         const [path, kind, count, names, , words, cloud, halo, loose] = data.files[what], ball = (r - halo) * scale;
-        const file: File = { halo: halo * scale, loose: new Vector3(...loose).multiplyScalar(scale).add(at), from: there.clone(), here: 1, there: true, home: there.clone(), heed: 1, cloud, path, name: path.split("/").pop()!, at: there, r: ball, folder, kind, names, count, uses: [], usedBy: [], words, light: 1, px: 0, index: files.length, body: { at: [there.x, there.y, there.z], r: ball, file: true, glow: [0, 0, 0], lit: DARK, inner: [] } };
+        const file: File = { halo: halo * scale, loose: new Vector3(...loose).multiplyScalar(scale).add(at), from: there.clone(), here: 1, there: true, home: there.clone(), heed: 1, cloud, path, name: path.split("/").pop()!, at: there, r: ball, folder, kind, names, count, uses: [], usedBy: [], words, light: 1, px: 0, index: files.length, body: { at: [there.x, there.y, there.z], r: ball, file: true, glow: [0, 0, 0], lit: DARK, inner: [] }, full: ball, was: ball };
         folder.body.inner.push(file.body);
         files.push(file); byPath.set(path, file); for (let holder: Folder | null = folder; holder; holder = holder.parent) holder.within.push(file);
       } else folder.body.inner.push(place(what, there, scale, folder, depth + 1).body);
@@ -193,13 +194,13 @@ function markAt(x: number, y: number): { system: System; sign: Sign } | null {
   for (const system of systems) { if (!system.painted?.mesh.visible) continue; const { mesh, wide, high, signs } = system.painted, p = camera.position.clone().addScaledVector(ray, (mesh.position.y - camera.position.y) / ray.y).sub(mesh.position), [s, c] = [Math.sin(mesh.rotation.y), Math.cos(mesh.rotation.y)], u = (p.x * c - p.z * s) / wide + 0.5, v = (p.x * s + p.z * c) / high; if (u < 0 || u > 1 || Math.abs(v) > 0.6) continue; const hit = signs.find(({ from, to }) => u >= from && u <= to); if (hit) return { system, sign: hit.sign }; } return null;
 }
 /** The parts of the board, each with the buildings on it, and how much light it has. */
-const parts = data.regions.map(region => { const { x, y, w, d } = region.rect; return { region, own: systems.filter(({ full: { at } }) => at.x > x && at.x < x + w && at.z > y && at.z < y + d), slabs: [] as Mesh[], heed: 1 }; });
+const parts = data.regions.map(region => { const { x, y, w, d } = region.rect; return { region, own: systems.filter(({ full: { at } }) => at.x > x && at.x < x + w && at.z > y && at.z < y + d), slabs: [] as Mesh[], /** Its edge, for whoever looks up at the board from below, from where the ground is not drawn. */ frame: null as LineSegments | null, heed: 1 }; });
 /** The board, the buildings with their windows, and the walls inside, by day or by night. */
 function build(): void {
   const colours = board(); scene.background = new Color(colours.page); for (const old of [...ground.children]) { ground.remove(old); old.traverse(each => { if (each instanceof Mesh || each instanceof LineSegments) { (each.geometry as BufferGeometry).dispose(); for (const one of [each.material].flat() as ShaderMaterial[]) one.dispose(); } }); }
   const slab = (x: number, y: number, w: number, d: number, up: number, colour: string, order: number, alpha = 1): Mesh => { const mesh = new Mesh(new PlaneGeometry(w, d).rotateX(-Math.PI / 2), outside(colour, { alpha, page: colours.page })); mesh.position.set(x + w / 2, up, y + d / 2); mesh.renderOrder = order; ground.add(mesh); return mesh; };
   // The ground is drawn before all else, sheet by sheet. Where that of one part reaches over that of another at the same height the later lies on the earlier, whole and with its rim: told apart by their depth, both would show in teeth.
-  parts.forEach((part, i) => { const { rect, tint, depth } = part.region, order = -50 + depth + i / 500; part.slabs = [slab(rect.x - 16, rect.y - 16, rect.w + 32, rect.d + 32, depth * 0.5, colours.rim, order), slab(rect.x, rect.y, rect.w, rect.d, depth * 0.5 + 0.2, colours.tints[tint] ?? colours.tints.grey, order + 1e-3)]; for (const { material } of part.slabs) (material as ShaderMaterial).depthFunc = AlwaysDepth; });
+  parts.forEach((part, i) => { const { rect, tint, depth } = part.region, order = -50 + depth + i / 500; part.slabs = [slab(rect.x - 16, rect.y - 16, rect.w + 32, rect.d + 32, depth * 0.5, colours.rim, order), slab(rect.x, rect.y, rect.w, rect.d, depth * 0.5 + 0.2, colours.tints[tint] ?? colours.tints.grey, order + 1e-3)]; for (const { material } of part.slabs) (material as ShaderMaterial).depthFunc = AlwaysDepth; part.frame = new LineSegments(new EdgesGeometry(new PlaneGeometry(rect.w + 16, rect.d + 16).rotateX(-Math.PI / 2)), new LineBasicMaterial({ color: colours.edge, transparent: true, opacity: 0.55 })); part.frame.position.set(rect.x + rect.w / 2, depth * 0.5, rect.y + rect.d / 2); part.frame.visible = false; ground.add(part.frame); });
   for (const system of systems) {
     const { sealed, full: { at, size } } = system, round = system.form === "tank", geometry = round ? new CylinderGeometry(size.x / 2, size.x / 2, size.y, 64) : new BoxGeometry(size.x, size.y, size.z), holes = holesOf(system.root ? system.windows : []);
     system.shell = new Mesh(geometry, outside(sealed ? colours.sealed : colours.face, { lit: true, holes, page: colours.page })); system.edges = new LineSegments(new EdgesGeometry(geometry, 30), new LineBasicMaterial({ color: sealed ? colours.sealedEdge : colours.edge, transparent: true }));
@@ -240,7 +241,7 @@ function meshOf(list: readonly { curve: Curve; room: boolean; long?: number; fre
   const mesh = new Mesh(geometry, rootsOf(new Color(dark), new Vector3(...linear(colour)), new Vector3(...PALE))); mesh.material.uniforms.uNight.value = night ? 1 : 0; mesh.material.uniforms.uBusy.value = busy; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.userData = { list: list.map(({ curve }) => curve) }; return mesh;
 }
 /** What bubbles rise from in each room, until another day. */
-const sources = new Map<System, ReturnType<ConstructorParameters<typeof Bubbles>[0]>>();
+const sources = new Map<System, readonly Vent[]>();
 /** How strongly all of a system's packages together shine: as many as seven at their brightest, and past that no more than those, however many there are. */
 const together = (stands: readonly Beneath[]): number => Math.min(1, 7 / Math.max(1, stands.reduce((sum, { used }) => sum + shineOf(used), 0)));
 /** The packages that systems have asked for since the day before, each with where its name belongs: at its end below, or for whoever is in the room at the top of its stem. */
@@ -453,11 +454,13 @@ function takeLight(folder: Folder): void { const { uAll, uSide, uGlow, uMirror, 
 
 // Every file is one lit disc that faces the eye: two triangles, whatever its size.
 const discs = new InstancedBufferGeometry(); discs.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); discs.setIndex([0, 1, 2, 0, 2, 3]);
-const each = (size: number): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(files.length * size), size), where = each(4), tone = each(4), allOf = each(4), oneOf = each(3), wayOf = each(4);
+const each = (size: number): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(files.length * size), size), where = each(4), tone = each(4), allOf = each(4), oneOf = each(3), wayOf = each(4), notWhole = each(1);
 const halo = new InstancedBufferAttribute(new Float32Array(files.length), 1), leadOf = (file: File): number => Math.log2(1 + file.usedBy.length);
 for (const file of changed) wayOf.setW(file.index, 1);
 files.forEach((file, i) => { halo.setX(i, file.halo); where.setXYZW(i, file.at.x, file.at.y, file.at.z, file.r); const c = new Color(KINDS[file.kind] ?? KINDS.unsupported); tone.setXYZW(i, c.r, c.g, c.b, 1); });
-for (const [name, attribute] of Object.entries({ where, tone, all: allOf, one: oneOf, way: wayOf, halo })) discs.setAttribute(name, attribute); discs.instanceCount = files.length;
+/** Files of which some lines could not be read, as the sign before their building says; what is known of today is shown today. */
+const inPart = new Set(data.systems.flatMap(({ marks }) => marks?.unread.first.flatMap(({ file }) => file === undefined ? [] : byPath.get(file) ?? []) ?? [])), markPartly = (): void => { if (!inPart.size) return; for (const file of inPart) notWhole.setX(file.index, isNow() ? 1 : 0); notWhole.needsUpdate = true; };
+for (const [name, attribute] of Object.entries({ where, tone, all: allOf, one: oneOf, way: wayOf, halo, partly: notWhole })) discs.setAttribute(name, attribute); discs.instanceCount = files.length;
 const drawnFiles = [false, true].map(faint => { const balls = new Mesh(discs, ballMaterialOf(faint)); balls.frustumCulled = false; balls.renderOrder = faint ? 1 : 0; scene.add(balls); return balls; });
 /** Where a pixel is looked at in several places, a ball that stands in front fills as many of them as it covers, and the rest show what is behind it: so no rim is darker than both. */
 const rimmed = (): void => { const many = graphics.look.edges > 0; const material = drawnFiles[0].material; material.alphaToCoverage = many; material.blending = many ? NoBlending : NormalBlending; };
@@ -534,6 +537,7 @@ function aim(): void {
   camera.fov = lens(eye.span); camera.aspect = width / height; camera.near = Math.max(0.002, distance * 0.02); camera.far = distance + 6000;
   camera.position.copy(eye.at).addScaledVector(forward, -distance); camera.lookAt(eye.at); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   side.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
+  for (const { frame } of parts) if (frame) frame.visible = camera.position.y < 0;
   perUnit = height / 2 / Math.tan(angle / 2); near.value = distance; toView.setFromMatrix4(camera.matrixWorldInverse);
 }
 const deep = ({ x, y, z }: Vector3): number => { const { x: a, y: b, z: c } = camera.position; return (x - a) * forward.x + (y - b) * forward.y + (z - c) * forward.z; };
@@ -839,7 +843,7 @@ function drawTurning(): void {
 }
 
 // ---- names, lines, the way one came ----
-interface Name { thing: Thing | string; text: string; more?: string; /** Said instead where there is no room for that. */ less?: string; /** Where else it can stand. */ others?: [number, number][]; /** How large the ball is that it names, whose middle `x` and `y` are then: it stands on whichever side of it there is room. */ ball?: number; gold?: boolean; x: number; y: number; weight: number; kind: string }
+interface Name { thing: Thing | string; text: string; more?: string; /** Said instead where there is no room for that. */ less?: string; /** Where else it can stand. */ others?: [number, number][]; /** How large the ball is that it names, whose middle `x` and `y` are then: it stands on whichever side of it there is room. */ ball?: number; gold?: boolean; /** A file that was read only in part: its name has the sign that stands before its building. */ partly?: true; x: number; y: number; weight: number; kind: string }
 /** What stands small beside a name: how many files, or, while a change is shown, how many of them it touched. */
 const manyFiles = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "file" : "files"}`;
 const tally = (thing: Folder | System, usual: string | undefined): { more?: string; gold?: boolean } => { const count = showsChange ? changedIn.get(thing) : undefined; return count ? { more: String(count), gold: true } : { more: usual }; };
@@ -854,10 +858,13 @@ const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: 
 /** The sides of a ball its name can stand on, in the order they are tried. A large ball has its name on it. */
 const SIDES = ["on", "below", "right", "left", "above"] as const; type Side = (typeof SIDES)[number];
 /** Where the page's own things stand over the picture; looked up again a few times a second. */
-let cover: [number, number, number, number][] = [], coverAt = -Infinity;
+let cover: [number, number, number, number][] = [], coverAt = 0;
 function covered(): [number, number, number, number][] {
-  const now = performance.now(); if (now - coverAt > 180) { coverAt = now; const from = view.getBoundingClientRect(); cover = [...page.room.querySelectorAll<HTMLElement>(":is(.small-panel, .story-card, .perspective-controls, .history-scrubber, #name-line):not([hidden]), .local-help.on")].map(each => each.getBoundingClientRect()).filter(({ width: w }) => w > 0).map(({ left, top, right, bottom }) => [left - from.left, top - from.top, right - from.left, /* No name peeks out of the strip that is left under a bar at the foot. */ bottom > from.bottom - 32 ? height + 40 : bottom - from.top]); } return [...cover];
+  const now = performance.now(); if (!coverAt) measureCover(); else if (now - coverAt > 180) { coverAt = now; afterLayout.unobserve(view); afterLayout.observe(view); } return [...cover];
 }
+function measureCover(): void { coverAt = performance.now(); const from = view.getBoundingClientRect(); cover = [...page.room.querySelectorAll<HTMLElement>(":is(.small-panel, .story-card, .perspective-controls, .history-scrubber, #name-line):not([hidden]), .local-help.on")].map(each => each.getBoundingClientRect()).filter(({ width: w }) => w > 0).map(({ left, top, right, bottom }) => [left - from.left, top - from.top, right - from.left, /* No name peeks out of the strip that is left under a bar at the foot. */ bottom > from.bottom - 32 ? height + 40 : bottom - from.top]); }
+/** Where things stand is asked when the browser has just laid out the page, which is when this is called: asked in the middle of a picture it lays out all of it once more, and while the 2D map came in that took a fifth of a second each time (January 1, 2027). */
+const afterLayout = new ResizeObserver(() => { if (!gone) measureCover(); });
 /** Which names there is room for. One comes and goes in a tenth of a second and gives way only to one that matters clearly more, so that none blinks while things pass one another. Says whether any is still on its way. */
 function names(dt: number): boolean {
   labels.style.opacity = String(1 - smooth(0, 0.2, flat));
@@ -885,7 +892,7 @@ function names(dt: number): boolean {
     const p = onScreen(file.at); if (p.deep < distance * 0.4) continue;
     if (!mine && beside.some(other => other.deep < p.deep - other.file.r * 0.3 && other.file !== file && Math.hypot(other.x - p.x, other.y - p.y) < other.file.px * 0.92)) continue;
     if (flat > 0.3) continue;
-    wanted.push({ thing: file, text: file.name, x: p.x, y: p.y, ball: Math.max(2, file.px), weight: file.px * file.light * (file.folder === inner ? 2 : here ? 1 + leadOf(file) : 1) + (mine ? 2e7 : related ? 1e4 : here && freed.t < 0.5 ? 20 : 0), kind: mine ? "file held" : showsChange && changed.has(file) ? "file changed" : "file" });
+    wanted.push({ thing: file, text: file.name, x: p.x, y: p.y, ball: Math.max(2, file.px), weight: file.px * file.light * (file.folder === inner ? 2 : here ? 1 + leadOf(file) : 1) + (mine ? 2e7 : related ? 1e4 : here && freed.t < 0.5 ? 20 : 0), kind: mine ? "file held" : showsChange && changed.has(file) ? "file changed" : "file", ...(inPart.has(file) && isNow() ? { partly: true as const } : {}) });
   }
   if (touchedWire && !grasped?.wire) { const p = onScreen(touchedWire.at), { from, to, roads } = touchedWire.wire; wanted.push({ thing: `wire ${from.name} ${to.name}`, text: `${from.name} \u2192 ${to.name}`, ...(roads.length > 1 ? { more: String(roads.length) } : {}), x: p.x, y: p.y - 18, weight: 6e7, kind: "file held" }); }
   if (touchedMark && !grasped?.marked) { const { mesh, wide, high } = touchedMark.system.painted!, [s, c] = [Math.sin(mesh.rotation.y), Math.cos(mesh.rotation.y)], corners = [-1, 1].flatMap(a => [-1, 1].map(b => onScreen(new Vector3(a * c * wide + b * s * high, 0, b * c * high - a * s * wide).multiplyScalar(0.5).add(mesh.position)))); // Below them all, so that it covers none.
@@ -913,7 +920,7 @@ function names(dt: number): boolean {
   for (const name of wanted) {
     if (now.size >= 46) break;
     if (name.x < -80 || name.x > width + 80 || name.y < 14 || name.y > height + 20) continue;
-    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16; let w = broad(), h = name.kind === "system" ? 36 : 22; const was = tags.get(name.thing), { x: mx, y: my, ball } = name, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2) && !((name.kind === "system" || name.kind === "part") && dark.some(({ system, box: t }) => system !== name.thing && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])); };
+    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + (name.partly ? 32 : 16); let w = broad(), h = name.kind === "system" ? 36 : 22; const was = tags.get(name.thing), { x: mx, y: my, ball } = name, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2) && !((name.kind === "system" || name.kind === "part") && dark.some(({ system, box: t }) => system !== name.thing && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])); };
     const heights = name.kind === "file held" ? [name.y, name.y + 27, name.y - 27] : name.kind === "system" ? [name.y, name.y - 15, name.y + 13, name.y - 30] : [name.y]; let side: Side = "on", y = now.has(name.thing) ? undefined : ball === undefined ? heights.find(free) : undefined;
     if (ball !== undefined && !now.has(name.thing)) {
       // It stays on the side it stands on as long as there is room, so that none jumps to and fro and none goes away from the hand that is on its way to it.
@@ -926,8 +933,8 @@ function names(dt: number): boolean {
     if (y === undefined) continue; name.y = y; const box = boxAt(y);
     taken.push(box); now.add(name.thing); if (typeof name.thing !== "string") spots.push({ thing: name.thing, box }); else if (name.kind === "part") parts.push({ name: name.text, box });
     let one = tags.get(name.thing); if (!one) { one = { element: labels.appendChild(document.createElement("div")), seen: 0, lit: 1, dx: 0, dy: 0, side, off: [0, 0] }; tags.set(name.thing, one); }
-    const { element } = one, words = `${name.text} ${name.kind} ${name.more} ${name.gold}`;
-    if (element.dataset.text !== words) { element.dataset.text = words; element.className = `name ${name.kind}`; element.textContent = name.text; if (name.more) { const more = document.createElement("i"); more.textContent = name.more; more.className = name.gold ? "gold" : ""; element.append(more); } }
+    const { element } = one, words = `${name.text} ${name.kind} ${name.more} ${name.gold} ${name.partly}`;
+    if (element.dataset.text !== words) { element.dataset.text = words; element.className = `name ${name.kind}${name.partly ? " partly" : ""}`; element.textContent = name.text; if (name.more) { const more = document.createElement("i"); more.textContent = name.more; more.className = name.gold ? "gold" : ""; element.append(more); } }
     one.lit = name.kind === "folder" ? Math.min(1, (name.thing as Folder).light * 1.4) * (1 - smooth(0.55, 0.8, (name.thing as Folder).open)) : name.kind === "system" ? (1 - smooth(0.2, 0.5, goneInto(name.thing as System))) * mix(0.25, 1, (name.thing as System).heed) : name.kind === "part" ? mix(0.25, 1, heedOf.get(name.text)?.heed ?? 1) : 1;
     const from = typeof name.thing === "string" ? { x: 0, y: 0 } : onScreen(name.thing.at); const dx = name.x - from.x, dy = name.y - from.y; if (one.side !== side && one.seen && !matchMedia("(prefers-reduced-motion: reduce)").matches) one.off = [one.dx + one.off[0] - dx, one.dy + one.off[1] - dy]; one.side = side; one.dx = dx; one.dy = dy;
   }
@@ -1053,7 +1060,7 @@ let arrives = Boolean(given.arrives && given.from && !matchMedia("(prefers-reduc
 /** Where one stands when the page opens: at what one was at before; else before the board, or in the only building there is where what is told is its history. */
 function standAtFirst(): void {
   Object.assign(eye, home()); const from = arrives ? undefined : given.from, own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0], file = from ? byPath.get(from) : undefined, was = file?.there ? file : from ? folders.find(folder => folder.path === from) ?? own.find(({ name }) => name === from) : undefined;
-  if (was) Object.assign(eye, isFolder(was) && was.parent ? intoFolder(was) : was === file ? given.down && maps(file) ? before(file) : arriveAt(file) : around(was as Folder | System)); else if (root && from !== null) Object.assign(eye, around(root)); if (given.eye && !arrives) Object.assign(eye, standBy(from, given.eye)); if (file && was === file) hold(file); wake(false);
+  if (was) Object.assign(eye, isFolder(was) && was.parent ? goInto(was) : was === file ? given.down && maps(file) ? before(file) : arriveAt(file) : around(was as Folder | System)); else if (root && from !== null) Object.assign(eye, around(root)); if (given.eye && !arrives) Object.assign(eye, standBy(from, given.eye)); if (file && was === file) hold(file); wake(false);
 }
 const home = (turn?: number, lift?: number): Stand => framing(wholeBoard, turn, lift);
 /** A part of the board with what stands on it, as one looks at the board now. */
@@ -1121,11 +1128,13 @@ function under(x: number, y: number): Thing | null {
 /**
  * A drag of the right button. As long as one has gone into nothing in a room, one goes round the middle of what grows there,
  * wherever one looks at it from, so that it stays before one and comes no nearer; and otherwise round the place one looks at.
+ * One may look up from below as well, by a tenth of a circle: there hang the roots (the owner, January 1, 2027: "a little bit of an ability to look up beyond flat").
  */
+const LOWEST = -0.6;
 function turnBy(turn: number, lift: number): void {
   const axes = (): Vector3[] => { const [s, c, l, m] = [Math.sin(eye.turn), Math.cos(eye.turn), Math.sin(eye.lift), Math.cos(eye.lift)]; return [new Vector3(c, 0, -s), new Vector3(-l * s, m, -l * c), new Vector3(-m * s, -l, -m * c)]; };
   const room = systems.find(system => system.open > 0.5 && system.root), middle = room && !held && flat === 0 && chain.every(folder => !folder.parent || folder.sunk < 0.15) ? room.root!.at : eye.at, off = eye.at.clone().sub(middle), along = axes().map(axis => axis.dot(off));
-  eye.turn += turn; eye.lift = Math.max(Math.min(0.08, eye.lift), Math.min(1.5, eye.lift + lift)); if (middle !== eye.at) { const at = middle.clone(); axes().forEach((axis, i) => at.addScaledVector(axis, along[i])); eye.at.copy(at); }
+  eye.turn += turn; eye.lift = Math.max(LOWEST, Math.min(1.5, eye.lift + lift)); if (middle !== eye.at) { const at = middle.clone(); axes().forEach((axis, i) => at.addScaledVector(axis, along[i])); eye.at.copy(at); }
 }
 const view = root.getElementById("view")!; let mouse = { x: 0, y: 0 };
 /** What the wheel goes into. As long as it goes on turning and the pointer rests, it keeps to the place first pointed at. */
@@ -1274,7 +1283,7 @@ function hold(file: File | null): void {
 function press(thing: Thing | null): void {
   if (!thing) { if (held || grasped) hold(null); else if (trail.length && !inBuilding()) letGo(); return; }
   if (isFile(thing)) { hold(held === thing ? null : thing); return; }
-  if (isFolder(thing)) { if (grasped) hold(null); fly(thing.parent ? intoFolder(thing) : around(thing)); page.pressed({ name: thing.name, home: thing.path.split("/").slice(0, -1).join("/"), kind: "folder", go: () => fly(intoFolder(thing)) }); return; }
+  if (isFolder(thing)) { if (grasped) hold(null); fly(thing.parent ? goInto(thing) : around(thing)); page.pressed({ name: thing.name, home: thing.path.split("/").slice(0, -1).join("/"), kind: "folder", go: () => fly(goInto(thing)) }); return; }
   // Where there is only one building there is nobody it could have to do with, and a press leads in.
   if (systems.length === 1) { enter(thing); page.pressed({ name: thing.name, ...(thing.kind ? { home: thing.kind } : {}), kind: "system", go: () => enter(thing) }); return; }
   if (pressedLast?.system === thing && performance.now() - pressedLast.at < 400) return; pressedLast = { system: thing, at: performance.now() }; keep(thing);
@@ -1288,6 +1297,12 @@ function goTo(file: File, done?: () => void): void {
 let turned: (() => void) | null = null;
 /** Where one is in a folder that somebody opened by a press: near enough for its skin to be open, so that one sees what it holds and the page says where one is. */
 const intoFolder = (folder: Folder): Stand => { meant = folder; return { at: folder.at.clone(), span: folder.r / (OPENS[1] - 0.02) }; };
+/** The same on the way in, turned a little to where the most of what it holds can be read (bearing.ts). */
+const goInto = (folder: Folder): Stand => {
+  const to = intoFolder(folder), angle = lens(to.span) * Math.PI / 360, spotOf = ({ x, y, z }: Vector3): [number, number, number] => [x, y, z];
+  const own = [...(filesOf.get(folder) ?? []).filter(file => file.there).map((file): Own => ({ at: spotOf(file.home), r: file.r, letters: file.name.length })), ...(childrenOf.get(folder) ?? []).filter(inner => inner.count).map((inner): Own => ({ at: spotOf(inner.at), r: inner.r, letters: inner.name.length + 2 + String(inner.count).length, clear: true }))];
+  return { ...to, ...bearingOn(own, spotOf(to.at), { turn: eye.turn, lift: eye.lift }, { width, height, foot: Math.max(footOf(Boolean(bar) && timely), underDock()), distance: to.span / 2 / Math.tan(angle), perUnit: height / 2 / Math.tan(angle) }) };
+};
 /** To a file or a folder that somebody chose elsewhere on the page, by a search or in a list; says whether it is here. */
 function lookFor(path: string | null, eye?: Glance): boolean {
   if (eye && (path === null || thingAt(path))) { const file = path === null ? undefined : byPath.get(path); hold(file ?? null); fly(standBy(path, eye), undefined, path); return true; } if (path === null) { leave(); return true; }
@@ -1296,7 +1311,7 @@ function lookFor(path: string | null, eye?: Glance): boolean {
   const folder = folders.filter(each => each.path === path || each.path.startsWith(`${path}/`)).sort((a, b) => a.path.length - b.path.length)[0] ?? null, within = folder ? [] : files.filter(each => each.path.startsWith(`${path}/`));
   // One with a single file in it is that file.
   if (within.length) { goTo(within[0]); return true; } const system = folder ? undefined : systems.find(({ name }) => name === path); if (system) { hold(null); fly(around(system), undefined, path); return true; } if (!folder) return false;
-  if (!folder.count && data.days) toToday(true); hold(null); fly(folder.parent ? intoFolder(folder) : around(folder.system), undefined, path); return true;
+  if (!folder.count && data.days) toToday(true); hold(null); fly(folder.parent ? goInto(folder) : around(folder.system), undefined, path); return true;
 }
 /** What the pointer is on, in the words somebody would paste: a path, or the name of what has none. */
 const copied = (): string | null => { const wire = touchedWire?.wire; return flat > 0.5 ? null : pointed ? isFile(pointed) || isFolder(pointed) ? pointed.path : pointed.name : wire ? `${wire.from.name} \u2192 ${wire.to.name}` : touchedThread?.name ?? partAt(mouse.x, mouse.y)?.name ?? null; };
@@ -1428,7 +1443,7 @@ function tell(steps: readonly ToldStep[], at: number): Promise<void> {
     // What goes from one building to another is seen with both of them before one.
     // A place that had nothing in it yet, or has nothing any more, is no place to stand in: then all of the board is shown.
     const there = (own1: Folder | null | undefined): boolean => !data.days || !own1 || own1.count > 0;
-    const go = (): void => { hold(null); fly(folder && there(folder) ? folder.parent ? intoFolder(folder) : around(folder.system) : system && there(system.root) ? around(system) : own.length ? framing(own.map(groundOf)) : region ? partOf(region) : home(), done); };
+    const go = (): void => { hold(null); fly(folder && there(folder) ? folder.parent ? goInto(folder) : around(folder.system) : system && there(system.root) ? around(system) : own.length ? framing(own.map(groundOf)) : region ? partOf(region) : home(), done); };
     if (flat > 0) { lay(0, 1300); turned = go; } else go();
   });
 }
@@ -1539,9 +1554,9 @@ function move(now: number): void {
   else { bearable = 0; later(); }
 }
 // ---- water: specks and bubbles in the room one is in ----
-/** Where bubbles rise from in a room, on this day: each package that is used, the top of its stem, and who uses it. */
-function sourcesOf(system: System): ReturnType<ConstructorParameters<typeof Bubbles>[0]> {
-  const known = sources.get(system); if (known) return known; const { at, size, stands } = system, list = stands.filter(({ used }) => used).map(root => ({ much: shineOf(root.used), users: root.by.flatMap(i => byPath.get(data.files[i]?.[0]) ?? []).filter(file => file.folder.system === system && file.there), top: new Vector3(at.x + root.x, floorOf(system) + root.high * size.y, at.z + root.z) })); sources.set(system, list); return list;
+/** Where bubbles rise from in a room, on this day: each package, the top of its stem, and who uses it. */
+function sourcesOf(system: System): readonly Vent[] {
+  const known = sources.get(system); if (known) return known; const { at, size, stands } = system, list = stands.map((root): Vent => ({ id: root.id, much: shineOf(root.used), users: root.by.flatMap(i => byPath.get(data.files[i]?.[0]) ?? []).filter(file => file.folder.system === system && file.there), top: new Vector3(at.x + root.x, floorOf(system) + root.high * size.y, at.z + root.z) })); sources.set(system, list); return list;
 }
 const rooms = systems.filter(system => system.root).map(system => {
   const own = specks(system.full.at, system.full.size, least);
@@ -1553,7 +1568,7 @@ function watery(dt: number): boolean {
   rising = false; const { look: { water } } = graphics; for (const each of rooms) {
     const { system, own, bubbles } = each, inside = smooth(0.5, 1, system.open) * (1 - smooth(0, 0.4, flat)) * (1 - loosened()) * Number(water); const stirs = flight || zoom || drag?.moved ? 1 : 0; each.stir += (stirs - each.stir) * (1 - Math.exp(-dt / (stirs ? 160 : 700)));
     own.material.uniforms.uShown.value = inside * mix(0.10, 0.34, each.stir) * Math.min(1, through.value * 1.1); own.visible = inside > 0.02; if (inside > 0.02 && each.stir > 0.02) rising = true;
-    bubbles.mesh.visible = inside > 0.02; if (inside > 0.02 && !calm && bubbles.rise(Math.min(dt, 50), performance.now() - moved < 14000 || Boolean(playing), inside * Math.min(1, through.value * 1.2) * (held ? 0.4 : 1))) rising = true; else if (inside > 0.02 && !calm && (performance.now() - moved < 14000 || playing)) rising = true;
+    bubbles.mesh.visible = inside > 0.02; if (inside > 0.02 && !calm && bubbles.rise(Math.min(dt, 50), performance.now() - moved < 14000 && !playing, inside * Math.min(1, through.value * 1.2) * (held ? 0.4 : 1))) rising = true; else if (inside > 0.02 && !calm && (performance.now() - moved < 14000 || playing)) rising = true;
   } return rising;
 }
 // ---- time: off until asked for. Changes are heard as notes, each from the building it was made in; and where one is carried, not where one goes oneself, there is air ----
@@ -1585,7 +1600,7 @@ function freshTuner(): Worker {
 function tuneNow(retune = true): Promise<boolean> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, ...(speed ? { speed } : {}), retune } satisfies Wanted }); }); }
 /** Which kinds are wanted, as one word. */
 const kindsNow = (): string => Object.keys(VOICE_OF).filter(kind => given.kinds?.(kind) ?? true).join(); let kindsShown = kindsNow();
-const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); }, () => keepSong("MIDI"));
+const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") writeAnew(what === "tuning"); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); }, () => keepSong("MIDI"));
 /** Saves the whole of it as it is written now, in the voices it has, or as soon as it is written; a second press before it is done lets it go. Nothing of what plays is touched. */
 const keeper = new Keeper(share => bar?.kept(share));
 function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed) { wished[as] = as === "MIDI" || !wished[as]; if (as === "MP3") bar?.kept(wished[as] ? 0 : null); if (!waits) void tuneNow(); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
@@ -1593,7 +1608,7 @@ function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) {
 function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
 if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
 /** A note is heard, or would be, and its file lights up and fades as it does; one that only rings along glows. */
-function strike(note: Note | Ring, whole: boolean): void { const now = performance.now(), { files: list } = note; if ("link" in note && note.link && note.way !== "in") drawLink(note.link, note.long ?? 0); for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
+function strike(note: Note | Ring, whole: boolean): void { const now = performance.now(), { files: list } = note; if ("link" in note && note.link && note.way !== "in") drawLink(note.link, note.long ?? 0); if ("root" in note && note.root !== undefined && !calm) { const vent = rooms.find(({ system }) => system === systems[note.house!]); if (vent && vent.system.open > 0.5) vent.bubbles.blow(note.root, note.long ?? 1, Math.min(1, 0.3 + note.loud)); } for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
 /** How every building is heard from where one is. */
 function hearAll(): void {
   if (!sound || !player) return; const within = systems.find(system => system.open > 0.5), deepIn = Math.max(0, ...systems.map(system => system.open));
@@ -1660,7 +1675,7 @@ const countsOn = (k: number): (readonly [list: readonly number[], sign: string, 
 /** The bar of time, where anything is known of the past: a mark for every day, or for every change. */
 const bar = piece.length || data.days ? timeIn(page.parent, page.room, slices.map((_, k) => ({ at: data.days ? data.days[k].at : piece[k].at, name: data.days ? data.days[k].name : dayWords(piece[k].at), words: largestOn[k] < 0 ? "" : piece[largestOn[k]].words ?? "", count: countOf(countsOn(k)) })), data.days ? { one: "day", many: "days" } : { one: "change", many: "changes" }, {
   go: (k, resting) => { clearTimeout(resting1); const on = Boolean(playing); if (on) stopPlaying(); if (!resting && took > 60) { ahead = k; sayTime(); resting1 = window.setTimeout(() => { ahead = null; toSlice(k); }, 160); return; } ahead = null; toSlice(k); if (on) startPlaying(); },
-  play: on => { if (on) startPlaying(); else stopPlaying(); }, goes: wanted => { speed = wanted; void tuneNow(false).then(again); }, keep: () => keepSong("MP3")
+  play: on => { if (on) startPlaying(); else stopPlaying(); }, goes: wanted => { speed = wanted; writeAnew(false); }, keep: () => keepSong("MP3")
 }) : null;
 /** How long it took to go to another day, in milliseconds: while a hand moves along the bar only days that come quickly are gone to on the way. */
 let took = 0, resting1 = 0, ahead: number | null = null, timely = Boolean(bar) && !given.timeless; if (bar && timely) bar.hide(false);
@@ -1686,6 +1701,8 @@ function startPlaying(): void {
   pluck.value = 1; showsChange = true; changed.clear(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; countChanged(); stage.classList.add("changing"); sayTime(); wake();
 }
 function again(answered: boolean): void { if (answered && playing) startPlaying(); }
+/** Writes the piece as it was just asked for and goes on with it. Where that takes more than a moment, what plays stands back until then and the bar says that it is being written. */
+function writeAnew(retune: boolean): void { const late = setTimeout(() => { if (playing) sound?.yields(true); bar?.writes(true); }, 250); void tuneNow(retune).then(answered => { clearTimeout(late); if (waits) return; sound?.yields(false); bar?.writes(false); again(answered); }); }
 if (bar) {
   if (!data.days) { changed.clear(); countChanged(); }
   // One stands where the whole of it will have room, on whichever day one begins.
@@ -1699,8 +1716,8 @@ const isNow = (): boolean => !data.days || today === data.days.length - 1;
 const ghosts: { folder: Folder; mesh: Mesh<BufferGeometry, ShaderMaterial>; shown: number; t: number }[] = [];
 const wordsIn = (packed: string): Int16Array => { const text = atob(packed), bytes = new Uint8Array(text.length); for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i); return new Int16Array(bytes.buffer); };
 /** Which files are there after a day, and what each of them uses then; kept, since one mostly goes from day to day. */
-const then = { day: -1, there: new Set<number>(), uses: new Map<number, readonly number[]>() };
-function thenAt(day: number): typeof then { if (day < then.day) { then.day = -1; then.there.clear(); then.uses.clear(); } while (then.day < day) { const { came, left, uses } = data.days![++then.day]; for (const i of came) then.there.add(i); for (const i of left) then.there.delete(i); for (const [i, ...to] of uses) then.uses.set(i, to); } return then; }
+const then = { day: -1, there: new Set<number>(), uses: new Map<number, readonly number[]>(), /** How large each file is against the end, where that is another. */ sizes: new Map<number, number>() };
+function thenAt(day: number): typeof then { if (day < then.day) { then.day = -1; then.there.clear(); then.uses.clear(); then.sizes.clear(); } while (then.day < day) { const { came, left, uses, sizes = [] } = data.days![++then.day]; for (let k = 0; k < sizes.length; k += 2) then.sizes.set(sizes[k], sizes[k + 1] / 100); for (const i of came) then.there.add(i); for (const i of left) then.there.delete(i); for (const [i, ...to] of uses) then.uses.set(i, to); } return then; }
 /** For each building its files by their places in the list of paths, in order: that is how its days are written. */
 const ownPlaces = data.paths ? ((): Map<System, number[]> => { const map = new Map<System, number[]>(); data.paths.forEach((path, i) => { const system = byPath.get(path)?.folder.system; if (system) (map.get(system) ?? map.set(system, []).get(system)!).push(i); }); return map; })() : null;
 /** The last day of the history that was not after this one, or the first of all; the last where none is named. */
@@ -1729,6 +1746,7 @@ function sift(): void { goToDay(today, false, true); muteHidden(); }
 function goToDay(day: number, played = false, sifted = false): void {
   if (!sifted && (!data.days || !ownPlaces || day === today)) return; aside = true; if (flat > 0 && !sifted) lay(0, 900); const { there, uses } = data.days ? thenAt(day) : allOfIt(), first = !sifted && today === -1, moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
   // Whoever is in a folder stays in it: it may stand elsewhere on this day, and be larger.
+  if (data.days && !sifted) data.paths!.forEach((_, i) => { const file = fileOf(i); if (!file) return; file.was = first || !file.there ? 0 : file.r; file.r = file.full * (then.sizes.get(i) ?? 1); if (!file.was) file.was = file.r; });
   const mine = first || sifted || flight || !chain.length ? null : [...chain].reverse().find(folder => folder.parent && folder.open > 0.5) ?? null, was = mine ? { at: mine.at.clone(), r: mine.r } : null;
   for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = wantsToSee(file); }
   for (const i of there) { const from = fileOf(i); if (from?.there) for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
@@ -1738,7 +1756,7 @@ function goToDay(day: number, played = false, sifted = false): void {
     const room = there.size && spots.length ? slim.room : 0.0001; system.had = first ? room : system.share; if (room !== system.share) { system.share = room; system.size.copy(full.size).multiplyScalar(room); system.at.y = full.at.y - full.size.y / 2 * (1 - room); } if (system.had !== system.share) relit.push(system);
     let k = 0; for (const i of ownPlaces?.get(system) ?? []) {
       if (!there.has(i)) continue; const file = fileOf(i)!, n = 3 * k++, goal = new Vector3(spots[n], spots[n + 1], spots[n + 2]).multiplyScalar(fine).add(system.at), known = before.has(file);
-      file.loose.set(looseSpots[n], looseSpots[n + 1], looseSpots[n + 2]).multiplyScalar(fine).add(system.at); file.from.copy(known ? file.at : goalOf.lerpVectors(goal, file.loose, loosened())); if (file.there && (!known || file.home.distanceTo(goal) > 0.25 * (file.r + file.halo))) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); file.home.copy(goal); if (!known) { file.at.copy(file.from); if (played && !first && file.there) awaited.add(file); }
+      file.loose.set(looseSpots[n], looseSpots[n + 1], looseSpots[n + 2]).multiplyScalar(fine).add(system.at); file.from.copy(known ? file.at : goalOf.lerpVectors(goal, file.loose, loosened())); if (file.there && (!known || file.home.distanceTo(goal) > 0.25 * (file.r + file.halo) || Math.abs(file.r - file.was) > 0.15 * (file.r + file.halo))) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); file.home.copy(goal); if (!known) { file.at.copy(file.from); if (played && !first && file.there) awaited.add(file); }
     }
   }
   if (!data.days) for (const file of files) if (file.there && !before.has(file)) { file.from.copy(file.at); for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); }
@@ -1753,7 +1771,7 @@ function goToDay(day: number, played = false, sifted = false): void {
     const by = mine.at.clone().sub(was.at); eye.at.add(by); if (zoom) zoom.over.add(by); for (const file of files) if (file.folder.system === mine.system) file.from.add(by); for (const { folder, mesh } of ghosts) if (folder.system === mine.system) mesh.position.add(by);
     const span = (zoom?.goal ?? eye.span) * Math.max(0.5, Math.min(2, mine.r / was.r)); if (Math.abs(Math.log(span / eye.span)) > 0.02) { zoom = { over: mine.at.clone(), into: null, goal: Math.min(most(), span) }; out = false; }
   }
-  today = day; if (sifted) countChanged(); else if (playing) { showsChange = true; } else markDay(first && isNow() ? 0 : day); // A page that opens shows what there is; what a day changed is marked once somebody goes from day to day.
+  today = day; markPartly(); if (sifted) countChanged(); else if (playing) { showsChange = true; } else markDay(first && isNow() ? 0 : day); // A page that opens shows what there is; what a day changed is marked once somebody goes from day to day.
   const lamps = new Map(systems.map(system => [system, lampsOf(system)])); if (sifted) { sources.clear(); wire(); } else plant(!first); coming = true; for (const system of systems) if (lampsOf(system) !== lamps.get(system) && !relit.includes(system)) relit.push(system);
   if (relit.length || first || sifted) light(first || sifted ? systems : relit); if (first) for (const file of files) { file.here = file.there ? 1 : 0; file.from.copy(file.home); file.at.copy(file.home); } onward = 0; weave(); pores(); for (const folder of folders) if (folder.mesh) takeLight(folder); for (const system of systems) shineIn(system);
   if (held && !held.there) hold(null); else if (held) hold(held); else if (grasped) panel(); wake();
@@ -1761,7 +1779,7 @@ function goToDay(day: number, played = false, sifted = false): void {
 /** Files come out of nothing at their place and go back into it, and those that stay drift to where they stand on this day. */
 function arriving(dt: number): boolean {
   if (!coming) return false; coming = false; onward = Math.min(1, onward + dt / 900); raise(); reachOut(near01(onward)); placeFiles();
-  for (const file of files) { const goal = file.there && !awaited.has(file) ? 1 : 0; if (file.here !== goal) { file.here = Math.max(0, Math.min(1, file.here + (goal ? dt : -dt) / 520)); coming = true; } where.setW(file.index, file.r * near01(file.here)); }
+  for (const file of files) { const goal = file.there && !awaited.has(file) ? 1 : 0; if (file.here !== goal) { file.here = Math.max(0, Math.min(1, file.here + (goal ? dt : -dt) / 520)); coming = true; } where.setW(file.index, mix(file.was, file.r, near01(onward)) * near01(file.here)); }
   for (const ghost of ghosts) { if (ghost.folder.count > 1 && !ghost.folder.mesh) continue; /* The old skin stays until there is a new one. */ ghost.t = Math.max(0, ghost.t - dt / 700); ghost.mesh.material.uniforms.uShown.value = ghost.shown * ghost.t; if (!ghost.t) { scene.remove(ghost.mesh); ghost.mesh.geometry.dispose(); ghost.mesh.material.dispose(); } }
   for (let i = ghosts.length - 1; i >= 0; i--) if (!ghosts[i].t) ghosts.splice(i, 1); for (const folder of folders) if (folder.born < 1 && folder.mesh) { folder.born = Math.min(1, folder.born + dt / 700); coming = true; }
   if (onward < 1 || ghosts.length || playing) coming = true; where.needsUpdate = true; return true;
@@ -1798,7 +1816,7 @@ const ready = (async (): Promise<void> => {
 if (given.sound) hearIt(true);
 { const come = given.toward === undefined ? undefined : systems.find(({ name }) => name === given.toward); if (come) setTimeout(() => { if (!gone) fly(around(come)); }, 900); }
 /** Lets everything go, so that another scene can stand here. */
-function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); room.disconnect(); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); keeper.stop(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); card.element.remove(); bar?.dispose(); page.held(null); page.pointed(null); clearTimeout(resting); cancelAnimationFrame(resting); graphics.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); room.disconnect(); afterLayout.disconnect(); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); keeper.stop(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); card.element.remove(); bar?.dispose(); page.held(null); page.pointed(null); clearTimeout(resting); cancelAnimationFrame(resting); graphics.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
 /** How it goes: by the pictures that came while it moved last. */
 const pacing = (): Omit<Going, "wish"> => { const list = pace.slice(-60).filter(ms => ms > 1 && ms < 400).sort((a, b) => a - b), canvas = renderer.domElement, share = graphics.moving; return { byProcessor: byHand, second: list.length > 8 ? 1000 / list[list.length >> 1] : null, cost: graphics.cost, size: [Math.round(canvas.width * share), Math.round(canvas.height * share)] }; };
 return { close, ready, going: pacing, place: restingPlace, onTheWay, shown, ask: does, above: () => !below, goTo: lookFor, keep: keepAll, sight: () => { const now = restingPlace(); return flat > 0.5 || onTheWay() ? now : { ...now, eye: glanceAt(now.at) }; }, toDay: day => { if (data.days && dayAt(day) !== today) toSlice(dayAt(day)); }, at: path => { const file = byPath.get(path) ?? null, next = file === subject ? null : file; if (next !== onward2d) { onward2d = next; way(); } }, up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),

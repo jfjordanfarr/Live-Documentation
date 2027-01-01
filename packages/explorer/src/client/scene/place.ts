@@ -14,6 +14,7 @@ import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from "../views/worldMap/layout";
 import { buildWorldModel } from "../views/worldMap/model";
+import { Bowls } from "./arrange/bowl";
 import { byUse, Growth, GROW, type Tie } from "./arrange/grow";
 import { cloudAt, cloudsIn, measuresOf } from "./arrange/measures";
 import { packFolder, turnFolders, type Door, type Folder } from "./arrange/nest";
@@ -34,7 +35,7 @@ export interface PlaceAsked {
   /** Folders whose way in is not one anybody outside uses, such as tests, so that they get no window at the front. */
   aside?: readonly string[];
   /** The days of a history; `graph` then holds every file there ever was. */
-  history?: { paths: string[]; days: SlimWhen[]; /** What every file named outside the map on each of them. */ named?: readonly NamedDay[] };
+  history?: { paths: string[]; days: SlimWhen[]; /** What every file named outside the map on each of them. */ named?: readonly NamedDay[]; /** How many names a file offered and how many bytes it had from that day on, by its place in the list of paths; for each day those that are another than before. */ measured?: readonly (readonly (readonly [file: number, names: number, bytes?: number])[])[] };
   /** Told what is being done, and how much of it is done. */
   say?: (what: string, done: number) => void;
 }
@@ -56,9 +57,15 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   // How many files a building ever holds says how large it is, and its ground is kept free for it from the first day on.
   const everIn = new Map(model.pieces.map(piece => [piece.name, piece.sealed || piece.folder === undefined ? 0 : piece.files.length])), sizeOf = (name: string): number => { const count = everIn.get(name)!; return count > 40 ? spotsFor(count) * SPOT : 0; };
   const placed = spread(model.pieces.map(piece => { const box = placePiece(piece.name, piece.shape, unitsToPixels(at.get(piece.name)!)), side = sizeOf(piece.name); if (side <= box.w || box.h < 40) return box; return { ...box, x: box.cx - side / 2, y: box.cy - side / 2, w: side, d: side, r: box.r ? side / 2 : 0, h: box.form === "tank" ? side * 0.7 : side }; }));
-  const { radius, cloud, ties, uses: used, cloudOf } = measuresOf(graph), size = new Map([...radius].map(([path, r]) => [path, r + cloud.get(path)!]));
+  const { radius, cloud, ties, uses: used, cloudOf, sizeThen } = measuresOf(graph), size = new Map([...radius].map(([path, r]) => [path, r + cloud.get(path)!]));
   const loose = new Map<string, Spot>(), index = new Map<string, number>(), list: string[] = [], tiesBy = new Map<string, Tie[]>(), nests = new Map<string, Folder>(), /** Where each file stood when it was last there, as its building is measured inside. */ stood = new Map<string, Spot>();
   for (const tie of ties) (tiesBy.get(tie.a) ?? tiesBy.set(tie.a, []).get(tie.a)!).push(tie);
+  /** How large each file is on each day, in hundredths of what it is in the end, where it is another by a twentieth or more. */
+  const sizesBy = ((): (readonly (readonly [file: number, size: number])[])[] => {
+    if (!history?.measured) return []; const { paths, measured } = history, told = new Map<number, number>(), last = measured.length - 1;
+    return measured.map((list, k) => { const now = new Map(list.map(([i, names, bytes]) => [i, Math.max(10, Math.min(300, Math.round(100 * sizeThen(paths[i], names, bytes) / radius.get(paths[i])!)))])); /* On the last day everything is as the scan has it. */ if (k === last) { for (const i of told.keys()) if (!now.has(i)) now.set(i, 100); for (const i of now.keys()) if (graph.files[paths[i]]) now.set(i, 100); } return [...now].filter(([i, size]) => { const before = told.get(i) ?? 100; if (size === before || k < last && Math.abs(size - before) < 0.05 * before) return false; told.set(i, size); return true; }); });
+  })();
+  history?.days.forEach((day, k) => { if (sizesBy[k]?.length) day.sizes = sizesBy[k].flat(); });
   const systems = model.pieces.map((piece, which): SlimSystem => {
     say(piece.name, which / model.pieces.length);
     const box = placed.get(piece.name)!, own = piece.sealed || piece.folder === undefined ? [] : [...piece.files].sort();
@@ -70,7 +77,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
       const doors = wanted.flatMap(({ files: behind, way }) => behind.map((file): Door => ({ file, toward: [way[0], 0.25, way[1]] })));
       turnFolders(nest, uses, doors); doors.push(...inwardOf(own, held, uses, doors));
       if (history) { const grown = growDays(nest, own, doors); nest.radius = grown.most; days = grown.days; fine = grown.fine; } else {
-        const grown = new Growth(nest, mine, size, doors).run(); grown.write();
+        const grown = new Growth(nest, mine, size, doors, new Bowls().lay(nest, mine, size, doors)); grown.write();
         // The same files by use alone, let go from where they stand. What belongs together by use is one body now, as a folder was.
         const free = new Growth(byUse(own, mine, cloudOf, size), mine, size, doors, new Map(grown.paths.map((path, i) => [path, [grown.x[i], grown.y[i], grown.z[i]]])), GROW.apartByUse).run(), wide = Math.max(1, ...free.paths.map((path, i) => Math.hypot(free.x[i], free.y[i], free.z[i]) + size.get(path)!));
         // They stay between the walls, as they do on every day of a history.
@@ -105,29 +112,25 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
    * its shape as the codebase does.
    */
   function growDays(nest: Folder, own: readonly string[], doors: readonly Door[]): { most: number; days: SlimDay[]; fine: number } {
-    const { paths, days } = history!, mine = new Set(own), place = new Map(paths.flatMap((path, i) => mine.has(path) ? [[i, path] as const] : [])), spot = new Map<string, Spot>(), free = new Map<string, Spot>(), there = new Set<number>(), usesNow = new Map<number, readonly number[]>(), countOf = new Map(ties.map(tie => [`${tie.a}\0${tie.b}`, tie.count])), heights = new Map<string, number>();
+    const { paths, days } = history!, mine = new Set(own), place = new Map(paths.flatMap((path, i) => mine.has(path) ? [[i, path] as const] : [])), spot = new Map<string, Spot>(), free = new Map<string, Spot>(), there = new Set<number>(), usesNow = new Map<number, readonly number[]>(), countOf = new Map(ties.map(tie => [`${tie.a}\0${tie.b}`, tie.count])), heights = new Map<string, number>(), bowls = new Bowls();
     const heed = (folder: Folder): void => { heights.set(folder.path, heightOf(folder)); for (const unit of folder.units) if (unit.folder) heed(unit.folder); }; heed(nest);
     const only = (folder: Folder, held: ReadonlySet<string>): Folder | null => { const units = folder.units.flatMap(unit => { if (unit.file) return held.has(unit.file) ? [{ ...unit }] : []; const inner = only(unit.folder!, held); return inner ? [{ ...unit, folder: inner }] : []; }); return units.length ? { ...folder, units, ties: [] } : null; };
-    const spots: { at: Float32Array; free: Float32Array; reach: number }[] = []; let last = spots[0], most = 0;
+    const spots: { at: Float32Array; free: Float32Array; reach: number }[] = []; let last = spots[0], most = 0; /** How large each file is by now against the end, and was when the building was arranged last. */ const share = new Map<number, number>(), laid = new Map<number, number>();
     days.forEach((day, k) => {
-      let fresh = 0, stirred = false; for (const i of day.came) if (place.has(i)) { there.add(i); fresh++; } for (const i of day.left) if (there.delete(i)) fresh++; for (const [i, ...to] of day.uses) if (place.has(i)) { usesNow.set(i, to); stirred = true; }
+      let fresh = 0, stirred = false; for (const [i, size] of sizesBy[k] ?? []) if (place.has(i)) { share.set(i, size / 100); if (there.has(i) && size / 100 > 1.15 * (laid.get(i) ?? 1)) stirred = true; } for (const i of day.came) if (place.has(i)) { there.add(i); fresh++; } for (const i of day.left) if (there.delete(i)) fresh++; for (const [i, ...to] of day.uses) if (place.has(i)) { usesNow.set(i, to); stirred = true; }
       if (last && !fresh && !stirred) { spots.push(last); return; } if (!there.size) { last = { at: new Float32Array(0), free: new Float32Array(0), reach: 40 }; spots.push(last); return; }
       const held = new Set([...there].map(i => paths[i])), both = new Map<string, Tie>(), users = new Map<string, number>(), partners = new Map<string, string[]>();
       for (const i of there) for (const j of usesNow.get(i) ?? []) { const a = paths[i], b = paths[j]; if (!held.has(b) || a === b) continue; const key = a < b ? `${a}\0${b}` : `${b}\0${a}`, tie = both.get(key) ?? { a: a < b ? a : b, b: a < b ? b : a, count: countOf.get(key) ?? 1, up: 0 }; tie.up += a < b ? 1 : -1; both.set(key, tie); users.set(b, (users.get(b) ?? 0) + 1); (partners.get(a) ?? partners.set(a, []).get(a)!).push(b); (partners.get(b) ?? partners.set(b, []).get(b)!).push(a); }
-      const starts = new Map<string, Spot>(), middle = new Map<string, number[]>(); for (const path of held) { const known = spot.get(path); if (!known) continue; starts.set(path, known); for (let dir = path; dir.includes("/");) { dir = dir.slice(0, dir.lastIndexOf("/")); const m = middle.get(dir) ?? middle.set(dir, [0, 0, 0, 0]).get(dir)!; m[0] += known[0]; m[1] += known[1]; m[2] += known[2]; m[3]++; } }
-      const first = !spot.size; if (!first) for (const path of held) if (!starts.has(path)) {
-        let hash = 7; for (const letter of path) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619); const off = (n: number): number => ((hash >>> 8 * n & 255) / 255 - 0.5) * 24, dirs = path.split("/").slice(0, -1), folder = dirs.map((_, i) => dirs.slice(0, dirs.length - i).join("/")).find(dir => middle.has(dir)), m = folder ? middle.get(folder)! : null;
-        const near = (partners.get(path) ?? []).filter(other => spot.has(other) && other.startsWith(`${dirs.join("/")}/`)).map(other => spot.get(other)!), base = near.length ? near.reduce<number[]>((sum, p) => [sum[0] + p[0] / near.length, sum[1] + p[1] / near.length, sum[2] + p[2] / near.length], [0, 0, 0]) : m ? [m[0] / m[3], m[1] / m[3], m[2] / m[3]] : [0, 0, 0]; starts.set(path, [base[0] + off(0), base[1] + off(1), base[2] + off(2)]);
-      }
+      const first = !spot.size;
       // Where hardly anything is new or gone, hardly anything moves.
       const heat = first ? 1 : fresh / held.size > 0.01 ? 0.5 : 0.3, steps = first ? 260 : held.size > 1500 ? 60 : 90;
-      const sizes = new Map([...held].map(path => [path, radius.get(path)! + cloudAt(users.get(path) ?? 0)])), growth = new Growth(only(nest, held)!, [...both.values()], sizes, doors, starts, heights).run(steps, heat);
-      const order = [...there].sort((a, b) => a - b), keep = (from: Growth, into: Map<string, Spot>): { r: number; at: Float32Array } => { // The body stays where it stood: what was there the day before has not moved on the whole, and what new files weigh draws it back to the middle little by little.
+      for (const i of there) laid.set(i, share.get(i) ?? 1); const sizes = new Map([...there].map(i => [paths[i], radius.get(paths[i])! * (share.get(i) ?? 1) + cloudAt(users.get(paths[i]) ?? 0)])), now = only(nest, held)!, growth = new Growth(now, [...both.values()], sizes, doors, bowls.lay(now, [...both.values()], sizes, doors, heights), heights), stands = new Map(growth.paths.map((path, i): [string, Spot] => [path, [growth.x[i], growth.y[i], growth.z[i]]]));
+      const order = [...there].sort((a, b) => a - b), keep = (from: Growth, into: Map<string, Spot>, /** Whether it comes laid out about its own middle, which is then what it is drawn back to. */ still = false): { r: number; at: Float32Array } => { // The body stays where it stood: what was there the day before has not moved on the whole, and what new files weigh draws it back to the middle little by little.
         const n = from.paths.length, mean = [0, 0, 0], stay = [0, 0, 0]; let known = 0; from.paths.forEach((path, i) => { const p = [from.x[i], from.y[i], from.z[i]], was = into.get(path); if (was) known++; for (const axis of [0, 1, 2]) { mean[axis] += p[axis] / n; if (was) stay[axis] += p[axis] - was[axis]; } });
-        const [mx, my, mz] = known ? stay.map((v, axis) => 0.8 * v / known + 0.2 * mean[axis]) : mean; let r = 0; from.paths.forEach((_, i) => { r = Math.max(r, Math.hypot(from.x[i] - mx, from.y[i] - my, from.z[i] - mz) + from.size[i]); }); into.clear(); from.paths.forEach((path, i) => into.set(path, [from.x[i] - mx, from.y[i] - my, from.z[i] - mz])); const spots = new Float32Array(order.length * 3); order.forEach((i, n) => spots.set(into.get(paths[i])!, 3 * n)); return { r, at: spots }; };
+        const [mx, my, mz] = still ? stay.map(v => known ? 0.85 * v / known : 0) : known ? stay.map((v, axis) => 0.8 * v / known + 0.2 * mean[axis]) : mean; let r = 0; from.paths.forEach((_, i) => { r = Math.max(r, Math.hypot(from.x[i] - mx, from.y[i] - my, from.z[i] - mz) + from.size[i]); }); into.clear(); from.paths.forEach((path, i) => into.set(path, [from.x[i] - mx, from.y[i] - my, from.z[i] - mz])); const spots = new Float32Array(order.length * 3); order.forEach((i, n) => spots.set(into.get(paths[i])!, 3 * n)); return { r, at: spots }; };
       // The same day by use alone. Who belongs together is asked of that day's files and what they used on it.
       const then = [...held].sort(), tiesThen = [...both.values()], graphThen = { ...graph, files: Object.fromEntries(then.map(path => [path, { ...files[path], outbound: files[path].outbound.filter(to => held.has(to)), inbound: files[path].inbound.filter(from => held.has(from)), edges: files[path].edges.filter(edge => edge.to === undefined || held.has(edge.to)) }])) };
-      const looseStarts = new Map(then.map(path => [path, free.get(path) ?? (partners.get(path) ?? []).map(other => free.get(other)).find(Boolean) ?? starts.get(path)!])), one = keep(growth, spot), two = keep(new Growth(byUse(then, tiesThen, cloudsIn(graphThen), sizes), tiesThen, sizes, doors, !first ? looseStarts : new Map(growth.paths.map((path, i) => [path, [growth.x[i], growth.y[i], growth.z[i]]])), GROW.apartByUse).run(steps, heat), free);
+      const looseStarts = new Map(then.map(path => [path, free.get(path) ?? (partners.get(path) ?? []).map(other => free.get(other)).find(Boolean) ?? stands.get(path)!])), one = keep(growth, spot, true), two = keep(new Growth(byUse(then, tiesThen, cloudsIn(graphThen), sizes), tiesThen, sizes, doors, first ? stands : looseStarts, GROW.apartByUse).run(steps, heat), free);
       // With no folders the islands lie far out: they come in as far as the room is large.
       const less = Math.min(1, (one.r + 40) / (two.r + 20)); last = { at: one.at, free: two.at.map(v => v * less), reach: one.r + 40 }; most = Math.max(most, last.reach); spots.push(last); for (const [path, at] of spot) stood.set(path, at); say(`${nest.path || "all"}, ${day.name}`, k / days.length);
     });
@@ -153,7 +156,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   }
   function slim(folder: Folder): SlimFolder { return { p: folder.path, n: folder.name, h: heightOf(folder), r: +folder.radius.toFixed(2), c: folder.files, u: folder.units.map(unit => [+unit.x.toFixed(1), +unit.y.toFixed(1), +unit.z.toFixed(1), +unit.radius.toFixed(1), unit.folder ? slim(unit.folder) : index.get(unit.file!)!]) }; }
   function marksOf(own: readonly string[], ghosts: readonly { label: string; files: readonly string[] }[]): Marks {
-    const mark = (): Mark => ({ count: 0, first: [] }), marks: Marks = { missing: mark(), unread: mark(), unmatched: mark(), unknown: mark() }, note = (one: Mark, what: string, file?: string): void => { one.count++; if (one.first.length < 40) one.first.push(file === undefined ? { what } : { what, file }); };
+    const mark = (): Mark => ({ count: 0, first: [] }), marks: Marks = { missing: mark(), unread: mark(), unmatched: mark(), unknown: mark() }, note = (one: Mark, what: string, file?: string): void => { one.count++; /* Files read in part are marked in the room as well, so all of them are named. */ if (one.first.length < (one === marks.unread ? 2000 : 40)) one.first.push(file === undefined ? { what } : { what, file }); };
     for (const path of own) { const file = files[path]; for (const { written, path: to } of missingFilesOf(file)) note(marks.missing, to ?? written, path); if (file.unreadLines?.length) note(marks.unread, path, path); else if (file.archetype === "unsupported") note(marks.unknown, path, path); }
     for (const { label, files: from } of ghosts) note(marks.unmatched, label, from[0]); return marks;
   }

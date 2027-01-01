@@ -10,7 +10,7 @@ import { nodeRadiusMultiplier, nodeScaleReferenceOf } from "../../views/forceGra
 import type { Tie } from "./grow";
 
 /** What is measured of every file: how large it is drawn, how many use it, which cloud it belongs to, and whom it is tied to. */
-export interface Measures { radius: Map<string, number>; /** Files that use it. */ usedBy: Map<string, number>; cloud: Map<string, number>; ties: Tie[]; uses: Map<string, Map<string, number>>; cloudOf: Map<string, number> }
+export interface Measures { radius: Map<string, number>; /** Files that use it. */ usedBy: Map<string, number>; cloud: Map<string, number>; ties: Tie[]; uses: Map<string, Map<string, number>>; cloudOf: Map<string, number>; /** How large a file with so many names and bytes is drawn beside these, as on a day when it was smaller. */ sizeThen: (path: string, names: number, bytes: number | undefined) => number }
 /** The radius of a file that offers nothing, as in the Explorer. */
 const SMALLEST = 4;
 /** How far a file's cloud stands out from it: nothing for one that nobody uses, and as much again for each doubling. */
@@ -29,6 +29,6 @@ export function measuresOf(graph: LiveDocGraph): Measures {
   }
   return {
     radius: new Map([...scaled].map(([path, node]) => [path, SMALLEST * nodeRadiusMultiplier(node, reference)])), usedBy: users, cloud: new Map([...users].map(([path, n]) => [path, cloudAt(n)])), ties: [...both.values()], uses,
-    cloudOf: cloudsIn(graph)
+    cloudOf: cloudsIn(graph), sizeThen: (path, names, fileBytes) => SMALLEST * nodeRadiusMultiplier({ publicSymbols: [], symbolCount: names, fileBytes, archetype: graph.files[path]?.archetype }, reference)
   };
 }

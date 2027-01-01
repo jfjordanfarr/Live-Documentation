@@ -195,6 +195,25 @@ test("stays above the 2D map for whoever turns that off", async ({ page }) => {
   await expect.poll(async () => (await asked(page)).span < 60 && (await asked(page)).held === FILE, { timeout: 20_000 }).toBe(true); await page.waitForTimeout(1200); expect((await asked(page)).flat).toBe(0);
 });
 
+test("a file that was read only in part wears the amber of the sign before its building, and the sign leads to it", async ({ page }) => {
+  // Every sample of ours is read whole, so one line of one file is said to be unread on the way to the page.
+  await page.route("**/explorer-data.json", async route => { const answer = await route.fetch(), data = await answer.json() as { graph: { files: Record<string, { unreadLines?: number[] }> } }; data.graph.files[FILE].unreadLines = [12]; await route.fulfill({ response: answer, json: data }); });
+  const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await page.waitForTimeout(1500);
+  const sign = await page.evaluate(() => {
+    const { systems, screenOf } = (window as unknown as { __scene: { systems: { name: string; painted: { mesh: { position: { x: number; y: number; z: number }; rotation: { y: number } }; wide: number; signs: { sign: { key: string }; from: number; to: number }[] } | null }[]; screenOf(x: number, y: number, z: number): { x: number; y: number } } }).__scene, { mesh: { position: at, rotation: { y: turn } }, wide, signs } = systems.find(({ name }) => name === "portal")!.painted!;
+    const { from, to } = signs.find(({ sign: { key } }) => key === "doubt")!, along = ((from + to) / 2 - 0.5) * wide, area = document.querySelector("#view-scene")!.getBoundingClientRect(), on = screenOf(at.x + along * Math.cos(turn), at.y, at.z - along * Math.sin(turn)); return { x: area.x + on.x, y: area.y + on.y };
+  });
+  await page.mouse.move(sign.x, sign.y, { steps: 4 }); await page.mouse.down(); await page.mouse.up(); const entry = page.locator(".small-panel:visible").getByText("GatewayClient.cs").first(); await expect(entry).toBeVisible(); await entry.click(); await expect.poll(async () => (await asked(page)).held, { timeout: 10_000 }).toBe(FILE); await page.waitForTimeout(600);
+  // In its folder its name has the triangle, and no other has.
+  await page.evaluate(() => { const { folders, around, fly, hold } = (window as unknown as { __scene: { folders: { path: string }[]; around(of: unknown): unknown; fly(to: unknown): void; hold(file: null): void } }).__scene; hold(null); fly(around(folders.find(({ path }) => path === "Portal/Services"))); }); await expect(stage(page).locator("#labels .name.partly")).toHaveText(["GatewayClient.cs"], { timeout: 10_000 }); expect(errors).toEqual([]);
+});
+
+test("one can look up from below, where the ground is gone and its parts have only their edges, and comes back over it", async ({ page }) => {
+  const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await page.waitForTimeout(1200); const look = () => page.evaluate(() => { const { eye: { lift }, camera: { position: { y } } } = (window as unknown as { __scene: { eye: { lift: number }; camera: { position: { y: number } } } }).__scene; return { lift, y }; }), drag = async (by: number): Promise<void> => { await page.mouse.move(640, 400); await page.mouse.down({ button: "right" }); for (let i = 1; i <= 10; i++) await page.mouse.move(640, 400 + by * i / 10); await page.mouse.up({ button: "right" }); await page.waitForTimeout(250); };
+  const above = await look(); expect(above.y).toBeGreaterThan(0); for (let i = 0; i < 8 && (await look()).lift > -0.59; i++) await drag(-300); const below_ = await look(); expect(below_.lift).toBeCloseTo(-0.6, 2); expect(below_.y).toBeLessThan(0);
+  await expect(stage(page).locator("#labels .name.system").first(), "buildings are called by their names from there as well").toBeVisible(); for (let i = 0; i < 8 && (await look()).lift < 0.5; i++) await drag(300); expect((await look()).y).toBeGreaterThan(0); expect(errors).toEqual([]);
+});
+
 test("plays the past it was given, and makes no sound before it is asked to", async ({ page }) => {
   await page.addInitScript(() => { const Real = window.AudioContext; (window as unknown as { ears: number }).ears = 0; window.AudioContext = class extends Real { constructor(options?: AudioContextOptions) { super(options); (window as unknown as { ears: number }).ears++; } }; });
   const errors = await open(page, PAST); await turnOn(page); const last = await dayShown(page), ears = () => page.evaluate(() => (window as unknown as { ears: number }).ears), bar = page.locator(".scene-time");

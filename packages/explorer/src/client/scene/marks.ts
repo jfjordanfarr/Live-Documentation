@@ -3,7 +3,7 @@
  * parking space: how many files are named and are not there, how much was read in part or is answered by nobody, and how many
  * files are of a kind no reader knows. Nothing is painted where there is nothing to say. Pressed, each tells which.
  */
-import { CanvasTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import { CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
 
 import { SCENE_MARKS } from "../palette";
 import type { Mark, Marks } from "./payload";
@@ -36,5 +36,5 @@ export function paint(signs: readonly Sign[], high: number, night: boolean): Pai
   const sheet = document.createElement("canvas"), probe = sheet.getContext("2d")!, font = `700 ${TALL * 0.8}px "Segoe UI", system-ui, -apple-system, sans-serif`; probe.font = font;
   const widths = signs.map(({ count }) => TALL * 0.36 * 2.2 + 12 + probe.measureText(short(count)).width), whole = widths.reduce((a, b) => a + b, 0) + GAP * (signs.length - 1) + 16; sheet.width = Math.ceil(whole); sheet.height = TALL;
   const pen = sheet.getContext("2d")!; pen.font = font; pen.textBaseline = "middle"; let x = 8; const spots = signs.map((sign, i) => { const colour = night ? sign.night : sign.day, from = x, text = draw(pen, sign.key, x, colour) + 12; pen.fillStyle = colour; pen.fillText(short(sign.count), text, TALL / 2 + 4); x += widths[i] + GAP; return { sign, from: (from - 10) / whole, to: (from + widths[i] + 10) / whole }; });
-  const texture = new CanvasTexture(sheet); texture.colorSpace = SRGBColorSpace; texture.minFilter = LinearFilter; texture.anisotropy = 8; const tall = high * 1.25, wide = tall * whole / TALL, mesh = new Mesh(new PlaneGeometry(wide, tall).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: DoubleSide })); mesh.renderOrder = -12; return { mesh, wide, high: tall, signs: spots };
+  const texture = new CanvasTexture(sheet); texture.colorSpace = SRGBColorSpace; texture.minFilter = LinearFilter; texture.anisotropy = 8; const tall = high * 1.25, wide = tall * whole / TALL, mesh = new Mesh(new PlaneGeometry(wide, tall).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })); /* From below it would stand there as in a mirror, so there it is not drawn. */ mesh.renderOrder = -12; return { mesh, wide, high: tall, signs: spots };
 }
