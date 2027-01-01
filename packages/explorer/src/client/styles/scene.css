@@ -6,6 +6,10 @@
 
 #view-scene { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
 body.scene-on #view-scene { visibility: visible; }
+/* Until it is there nothing else stands in its place. */
+body.scene-coming #view-scene { visibility: visible; background: var(--world-dark-page); }
+body.scene-coming.world-active #view-scene { background: var(--world-light-page); }
+body.scene-coming :is(#view-world, #view-graph, #view-map, .perspective-controls, .history-scrubber, .pin-tray, .local-help-btn, .small-panel) { visibility: hidden; pointer-events: none; }
 body.scene-on :is(#view-world, #view-graph) { visibility: hidden; pointer-events: none; }
 /* What belongs to the 2D map alone is shown while that is what one sees. */
 body.scene-on:not(.scene-flat) :is(#controls, .wire-answer) { display: none; }

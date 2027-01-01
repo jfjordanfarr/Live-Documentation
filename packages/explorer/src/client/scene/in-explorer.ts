@@ -7,6 +7,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import { focusQuietly } from "../dom";
+import { activePalette, sceneOf } from "../palette";
 import { iconButton } from "../panels/icon-button";
 import { hasExplorerParams } from "../persistence/view-code";
 import type { FolderPlaces } from "../stored-scan";
@@ -20,9 +21,11 @@ import { ownMap } from "./maps";
 import { boardOf } from "./one-folder";
 import type { Asked, Page, Shown } from "./page";
 import type { SceneData } from "./payload";
+import { SPOT } from "./place";
 import type { ToPlace } from "./placer";
 import type { Arrival, Finish } from "./scan-here";
 import { openScene, type Given, type Newcomers, type OpenScene } from "./scene";
+import { sketchOf } from "./sketch";
 import { stageIn } from "./stage";
 
 /** The code that places a board beside the page, as text: the build puts it here. */
@@ -73,6 +76,8 @@ export interface InExplorer {
   button: HTMLButtonElement; /** Somebody asked for it before the page was there. */ readonly asked: boolean; readonly on: boolean; readonly flat: boolean;
   /** The page opens on it by itself. */
   readonly opens: boolean;
+  /** The page is opening on it, and there is nothing of it to see yet: no other map is drawn meanwhile. */
+  readonly coming: boolean;
   /** What is on in it and how to ask for things, while it is shown. */
   readonly shown: Shown | null; readonly ask: Asked | null;
   /** The landmarks of its history as a story, where nobody has written one; null until the scene is there. */
@@ -105,6 +110,7 @@ const wishKept = (): Wish => { try { return wishOf(JSON.parse(localStorage.getIt
 export function sceneInExplorer(around: Around): InExplorer {
   const { host, map, graph, board, aside, name, ready, opens, places, planting } = around, begin = planting?.begin, over = new AbortController(), place = map.parentElement!, after = map.nextSibling, button = iconButton("One scene, from the World Map to a file", '<path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>');
   let data: Promise<SceneData> | null = null, open: OpenScene | null = null, session: AbortController | null = null, stand: NonNullable<Given["stand"]> | undefined, left: string | null = null, kept: readonly string[] | undefined, wish = wishKept(), first = begin ? {} : askedFor(opens), above = begin?.above ?? first?.above ?? false, arriving = Boolean(begin), day: string | undefined, sounded = false, landmarks: ToldStory | null = null; const root = stageIn(host), fresh1 = opens && first !== null && first.at === undefined;
+  let coming = opens === true && first !== null && !begin; const came = (): void => { coming = false; document.body.classList.remove("scene-coming"); }; if (coming) { document.body.classList.add("scene-coming"); document.body.classList.toggle("world-active", !around.dark()); }
   // Its button is a switch in the bar, or a line with a tick in the menu.
   const mark = (on: boolean): void => button.setAttribute(button.getAttribute("role") ? "aria-checked" : "aria-pressed", String(on)), marked = (): boolean => (button.getAttribute("aria-checked") ?? button.getAttribute("aria-pressed")) === "true"; mark(false); button.className = "frame-appearance-btn frame-scene";
   // Whoever is about to press it finds it half done.
@@ -130,6 +136,8 @@ export function sceneInExplorer(around: Around): InExplorer {
   const show = async (): Promise<void> => {
     mark(true); button.setAttribute("aria-busy", "true"); let scene: SceneData; try { scene = await placed(); } catch (error) { data = null; mark(false); button.removeAttribute("aria-busy"); throw error; }
     if (over.signal.aborted || !marked() || open) { button.removeAttribute("aria-busy"); return; }
+    // What is coming stands there at once in clear glass, at its own place, and gives way to the scene once that has a picture. A building whose history is all there is to see is entered at once, and has no board before it.
+    if (coming && host.clientWidth && (!scene.days || scene.systems.filter(({ nest }) => nest).length > 1)) { const dock = document.querySelector(".perspective-controls:not([hidden])")?.getBoundingClientRect(); hang(sketchOf(scene, sceneOf(activePalette()).boards[around.dark() ? "night" : "day"], { width: host.clientWidth, height: host.clientHeight, scale: Math.min(2, devicePixelRatio), ...(dock?.width ? { foot: host.getBoundingClientRect().bottom - dock.top + 14 } : {}), ...(planting ? { spot: SPOT } : {}) })); await new Promise(done => { requestAnimationFrame(() => setTimeout(done)); }); if (over.signal.aborted || !marked() || open) return; }
     const at = around.at(); session = new AbortController(); landmarks ??= scene.trips.some(({ stops }) => stops.some(stop => stop.day !== undefined)) ? null : landmarkStory(scene);
     // The page gives the map the focus when it comes. Nobody walked there by the keyboard, so no ring is drawn round all of it.
     map.addEventListener("focusin", ({ target }) => { if (target === map) focusQuietly(map); }, { signal: session.signal });
@@ -141,19 +149,19 @@ export function sceneInExplorer(around: Around): InExplorer {
     try { open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); } catch (error) { session.abort(); session = null; mark(false); button.removeAttribute("aria-busy"); throw error; }
     Object.assign(window, { __scene: open.api }); const mine = open;
     // What was there stays there, and answers, until the scene has a picture to show.
-    try { await mine.ready; } finally { button.removeAttribute("aria-busy"); } if (open !== mine) return; host.append(map); around.went(true);
+    try { await mine.ready; } finally { button.removeAttribute("aria-busy"); came(); } if (open !== mine) return; host.append(map); around.went(true);
     first = null; arriving = false; around.changed(); lift();
   };
   const leave = (): void => {
     mark(false); if (!open) return; stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
     session?.abort(); mine.close(); places.replaceChildren(); place.insertBefore(map, after); around.went(false); left = around.at(); around.changed();
   };
-  const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } sounded = false; if (on) void show().catch(error => { still?.remove(); button.title = error instanceof Error ? error.message : String(error); }); else { first = null; leave(); } };
+  const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } sounded = false; if (on) void show().catch(error => { still?.remove(); still = null; if (coming) { came(); around.went(false); } button.title = error instanceof Error ? error.message : String(error); }); else { first = null; leave(); } };
   button.addEventListener("click", () => turn(!marked()), { signal: over.signal });
   // The board's light is one switch for the World Map and the scene.
   const sky = new MutationObserver(() => open?.ask.night(around.dark())); sky.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-sky"] });
   return {
-    button, asked: first !== null, opens: opens === true, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, get shown() { return open?.shown() ?? null; }, get ask() { return open?.ask ?? null; }, get landmarks() { return landmarks; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
+    button, asked: first !== null, opens: opens === true, get coming() { return coming; }, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, get shown() { return open?.shown() ?? null; }, get ask() { return open?.ask ?? null; }, get landmarks() { return landmarks; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
     stand: ({ at, day: wanted, above: over2, eye, kept: names = [] }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}), ...(names.length ? { kept: names } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); if (!eye && at === null && names.join("\n") !== (now.at === null ? now.kept ?? [] : []).join("\n")) open.keep(names); },
     recolour: () => { if (!open) return; hang(open.still()); sounded = open.shown().sound; const { held } = open.shown(); leave(); mark(true); void held; void show(); },
     get going() { return open ? { ...open.going(), wish } : null; }, draw: next => { wish = next; try { localStorage.setItem(WISH, JSON.stringify(next)); } catch { /* Kept for this visit then. */ } open?.ask.wish(next); },

@@ -1269,8 +1269,10 @@ export class LocalViewController implements LocalViewApi {
 
   /** The open part of the window for the map, in screen pixels, and where the camera's own (0, 0) lies in it. */
   screenFrame(): { left: number; top: number; width: number; height: number; originX: number; originY: number } {
-    const place = this.framePlace(), view = this.viewport.getBoundingClientRect();
-    return { left: view.left + place.left, top: view.top + place.top, width: place.width, height: place.height, originX: view.left + place.left, originY: view.top + place.top };
+    const place = this.framePlace(), view = this.viewport.getBoundingClientRect(), originX = view.left + place.left, originY = view.top + place.top;
+    // What stands over the left of the window covers a picture as a wall would: until January 1, 2027 the panel of the file one came to lay over half of what that file uses.
+    const clear = insetCornerFrame(place, this.cornerPanelRect({ left: originX, top: originY }));
+    return { left: originX + clear.insetLeft, top: originY + clear.insetTop, width: clear.width, height: clear.height, originX, originY };
   }
 
   /** Put the camera where the held picture needs it; that picture frames itself, so nothing else does. */

@@ -42,6 +42,7 @@ import { Instrument, LEAD, PIPES, render, type Player } from "./sound/instrument
 import { tubeOf } from "./sound/piece";
 import type { Link } from "./sound/ties";
 import type { Length, Matter, Speed, Wanted, Written } from "./sound/tuner";
+import { footOf, inSight, lens, wholeOf as boardWhole, type Patch } from "./stand";
 import { timeIn } from "./time";
 import { dimmed, DIMMED, hopsOf, pressOn, REST, wayLight, withHops, type Looked, type Subject, type Trail } from "./trail";
 import { Bubbles, specks } from "./water";
@@ -520,8 +521,6 @@ function putOn(folder: Folder, rough: boolean, shape: SkinMade): void {
 // ---- where one stands: a point, how much of the world the window is high there, and the direction ----
 const eye = { at: new Vector3(), span: 1000, turn: Math.PI / 4, lift: 0.56 };
 let width = 1, height = 1, dirty = true;
-/** Far away the lens is long, so the board looks as it does from above; it opens on the way in, and one is inside. */
-const lens = (span: number): number => mix(46, 9, smooth(Math.log(60), Math.log(700), Math.log(span)));
 const forward = new Vector3(), side = new Vector3(), up = new Vector3(), scratch = new Vector3();
 let distance = 1, perUnit = 1; const toView = new Matrix3();
 function aim(): void {
@@ -851,7 +850,7 @@ const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: 
 /** Where the page's own things stand over the picture; looked up again a few times a second. */
 let cover: [number, number, number, number][] = [], coverAt = -Infinity;
 function covered(): [number, number, number, number][] {
-  const now = performance.now(); if (now - coverAt > 180) { coverAt = now; const from = view.getBoundingClientRect(); cover = [...page.parent.ownerDocument.querySelectorAll<HTMLElement>(".small-panel:not([hidden]), .story-card:not([hidden]), .perspective-controls:not([hidden]), .history-scrubber:not([hidden]), .local-help.on, #name-line:not([hidden])")].map(each => each.getBoundingClientRect()).filter(({ width: w }) => w > 0).map(({ left, top, right, bottom }) => [left - from.left, top - from.top, right - from.left, /* No name peeks out of the strip that is left under a bar at the foot. */ bottom > from.bottom - 32 ? height + 40 : bottom - from.top]); } return [...cover];
+  const now = performance.now(); if (now - coverAt > 180) { coverAt = now; const from = view.getBoundingClientRect(); cover = [...page.room.querySelectorAll<HTMLElement>(":is(.small-panel, .story-card, .perspective-controls, .history-scrubber, #name-line):not([hidden]), .local-help.on")].map(each => each.getBoundingClientRect()).filter(({ width: w }) => w > 0).map(({ left, top, right, bottom }) => [left - from.left, top - from.top, right - from.left, /* No name peeks out of the strip that is left under a bar at the foot. */ bottom > from.bottom - 32 ? height + 40 : bottom - from.top]); } return [...cover];
 }
 /** Which names there is room for. One comes and goes in a tenth of a second and gives way only to one that matters clearly more, so that none blinks while things pass one another. Says whether any is still on its way. */
 function names(dt: number): boolean {
@@ -902,13 +901,15 @@ function names(dt: number): boolean {
   // A folder's name that the hand is on its way to stays, whatever ball the hand passes over; that one's own name makes way.
   if (mouse.x) for (const name of wanted) if (typeof name.thing !== "string" && isFolder(name.thing) && (tags.get(name.thing)?.seen ?? 0) > 0.5 && Math.abs(name.x - mouse.x) < 130 && Math.abs(name.y - mouse.y) < 60) name.weight = Math.max(name.weight, 4e7);
   wanted.sort((a, b) => b.weight - a.weight);
+  // By day a dark name on a dark building cannot be read.
+  const dark = inside || night ? [] : systems.flatMap(system => { const { x, y, deep: far } = onScreen(system.at), r = system.px * 0.86; return system.sealed && far > 0 ? [{ system, box: [x - r, y - r, x + r, y + r] as const }] : []; });
   const taken: [number, number, number, number][] = covered(), now = new Set<Thing | string>(), spots: typeof named = [], parts: typeof partNames = []; // Nothing under a panel or the dock.
   for (const name of wanted) {
     if (now.size >= 46) break;
     if (name.x < -80 || name.x > width + 80 || name.y < 14 || name.y > height + 20) continue;
-    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16; let w = broad(); const h = name.kind === "system" ? 36 : 22, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2); };
+    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16; let w = broad(), h = name.kind === "system" ? 36 : 22; const boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2) && !((name.kind === "system" || name.kind === "part") && dark.some(({ system, box: t }) => system !== name.thing && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])); };
     const heights = name.kind === "file held" ? [name.y, name.y + 27, name.y - 27] : name.kind === "system" ? [name.y, name.y - 15, name.y + 13, name.y - 30] : [name.y]; let y = now.has(name.thing) ? undefined : heights.find(free);
-    if (y === undefined && !now.has(name.thing)) { if (name.less && !name.gold) { name.more = name.less; w = broad(); y = heights.find(free); } for (const [ox, oy] of name.others ?? []) if (y === undefined) { name.x = ox; if (free(oy)) y = oy; } }
+    if (y === undefined && !now.has(name.thing)) { if (name.less && !name.gold) { name.more = name.less; w = broad(); y = heights.find(free); } /* Its name alone, where there is no room for more. */ if (y === undefined && name.kind === "system" && name.more && !name.gold) { delete name.more; w = broad(); h = 20; y = [name.y + 8, name.y + 20, name.y - 6, name.y - 18].find(free); } for (const [ox, oy] of name.others ?? []) if (y === undefined) { name.x = ox; if (free(oy)) y = oy; } }
     if (y === undefined) continue; name.y = y; const box = boxAt(y);
     taken.push(box); now.add(name.thing); if (typeof name.thing !== "string") spots.push({ thing: name.thing, box }); else if (name.kind === "part") parts.push({ name: name.text, box });
     let one = tags.get(name.thing); if (!one) { one = { element: labels.appendChild(document.createElement("div")), seen: 0, lit: 1, dx: 0, dy: 0 }; tags.set(name.thing, one); }
@@ -1039,29 +1040,17 @@ function standAtFirst(): void {
   Object.assign(eye, home()); const from = arrives ? undefined : given.from, own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0], file = from ? byPath.get(from) : undefined, was = file?.there ? file : from ? folders.find(folder => folder.path === from) ?? own.find(({ name }) => name === from) : undefined;
   if (was) Object.assign(eye, isFolder(was) && was.parent ? intoFolder(was) : was === file && given.down && maps(file) ? before(file) : around(was)); else if (root && from !== null) Object.assign(eye, around(root)); if (given.eye && !arrives) Object.assign(eye, standBy(from, given.eye)); if (file && was === file) hold(file); wake(false);
 }
-function home(turn?: number, lift?: number): Stand {
-  const all = [...data.regions.map(({ rect: { x, y, w, d } }) => ({ x: x - 10, y: y - 10, w: w + 20, d: d + 20, high: 0 })), ...systems.map(groundOf)];
-  // Where somebody can put a building there is ground to see on every side for it.
-  if (given.newcomers) { const l = Math.min(...all.map(({ x }) => x)), t = Math.min(...all.map(({ y }) => y)), r = Math.max(...all.map(({ x, w }) => x + w)), b = Math.max(...all.map(({ y, d }) => y + d)), room = 2.6 * SPOT; all.push({ x: l - room, y: t - room, w: r - l + 2 * room, d: b - t + 2 * room, high: 0 }); }
-  return framing(all, turn, lift);
-}
+const home = (turn?: number, lift?: number): Stand => framing(wholeBoard, turn, lift);
 /** A part of the board with what stands on it, as one looks at the board now. */
 const partOf = ({ rect: { x, y, w, d } }: SceneData["regions"][number]): Stand => framing([{ x: x - 24, y: y - 24, w: w + 48, d: d + 48, high: 90 }], eye.turn, inBuilding() ? undefined : eye.lift);
 /** The ground a building stands on, and how high it is. */
-const groundOf = ({ full: { at, size } }: System): { x: number; y: number; w: number; d: number; high: number } => ({ x: at.x - size.x * 0.5, y: at.z - size.z * 0.5, w: size.x, d: size.z, high: at.y + size.y * 0.5 });
+const groundOf = ({ full: { at, size } }: System): Patch => ({ x: at.x - size.x * 0.5, y: at.z - size.z * 0.5, w: size.x, d: size.z, high: at.y + size.y * 0.5 });
 /** How much of the foot of the picture the dock and what lies under it take, which is more on a narrow screen. */
 function underDock(): number { const dock = page.parent.ownerDocument.querySelector<HTMLElement>(".perspective-controls:not([hidden])")?.getBoundingClientRect(); return dock?.width ? view.getBoundingClientRect().bottom - dock.top + 14 : 0; }
-/** Where one stands to have all of this ground in sight, as the board is seen when the page opens. */
-function framing(all: readonly { x: number; y: number; w: number; d: number; high: number }[], turn = Math.PI / 4, lift = 0.56, /** What the panel takes of the picture, at the left or at the foot. */ taken = { left: 0, foot: 0 }): Stand & { /** Whether any of it lies under this piece of the screen then. */ under(box: readonly [number, number, number, number]): boolean } {
-  const right = new Vector3(Math.cos(turn), 0, -Math.sin(turn)), rise = new Vector3(-Math.sin(lift) * Math.sin(turn), Math.cos(lift), -Math.sin(lift) * Math.cos(turn)), ahead = new Vector3(-Math.cos(lift) * Math.sin(turn), -Math.sin(lift), -Math.cos(lift) * Math.cos(turn));
-  const corners = all.flatMap(({ x, y, w, d, high }) => [x, x + w].flatMap(cx => [y, y + d].flatMap(cz => [0, high].map(cy => new Vector3(cx, cy, cz))))), at = corners.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(corners.length); let span = 1000;
-  // The board is seen as near things are, larger than far ones, so what fits is tried and set right; under the bars, over what stands at the foot of the picture, and with room for the names on the roofs.
-  const top = 66, foot = Math.max(74 + (bar && timely ? 76 : 0), underDock(), taken.foot), edge = 24, tall = Math.max(120, height - top - foot), broad = Math.max(160, width - 2 * edge - taken.left); let boxes: [number, number, number, number][] = []; for (let round = 0; round < 12; round++) {
-    const angle = lens(span) * Math.PI / 180, far = span / 2 / Math.tan(angle / 2), per = height / 2 / Math.tan(angle / 2), eyeAt = at.clone().addScaledVector(ahead, -far); let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity; boxes = all.map(() => [Infinity, Infinity, -Infinity, -Infinity]);
-    corners.forEach((corner, i) => { const p = corner.clone().sub(eyeAt), k = per / Math.max(1, p.dot(ahead)), x = p.dot(right) * k, y = -p.dot(rise) * k, box = boxes[i >> 3]; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); box[0] = Math.min(box[0], x + width / 2); box[1] = Math.min(box[1], y + height / 2); box[2] = Math.max(box[2], x + width / 2); box[3] = Math.max(box[3], y + height / 2); });
-    const unit = span / height; at.addScaledVector(right, ((l + r) / 2 - taken.left / 2) * unit).addScaledVector(rise, -((t + b) / 2 - (top - foot) / 2) * unit); span *= Math.max((r - l) / broad, (b - t) / tall);
-  }
-  return { at, span, turn, lift, under: ([x0, y0, x1, y1]) => boxes.some(box => box[0] < x1 && box[2] > x0 && box[1] < y1 && box[3] > y0) };
+const wholeBoard = boardWhole(data, given.newcomers ? SPOT : undefined);
+/** Where one stands to have all of this ground in sight, as the board is seen when the page opens: under the bars, over what stands at the foot of the picture, and beside the panel where it takes some of it. */
+function framing(all: readonly Patch[], turn?: number, lift?: number, taken = { left: 0, foot: 0 }): Stand & { /** Whether any of it lies under this piece of the screen then. */ under(box: readonly [number, number, number, number]): boolean } {
+  const { at, boxes, ...rest } = inSight(all, { width, height, foot: Math.max(footOf(Boolean(bar) && timely), underDock(), taken.foot), left: taken.left }, turn, lift); return { ...rest, at: new Vector3(...at), under: ([x0, y0, x1, y1]) => boxes.some(box => box[0] < x1 && box[2] > x0 && box[1] < y1 && box[3] > y0) };
 }
 /**
  * Where one stands to see a building, or a part of the board, with all that is one step from it: so that wherever one goes on to,
@@ -1359,7 +1348,7 @@ function groundOn(system: System): (HTMLElement | null)[] {
 /** A building: what its author says of it, and whom it uses and is used by. */
 function ofSystem(system: System): void {
   const other = (road: SceneData["roads"][number]): string => road.from === system.name ? road.to : road.from, ends = (out: boolean): HTMLElement[] => { const by = new Map<string, SceneData["roads"]>(); for (const road of data.roads) if ((out ? road.from : road.to) === system.name && road.from !== road.to) by.set(other(road), [...by.get(other(road)) ?? [], road]); return [...by].map(([name, roads]) => { const there = systems.find(each => each.name === name); return leads(name, [name, ...roads.map(({ over, door }) => door?.name ?? over ?? "").filter(Boolean)].join("\n"), out ? "uses" : "usedBy", () => { if (there) keep(there); }, on => { pointed = on && there ? there : null; wake(); }); }); }, count = system.root?.count ?? 0;
-  card.show(system.name, [system.kind, count ? `${count.toLocaleString("en-US")} files` : "Its files are not in this map"].filter(Boolean).join(" \u00b7 "), system.about ? says("p", system.about, "panel-about") : null, linksOf(system), sides(sideOf("uses", "What it uses", ends(true)), sideOf("usedBy", "What uses it", ends(false))), ...groundOn(system)); if (system.root) card.offers("Open", () => enter(system));
+  card.show(system.name, [system.kind, count ? `${count.toLocaleString("en-US")} files` : system.root ? "No files on this day" : "Its files are not in this map"].filter(Boolean).join(" \u00b7 "), system.about ? says("p", system.about, "panel-about") : null, linksOf(system), sides(sideOf("uses", "What it uses", ends(true)), sideOf("usedBy", "What uses it", ends(false))), ...groundOn(system)); if (system.root) card.offers("Open", () => enter(system));
 }
 /** What its author links to, side by side. */
 function linksOf({ links = [] }: { links?: SlimLink[] }): HTMLElement | null { if (!links.length) return null; const row = says("div", "", "scene-links"); row.append(...links.map(leaves)); return row; }

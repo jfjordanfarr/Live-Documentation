@@ -2930,7 +2930,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       more.append(button);
     } else actionsUtilsEl.insertBefore(button, appearanceTrigger?.parentElement === actionsUtilsEl ? appearanceTrigger : null);
     // Whoever was in it last, or came by a link to it, is in it once the page has drawn what it opened with.
-    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin ? 0 : 300);
+    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin || scene.coming ? 0 : 300);
   }
   if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
     actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
@@ -4320,7 +4320,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /** Once a plan and the hand over it have both been still for a while its room is made ready, so that the way through it waits for nothing. */
   function makeRoomSoon(): void {
     window.clearTimeout(roomTimer);
-    if (state.view !== "map" || state.perspective !== "2d" || !roomsLead()) return;
+    // In the one scene nobody goes from a plan into that room.
+    if (scene?.on || state.view !== "map" || state.perspective !== "2d" || !roomsLead()) return;
     roomTimer = window.setTimeout(() => {
       if (performance.now() - handMoved < STILL_HAND_MS) { makeRoomSoon(); return; }
       whenIdle(() => { if (state.view === "map" && state.perspective === "2d" && !document.hidden) makeRoom("", false); }, 2_000);
@@ -4867,7 +4868,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   if (webglKnown() === false) withholdThreeDLayout(WEBGL_REFUSED);
   threeDControlsBuilt = true;
   // A page that arrived in 2D asks once it is idle after its first picture, or within three seconds whatever happens.
-  if (webglKnown() === undefined) whenIdle(() => { threeDOffered(); }, 3_000);
+  if (webglKnown() === undefined && !scene?.asked) whenIdle(() => { threeDOffered(); }, 3_000);
 
   tellStory(storyOf(initialResolved?.story), initialResolved?.held.length ?? 0);
   // Record the actual initial subject and reader before arming history, including plain and remembered entry links.
@@ -5929,7 +5930,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     passage.follow();
     if (state.view === "world") {
       clearRowComparisonOverlay();
-      worldMapView.render();
+      // Where the page opens on the one scene no other map stands there before it.
+      if (!scene?.coming) worldMapView.render();
       return;
     }
     if (graphData.nodes.length === 0) {
