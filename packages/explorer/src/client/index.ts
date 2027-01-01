@@ -2662,7 +2662,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   fromAboveButton.addEventListener("click", () => scene?.ask?.above());
   changedButton.addEventListener("click", () => scene?.ask?.changed(!scene.shown?.changed));
   soundButton.addEventListener("click", () => scene?.ask?.sound(!scene.shown?.sound));
-  const belowSwitch = requireElement<HTMLButtonElement>("scene-below"), graphics = graphicsPanel(requireElement("scene-graphics"), () => scene?.going ?? null, wish => scene?.draw(wish)); cleanups.push(graphics.dispose);
+  const belowSwitch = requireElement<HTMLButtonElement>("scene-below"), graphics = graphicsPanel(requireElement("scene-graphics"), () => scene?.going ?? null, wish => scene?.draw(wish)); cleanups.push(() => graphics.dispose());
   belowSwitch.addEventListener("click", () => scene?.ask?.below(!scene.shown?.below));
   /** The dock while the scene is shown: the same buttons in the same places, with only those that have something to do where one is. */
   function syncSceneDock(): void {
