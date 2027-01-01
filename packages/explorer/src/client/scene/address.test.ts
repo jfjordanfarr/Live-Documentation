@@ -8,7 +8,7 @@ const searchOf = (href: string): string => new URL(href).search;
 
 describe("an address of the one scene", () => {
   it("says every place, whether it stays above the 2D maps, and the day, and is read as it was meant", () => {
-    for (const scene of [{}, { at: null }, { at: "packages/engine/src/a file & more.ts" }, { at: "portal", above: true }, { at: "a", day: "2026-11-20" }, { above: true }, { at: "portal", eye: [0.25, 0, -0.5, 0.75, 2.5, 0.3] }] satisfies SceneAddress[]) {
+    for (const scene of [{}, { at: null }, { at: "packages/engine/src/a file & more.ts" }, { at: "portal", above: true }, { at: "a", day: "2026-11-20" }, { above: true }, { at: "portal", eye: [0.25, 0, -0.5, 0.75, 2.5, 0.3] }, { at: null, kept: ["check, out", "cart"] }] satisfies SceneAddress[]) {
       const href = withSceneAddress(PAGE, scene); expect(readSceneAddress(searchOf(href)), href).toEqual(scene); expect(new URL(href).searchParams.get("s")).toBe("abc+1");
     }
   });

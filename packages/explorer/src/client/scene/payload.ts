@@ -31,9 +31,11 @@ export interface SlimGround { roots: number[][]; deep: number; days: SlimGroundD
  * or on the system itself (-1), or is a building of its own here (-2); and those two say how many it brings, -1 where nothing does.
  */
 export interface SlimGroundDay { day: number; gone?: number[]; there: number[][]; by: number[][] }
+/** A way out of the map that the board's author wrote down, such as to a repository or a document. */
+export interface SlimLink { label: string; url: string }
 /** A building on the board. */
 export interface SlimSystem {
-  name: string; kind?: string; about?: string; /** It is there and was not read. */ sealed: boolean; /** It is not built yet. */ proposed?: boolean; form: string;
+  name: string; kind?: string; about?: string; /** What its author links to: its repository, its documents. */ links?: SlimLink[]; /** It is there and was not read. */ sealed: boolean; /** It is not built yet. */ proposed?: boolean; form: string;
   /** Its middle across and along, how wide, deep and high it is, and how far it floats. */
   box: number[]; nest: SlimFolder | null; windows: Window[]; ground?: SlimGround; marks?: Marks;
   /** One for each day of the history, and the measure its places are written in. */
@@ -46,7 +48,7 @@ export type Called = [file: number, before: number, path: string];
 /** A wire of the board. */
 export interface SlimRoad { from: string; to: string; kind: string; over?: string; door?: { name: string; kind: string }; basis?: string; /** Which file of the one reaches which of the other. */ lines?: [number, number][]; proposed?: boolean }
 /** A region of the board and the ground it covers. */
-export interface SlimRegion { name: string; tint: string; depth: number; rect: { x: number; y: number; w: number; d: number } }
+export interface SlimRegion { name: string; about?: string; links?: SlimLink[]; tint: string; depth: number; rect: { x: number; y: number; w: number; d: number } }
 /** One step of a story the board tells: at a file, a folder, a building, a region or along a wire, or with none the whole board; on a day of the history, or as it is now. */
 export interface Stop { file?: string; folder?: string; system?: string; region?: string; wire?: [string, string]; /** When it was, as a day the history knows. */ day?: number; title?: string; words?: string }
 /** Everything the scene draws. */

@@ -36,6 +36,12 @@ body.scene-on :is(#frame-crumb-list, #frame-out) { display: none; }
 body.scene-on.world-active .small-panel:not([hidden]) { display: flex; }
 body.scene-on:not(.scene-flat) .pin-tray[data-count="0"] { display: none; }
 .scene-card .panel-about { -webkit-line-clamp: 8; }
+/* What one can do with a building stands beside its cross, and what leads out of the map under what is said of it. */
+.scene-card .panel-actions .panel-go { width: auto; margin-right: 4px; padding: 0 14px; border: 1px solid var(--state-selected); color: var(--text-strong); font: inherit; font-size: 13px; font-weight: 600; }
+.scene-card .panel-actions .panel-go:hover { background: var(--selected-subtle); color: var(--text-strong); }
+.scene-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
+.scene-link { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; color: var(--state-selected); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.scene-link svg { flex: none; opacity: 0.7; }
 .scene-list { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-top: 10px; }
 .scene-list:first-child, .scene-list + .scene-how { margin-top: 0; }
 .scene-list > .panel-count::before { border-radius: 50%; background: var(--dot, transparent); }

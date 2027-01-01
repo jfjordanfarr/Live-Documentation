@@ -64,6 +64,10 @@ export interface Asked {
   below(on: boolean): void;
   /** Into the 2D map of the file that is held, or of the one that stands foremost. */
   into(): void;
+  /** For whoever has a gamepad: the picture pushed aside by so much of the window; round and up or down; nearer or further; to the next thing that way, on to which the light falls; and a press on it, or into it. */
+  push(x: number, y: number): void; orbit(turn: number, lift: number): void; near(by: number): void; walk(x: number, y: number): void; act(into: boolean): void;
+  /** One step on in the history, or back. */
+  step(by: 1 | -1): void;
   /** Lets go of what is held. */
   release(): void;
   /** Lights a file, or none. */

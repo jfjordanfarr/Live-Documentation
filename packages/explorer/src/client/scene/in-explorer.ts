@@ -104,7 +104,7 @@ const wishKept = (): Wish => { try { return wishOf(JSON.parse(localStorage.getIt
 /** Makes the scene ready to be shown in the Explorer. */
 export function sceneInExplorer(around: Around): InExplorer {
   const { host, map, graph, board, aside, name, ready, opens, places, planting } = around, begin = planting?.begin, over = new AbortController(), place = map.parentElement!, after = map.nextSibling, button = iconButton("One scene, from the World Map to a file", '<path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>');
-  let data: Promise<SceneData> | null = null, open: OpenScene | null = null, session: AbortController | null = null, stand: NonNullable<Given["stand"]> | undefined, left: string | null = null, wish = wishKept(), first = begin ? {} : askedFor(opens), above = begin?.above ?? first?.above ?? false, arriving = Boolean(begin), day: string | undefined, sounded = false, landmarks: ToldStory | null = null; const root = stageIn(host), fresh1 = opens && first !== null && first.at === undefined;
+  let data: Promise<SceneData> | null = null, open: OpenScene | null = null, session: AbortController | null = null, stand: NonNullable<Given["stand"]> | undefined, left: string | null = null, kept: readonly string[] | undefined, wish = wishKept(), first = begin ? {} : askedFor(opens), above = begin?.above ?? first?.above ?? false, arriving = Boolean(begin), day: string | undefined, sounded = false, landmarks: ToldStory | null = null; const root = stageIn(host), fresh1 = opens && first !== null && first.at === undefined;
   // Its button is a switch in the bar, or a line with a tick in the menu.
   const mark = (on: boolean): void => button.setAttribute(button.getAttribute("role") ? "aria-checked" : "aria-pressed", String(on)), marked = (): boolean => (button.getAttribute("aria-checked") ?? button.getAttribute("aria-pressed")) === "true"; mark(false); button.className = "frame-appearance-btn frame-scene";
   // Whoever is about to press it finds it half done.
@@ -136,7 +136,7 @@ export function sceneInExplorer(around: Around): InExplorer {
     // A canvas that has let its graphics card go is not used again.
     const old = root.getElementById("scene")!, fresh = document.createElement("canvas"); fresh.id = "scene"; old.replaceWith(fresh);
     // A page that opens on the scene by itself opens on all of it, whatever its visitor held last.
-    const from: Partial<Given> = first?.at !== undefined ? { from: first.at, ...(first.eye ? { eye: first.eye } : { down: true }) } : fresh1 && first ? {} : stand && at === left ? { stand } : { from: at }, wanted = first?.day ?? day;
+    const from: Partial<Given> = first?.at !== undefined ? { from: first.at, arrives: true, ...(first.eye ? { eye: first.eye } : { down: true }), ...(first.kept ? { kept: first.kept } : {}) } : fresh1 && first ? {} : stand && at === left ? { stand, ...(kept ? { kept } : {}) } : { from: at }, wanted = first?.day ?? day;
     // Where no scene can be drawn the 2D map is given back as it was, and answers the hand again.
     try { open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); } catch (error) { session.abort(); session = null; mark(false); button.removeAttribute("aria-busy"); throw error; }
     Object.assign(window, { __scene: open.api }); const mine = open;
@@ -145,7 +145,7 @@ export function sceneInExplorer(around: Around): InExplorer {
     first = null; arriving = false; around.changed(); lift();
   };
   const leave = (): void => {
-    mark(false); if (!open) return; stand = standOf((open.api as { eye: Eye }).eye); day = open.place().day; const mine = open; open = null;
+    mark(false); if (!open) return; stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
     session?.abort(); mine.close(); places.replaceChildren(); place.insertBefore(map, after); around.went(false); left = around.at(); around.changed();
   };
   const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } sounded = false; if (on) void show().catch(error => { still?.remove(); button.title = error instanceof Error ? error.message : String(error); }); else { first = null; leave(); } };
@@ -154,7 +154,7 @@ export function sceneInExplorer(around: Around): InExplorer {
   const sky = new MutationObserver(() => open?.ask.night(around.dark())); sky.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-sky"] });
   return {
     button, asked: first !== null, opens: opens === true, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, get shown() { return open?.shown() ?? null; }, get ask() { return open?.ask ?? null; }, get landmarks() { return landmarks; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
-    stand: ({ at, day: wanted, above: over2, eye }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); },
+    stand: ({ at, day: wanted, above: over2, eye, kept: names = [] }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}), ...(names.length ? { kept: names } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); if (!eye && at === null && names.join("\n") !== (now.at === null ? now.kept ?? [] : []).join("\n")) open.keep(names); },
     recolour: () => { if (!open) return; hang(open.still()); sounded = open.shown().sound; const { held } = open.shown(); leave(); mark(true); void held; void show(); },
     get going() { return open ? { ...open.going(), wish } : null; }, draw: next => { wish = next; try { localStorage.setItem(WISH, JSON.stringify(next)); } catch { /* Kept for this visit then. */ } open?.ask.wish(next); },
     /* A file that is held outside its 2D map is not that map: then the address says how one looks at it. */

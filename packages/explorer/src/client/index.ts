@@ -117,6 +117,7 @@ import { readSceneAddress } from "./scene/address";
 import { graphicsPanel } from "./scene/graphics-panel";
 import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
 import { sceneLegendRows } from "./scene/legend";
+import type { Asked } from "./scene/page";
 import type { SceneData } from "./scene/payload";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
@@ -2823,6 +2824,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // Where somebody stood in the scene is said beside the code. A code that says nothing of it was made on the maps there were.
     const stood = scene ? readSceneAddress(`?${beyondCode(typed)}`) : null;
     if (scene && stood) {
+      // Whoever sends what they see sends its light with it, and whether every connection is drawn. Nothing of that becomes the reader's own.
+      const { board: light, connections } = reading.payload.look ?? {};
+      if (light && bundle.board) worldMapView.showTheme(light);
+      if (connections?.world !== undefined) { worldMapView.showConnections(connections.world); if (scene.on) scene.ask?.lines(connections.world); }
       scene.stand(stood);
       if (!scene.on) scene.turn(true);
       announce("Opened shared view");
@@ -6052,17 +6057,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   // Lazy Gamepad API support: zero polling when no controller is connected; activates on `gamepadconnected`.
+  // In the one scene one walks with the left stick and looks with the right one; its 2D map answers as it does elsewhere.
+  const room = (): Asked | null => scene?.on && !scene.flat ? scene.ask : null, onMap2d = (): boolean => scene?.on ? scene.flat : state.perspective === "2d";
   const gamepad = createGamepadController({
-    isActive: () => state.view === "map",
+    isActive: () => scene?.on === true || state.view === "map",
+    onEnter: () => room()?.act(true),
     onLeftStick: (x, y, dtSec) => {
-      if (state.perspective === "2d") {
+      const own = room(); if (own) { own.push(x * 0.9 * dtSec, y * 0.9 * dtSec); return; }
+      if (onMap2d()) {
         localView.panBy(-x * 780 * dtSec, -y * 780 * dtSec);
       } else if (state.perspective === "3d") {
         forceGraphView.orbitBy(x * 2.1 * dtSec, y * 1.6 * dtSec);
       }
     },
     onRightStick: (x, y, dtSec) => {
-      if (state.perspective === "2d") {
+      const own = room(); if (own) { if (x) own.orbit(-x * 1.9 * dtSec, 0); if (y) own.near(Math.exp(y * 1.5 * dtSec)); return; }
+      if (onMap2d()) {
         if (Math.abs(y) > 0) localView.zoomByFactor(Math.exp(-y * 1.4 * dtSec));
         if (Math.abs(x) > 0) localView.panBy(-x * 420 * dtSec, 0);
       } else if (state.perspective === "3d") {
@@ -6071,7 +6081,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     },
     onStepShoulder: delta => {
-      if (activePathHops.length > 0) {
+      if (scene?.on && activePathHops.length === 0) scene.ask?.step(delta);
+      else if (activePathHops.length > 0) {
         stepActivePath(delta);
       } else if (historyControl.isOpen()) {
         const btn = document.querySelector<HTMLButtonElement>(
@@ -6081,16 +6092,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     },
     onDpad: (dx, dy) => {
-      if (activePathHops.length > 0 && dx !== 0) {
+      const own = room(); if (own) own.walk(dx, dy);
+      else if (activePathHops.length > 0 && dx !== 0) {
         stepActivePath(dx > 0 ? 1 : -1);
-      } else if (state.perspective === "2d") {
+      } else if (onMap2d()) {
         if (!localView.walk(dx, dy)) localView.panBy(-dx * 160, -dy * 160);
       } else if (state.perspective === "3d") {
         forceGraphView.orbitBy(dx * 0.2, dy * 0.2);
       }
     },
     onPrimary: () => {
-      const focused = document.activeElement;
+      const focused = document.activeElement, own = room();
+      if (own && (!focused || focused === document.body || focused.shadowRoot)) { own.act(false); return; }
       if (focused instanceof SVGElement) {
         focused.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
         return;
@@ -6112,7 +6125,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       (document.activeElement ?? window).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     },
     onFit: () => {
-      if (state.perspective === "2d") localView.fitWhole();
+      const own = room(); if (own) own.fit(); else if (onMap2d()) localView.fitWhole();
       else if (state.perspective === "3d") forceGraphView.fit();
     }
   });

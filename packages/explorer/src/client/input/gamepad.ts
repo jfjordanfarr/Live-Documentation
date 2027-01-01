@@ -74,6 +74,8 @@ export interface GamepadActions {
   onDpad(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void;
   /** A button: activate / inspect focused item. */
   onPrimary(): void;
+  /** X button: into the focused item. */
+  onEnter(): void;
   /** B button: Escape / dismiss reader or menu. */
   onBack(): void;
   /** Y button: Fit / recenter camera. */
@@ -143,6 +145,7 @@ export function createGamepadController(actions: GamepadActions): GamepadControl
           if (btn === GAMEPAD_BUTTON.LB) actions.onStepShoulder(-1);
           else if (btn === GAMEPAD_BUTTON.RB) actions.onStepShoulder(1);
           else if (btn === GAMEPAD_BUTTON.A) actions.onPrimary();
+          else if (btn === GAMEPAD_BUTTON.X) actions.onEnter();
           else if (btn === GAMEPAD_BUTTON.B) actions.onBack();
           else if (btn === GAMEPAD_BUTTON.Y) actions.onFit();
           else if (btn === GAMEPAD_BUTTON.DPAD_LEFT) actions.onDpad(-1, 0);
