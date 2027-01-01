@@ -119,7 +119,7 @@ export function sceneInExplorer(around: Around): InExplorer {
   // What was prepared has a past and a sound. Where it cannot be had, the page finds today's places by itself.
   const placed = (): Promise<SceneData> => data ??= ready === undefined ? find() : ready(over.signal).catch((error: unknown) => { if (over.signal.aborted) throw error; return find(); });
   // While another map is made the last picture of the old one stands in its place, and gives way once there is a new one behind it.
-  let still = begin?.still ?? null; const hang = (picture: HTMLCanvasElement): void => { still = picture; picture.setAttribute("aria-hidden", "true"); picture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;visibility:visible;pointer-events:none"; host.append(picture); };
+  let still = begin?.still ?? null; const hang = (picture: HTMLCanvasElement): void => { still?.remove(); still = picture; picture.setAttribute("aria-hidden", "true"); picture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;visibility:visible;pointer-events:none"; host.append(picture); };
   if (still) { hang(still); document.body.classList.add("scene-on"); document.body.classList.toggle("world-active", !around.dark()); }
   const lift = (): void => { const picture = still; still = null; if (!picture?.isConnected) return; let left = 4; const wait = (): void => { if (left--) { requestAnimationFrame(wait); return; } if (matchMedia("(prefers-reduced-motion: reduce)").matches) picture.remove(); else void picture.animate({ opacity: [1, 0] }, { duration: 240, easing: "ease-in-out", fill: "forwards" }).finished.finally(() => picture.remove()); }; wait(); };
   /** Hands a folder that was read to whoever can join it to the rest, with the place it was given and where one stands. */
@@ -149,24 +149,26 @@ export function sceneInExplorer(around: Around): InExplorer {
     try { open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); } catch (error) { session.abort(); session = null; mark(false); button.removeAttribute("aria-busy"); throw error; }
     Object.assign(window, { __scene: open.api }); const mine = open;
     // What was there stays there, and answers, until the scene has a picture to show.
-    try { await mine.ready; } finally { button.removeAttribute("aria-busy"); came(); } if (open !== mine) return; host.append(map); around.went(true);
+    try { await mine.ready; } finally { if (open === mine) { button.removeAttribute("aria-busy"); came(); } } if (open !== mine) return; host.append(map); around.went(true);
     first = null; arriving = false; around.changed(); lift();
   };
-  const leave = (): void => {
-    mark(false); if (!open) return; stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
+  /** Gives the page back to the views it has. `again`: only until the scene is there anew, and what stands in its place meanwhile stays. */
+  const leave = (again = false): void => {
+    mark(false); const early = coming && !again; if (!again) { button.removeAttribute("aria-busy"); still?.remove(); still = null; came(); } if (!open) { if (early) { around.went(false); around.changed(); } return; } stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
     session?.abort(); mine.close(); places.replaceChildren(); place.insertBefore(map, after); around.went(false); left = around.at(); around.changed();
   };
-  const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } sounded = false; if (on) void show().catch(error => { still?.remove(); still = null; if (coming) { came(); around.went(false); } button.title = error instanceof Error ? error.message : String(error); }); else { first = null; leave(); } };
+  const failed = (error: unknown): void => { still?.remove(); still = null; if (coming) { came(); around.went(false); } button.title = error instanceof Error ? error.message : String(error); };
+  const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } sounded = false; if (on) void show().catch(failed); else { first = null; leave(); } };
   button.addEventListener("click", () => turn(!marked()), { signal: over.signal });
   // The board's light is one switch for the World Map and the scene.
   const sky = new MutationObserver(() => open?.ask.night(around.dark())); sky.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-sky"] });
   return {
     button, asked: first !== null, opens: opens === true, get coming() { return coming; }, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, get shown() { return open?.shown() ?? null; }, get ask() { return open?.ask ?? null; }, get landmarks() { return landmarks; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
-    stand: ({ at, day: wanted, above: over2, eye, kept: names = [] }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}), ...(names.length ? { kept: names } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); if (!eye && at === null && names.join("\n") !== (now.at === null ? now.kept ?? [] : []).join("\n")) open.keep(names); },
-    recolour: () => { if (!open) return; hang(open.still()); sounded = open.shown().sound; const { held } = open.shown(); leave(); mark(true); void held; void show(); },
+    stand: ({ at, day: wanted, above: over2, eye, kept: names = [] }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}), ...(names.length ? { kept: names } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); if (at === null && (eye || names.join("\n") !== (now.at === null ? now.kept ?? [] : []).join("\n"))) open.keep(names, Boolean(eye)); },
+    recolour: () => { if (!open) return; /* Before its first picture there is none to keep, and what stands there is drawn anew. */ if (!coming) hang(open.still()); sounded = open.shown().sound; leave(true); mark(true); void show().catch(failed); },
     get going() { return open ? { ...open.going(), wish } : null; }, draw: next => { wish = next; try { localStorage.setItem(WISH, JSON.stringify(next)); } catch { /* Kept for this visit then. */ } open?.ask.wish(next); },
     /* A file that is held outside its 2D map is not that map: then the address says how one looks at it. */
     address: href => { const now = open?.place(); return withSceneAddress(href, open && now?.at && !now.above && open.shown().held === now.at && !open.shown().flat ? open.sight() : now ?? first); }, shared: href => withSceneAddress(href, open ? open.sight() : first),
-    dispose: () => { sky.disconnect(); leave(); over.abort(); }
+    dispose: () => { sky.disconnect(); coming = false; leave(); over.abort(); }
   };
 }

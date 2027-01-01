@@ -168,7 +168,11 @@ test("how finely it is drawn is chosen in the key, says what it costs, and is re
   const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await dock(page, "Key").click(); const levels = page.locator("#scene-graphics"), level = (name: string) => levels.getByRole("button", { name, exact: true }), wide = async () => Number(/(\d+) \u00d7/u.exec(await levels.locator(".graphics-says").textContent() ?? "")?.[1]);
   await expect(level("Automatic")).toHaveAttribute("aria-pressed", "true"); const size = page.viewportSize()!.width;
   await level("Low").click(); await expect(level("Low")).toHaveAttribute("aria-pressed", "true"); await expect.poll(wide).toBeLessThan(size); await level("Ultra").click(); await expect.poll(wide).toBeGreaterThan(size);
-  await level("Medium").click(); await page.reload(); await ready(page); await dock(page, "Key").click(); await expect(level("Medium")).toHaveAttribute("aria-pressed", "true"); expect(errors).toEqual([]);
+  await level("Medium").click(); await page.reload(); await ready(page); await dock(page, "Key").click(); await expect(level("Medium")).toHaveAttribute("aria-pressed", "true");
+  // A level sets every thing by itself back, also the one that was turned last.
+  const glow = levels.locator(".tuning-slider", { hasText: "Glow" }).locator("input"); await level("High").click(); await levels.locator("summary").click(); await expect(glow).toHaveValue("0.5"); await glow.focus(); await page.keyboard.press("Home"); await expect(glow).toHaveValue("0"); await expect(level("High")).toHaveAttribute("aria-pressed", "false"); await level("High").click(); await expect(glow).toHaveValue("0.5");
+  // At rest it is put together of as many pictures as the level says, however long it stood there while something on it changed.
+  await level("Medium").click(); await dock(page, "Key").click(); for (let i = 0; i < 40; i++) { await page.mouse.move(500 + 8 * i, 420); await page.waitForTimeout(30); } const made = () => page.evaluate(() => { const { graphics } = (window as unknown as { __scene: { graphics: { together: number; look: { rest: number } } } }).__scene; return [graphics.together, graphics.look.rest]; }); await expect.poll(made, { timeout: 15_000 }).toEqual([16, 16]); expect(errors).toEqual([]);
 });
 
 test("the address says where one stands, a reload stands there again, and Back goes back", async ({ page }) => {
@@ -204,6 +208,44 @@ test("plays the past it was given, and makes no sound before it is asked to", as
 test("the whole history is saved as a song, and it is the same file to the byte that the command line writes", async ({ page }, info) => {
   const errors = await open(page, `${PAST}?scene=/`); await ready(page); const keep = page.locator(".scene-time .scene-keep"); await expect(keep).toHaveAttribute("aria-label", /^Save it as a song \(MP3/u); const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), keep.click()]); expect(file.suggestedFilename()).toMatch(/\.mp3$/u); await expect(keep).not.toHaveClass(/\bbusy\b/u);
   const own = info.outputPath("page.mp3"), other = info.outputPath("command.mp3"); await file.saveAs(own); execFileSync(process.execPath, ["--import", "tsx", "scripts/live-documentation/song.ts", "dist/explorer/samples/history", "--output", other], { env: { ...process.env, TSX_TSCONFIG_PATH: path.resolve("tsconfig.base.json") } }); expect(readFileSync(own).equals(readFileSync(other))).toBe(true); expect(errors).toEqual([]);
+});
+
+test("a press that takes the scene back before it is there leaves the World Map, and another brings the scene", async ({ page }) => {
+  // Once while what it is made of is still on its way, and once while the card makes ready for it.
+  await page.addInitScript(() => { let scene: unknown; Object.defineProperty(window, "__scene", { configurable: true, get: () => scene, set: made => { scene = made; if (sessionStorage.getItem("press")) { sessionStorage.removeItem("press"); setTimeout(() => document.querySelector<HTMLElement>(".frame-scene")!.click()); } } }); });
+  let held = true; await page.route("**/explorer-scene.json", async route => { if (held) await page.waitForTimeout(2500); const answer = await route.fetch(), { days: _days, ...today } = await answer.json() as Record<string, unknown>; void _days; await route.fulfill({ json: today }).catch(() => undefined); });
+  const back = async (): Promise<void> => { await expect(button(page)).toHaveAttribute("aria-pressed", "false"); await expect(page.locator("body")).not.toHaveClass(/\bscene-(?:coming|on)\b/u); await expect(page.locator("#world-root"), "the World Map is drawn, which here says that it has no board").toContainText("carries no board"); await expect(page.locator("#view-scene > canvas")).toHaveCount(0); };
+  const errors = await open(page, `${PAST}?view=world&scene=/`); await expect(page.locator("body")).toHaveClass(/\bscene-coming\b/u); await button(page).click(); await back(); await page.waitForTimeout(3000); await back();
+  held = false; await page.evaluate(() => sessionStorage.setItem("press", "once")); await page.goto(`${PAST}?view=world&scene=/`); await page.waitForFunction(() => "__scene" in window && (window as unknown as { __scene?: unknown }).__scene); await back(); await page.waitForTimeout(1500); await back();
+  await turnOn(page); await expect(page.locator("#world-root")).toBeHidden(); expect(errors).toEqual([]);
+});
+
+test("other colours chosen while it is made ready leave no picture hanging before it", async ({ page }) => {
+  await page.addInitScript(() => { let scene: unknown, chosen = false; Object.defineProperty(window, "__scene", { configurable: true, get: () => scene, set: made => { scene = made; if (chosen) return; chosen = true; setTimeout(() => { const palette = document.querySelector<HTMLSelectElement>("#tuning-palette")!; palette.value = "paper"; palette.dispatchEvent(new Event("change", { bubbles: true })); }); } }); });
+  await page.route("**/explorer-scene.json", async route => { const answer = await route.fetch(), { days: _days, ...today } = await answer.json() as Record<string, unknown>; void _days; await route.fulfill({ json: today }); });
+  const errors = await open(page, `${PAST}?scene=/`); await ready(page); await expect(page.locator("#tuning-palette")).toHaveValue("paper"); await expect(page.locator("#view-scene > canvas")).toHaveCount(0, { timeout: 15_000 }); await expect(button(page)).toHaveAttribute("aria-pressed", "true"); await expect(page.locator("body")).not.toHaveClass(/\bscene-coming\b/u); expect(errors).toEqual([]);
+});
+
+test("a shared view shows the buildings that were pressed from where they were looked at, as an address and pasted", async ({ page, context }) => {
+  await open(page, `${ESTATE}?scene=/`); await ready(page); await page.waitForTimeout(1200); const look = (on: Page) => on.evaluate(() => { const { at, span, turn, lift } = (window as unknown as { __scene: { eye: { at: { x: number; y: number; z: number }; span: number; turn: number; lift: number } } }).__scene.eye; return [at.x, at.y, at.z, span, turn, lift]; }), kept = (on: Page) => new URL(on.url()).searchParams.getAll("with");
+  for (const name of ["gateway", "portal"]) { const box = (await stage(page).locator("#labels .name.system", { hasText: new RegExp(`^${name}`, "u") }).first().boundingBox())!; await page.mouse.click(box.x + box.width / 2, box.y + 8); await page.waitForTimeout(1200); }
+  await page.mouse.move(720, 500); for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(60); } await dock(page, "Turn right").click(); await page.waitForTimeout(1500); const theirs = await look(page); expect(kept(page)).toEqual(["gateway", "portal"]);
+  await page.locator("#share-view-btn").click(); const link = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".share-popover input, .share-popover textarea")].map(({ value }) => value).find(value => value.startsWith("http")) ?? "");
+  const same = async (on: Page): Promise<void> => { await expect(on.locator(".scene-card h2")).toHaveText("portal"); await expect.poll(() => kept(on)).toEqual(["gateway", "portal"]); await on.waitForTimeout(1500); const mine = await look(on); theirs.forEach((value, i) => expect(Math.abs(mine[i] - value), `number ${i} of where one looks from`).toBeLessThan(0.02 * theirs[3])); };
+  const other = await context.newPage(); await other.goto(link); await ready(other); await same(other);
+  // Somebody who is in the scene already, and elsewhere.
+  await other.goto(new URL(`${ESTATE}?scene=/`, page.url()).href); await ready(other); await other.waitForTimeout(1200); if (!await other.getByLabel("Open shared view").isVisible()) await other.locator("#share-view-btn").click(); await other.getByLabel("Open shared view").fill(link); await other.getByLabel("Open shared view").press("Enter"); await same(other);
+});
+
+test("Play and Save wait for a piece that is not written yet, however often they are pressed", async ({ page }) => {
+  // Whoever writes it beside the page takes a while to be asked.
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { const Real = window.Worker; window.Worker = class extends Real { override postMessage(message: unknown, how?: StructuredSerializeOptions | Transferable[]): void { if (typeof message === "object" && message !== null && "wanted" in message) setTimeout(() => super.postMessage(message, how as Transferable[]), 1500); else super.postMessage(message, how as Transferable[]); } }; });
+  const errors = await open(page, `${PAST}?scene=/`), bar = page.locator(".scene-time"); await ready(page);
+  for (let i = 0; i < 3; i++) { await bar.getByRole("button", { name: "Play" }).click(); await page.waitForTimeout(150); } await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible({ timeout: 10_000 }); await bar.getByRole("button", { name: "Pause" }).click();
+  await page.reload(); await ready(page); const keep = bar.locator(".scene-keep"), download = page.waitForEvent("download", { timeout: 60_000 }); await keep.click(); await expect(keep, "the press is answered at once").toHaveClass(/\bbusy\b/u); await bar.getByRole("button", { name: "Play" }).click(); expect((await download).suggestedFilename()).toMatch(/\.mp3$/u); await expect(keep).not.toHaveClass(/\bbusy\b/u);
+  // A second press takes the first back, also while it waits.
+  await page.reload(); await ready(page); await keep.click(); await expect(keep).toHaveClass(/\bbusy\b/u); await keep.click(); await expect(keep).not.toHaveClass(/\bbusy\b/u); expect(errors).toEqual([]);
 });
 
 test("fits a phone", async ({ page }) => {
@@ -266,7 +308,8 @@ test("a voice is built at the desk, and all of it goes out and comes in as text"
 test("everything that sounds has its family: files are struck, packages blown and connections strung, and one press gives all of them other instruments", async ({ page }) => {
   const errors = await open(page, PAST); await turnOn(page); await dock(page, "Layout tuning").click(); const desk = page.locator(".scene-desk"), pill = (name: string) => desk.getByRole("button", { name, exact: true }), sounds = () => page.evaluate(() => Object.fromEntries(Object.entries((window as unknown as { __scene: { desk: { settings: { voices: Record<string, { sound: string }> } } } }).__scene.desk.settings.voices).map(([kind, { sound }]) => [kind, sound])));
   await expect(pill("Wood")).toHaveAttribute("aria-pressed", "true"); expect(await sounds()).toMatchObject({ code: "Wood bars", roots: "Winds", ties: "Strings" }); await pill("Metal").click(); await expect(pill("Metal")).toHaveAttribute("aria-pressed", "true"); await expect(pill("Wood")).toHaveAttribute("aria-pressed", "false"); expect(await sounds()).toMatchObject({ code: "Vibraphone", roots: "Winds", ties: "Strings" });
-  await desk.getByLabel("Code: voice").selectOption("Marimba"); await expect(pill("Metal")).toHaveAttribute("aria-pressed", "false"); expect((await sounds()).code).toBe("Marimba"); for (const name of ["Mixolydian", "Lydian", "Phrygian", "Akebono", "Hirajoshi", "Dorian"]) await expect(pill(name)).toBeVisible(); expect(errors).toEqual([]);
+  const heard = () => page.evaluate(() => { const own = window as unknown as { __heard?: { voices: { code: { sound: string } } }; __scene: { desk: { heard: { voices: { code: { sound: string } } } } } }, before = own.__heard?.voices.code.sound; own.__heard = own.__scene.desk.heard; return [before, own.__heard.voices.code.sound]; }); await heard();
+  await desk.getByLabel("Code: voice").selectOption("Marimba"); expect(await heard(), "whoever plays can tell the new voice from the one before").toEqual(["Vibraphone", "Marimba"]); await expect(pill("Metal")).toHaveAttribute("aria-pressed", "false"); expect((await sounds()).code).toBe("Marimba"); for (const name of ["Mixolydian", "Lydian", "Phrygian", "Akebono", "Hirajoshi", "Dorian"]) await expect(pill(name)).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test("a new connection is drawn while its string is heard, from the file that made it, and is one among the rest again", async ({ page }) => {
