@@ -13,7 +13,8 @@ import type { FolderPlaces } from "../stored-scan";
 import { pixelsToUnits } from "../views/worldMap/layout";
 import { readSceneAddress, withSceneAddress, type SceneAddress } from "./address";
 import { beside } from "./beside";
-import type { Wish } from "./fineness";
+import { type Wish, wishOf } from "./graphics";
+import type { Going } from "./graphics-panel";
 import { landmarkStory } from "./landmarks";
 import { ownMap } from "./maps";
 import { boardOf } from "./one-folder";
@@ -82,9 +83,9 @@ export interface InExplorer {
   /** Which file the 2D map is at now, while one is in it. */
   at(path: string): void; up(): void;
   /** Draws it anew in other colours, from where one stands. */
-  recolour(): void; readonly wish: Wish; draw(wish: Wish): void;
-  /** An address with where one stands in the scene. */
-  address(href: string): string; dispose(): void;
+  recolour(): void; /** How it is drawn, while it is shown. */ readonly going: Going | null; draw(wish: Wish): void;
+  /** An address with where one stands in the scene; and one that shows somebody else just what one sees. */
+  address(href: string): string; shared(href: string): string; dispose(): void;
 }
 
 /** Where an eye is, as the scene keeps it, and as plain numbers. */
@@ -97,8 +98,8 @@ const plain = (graph: LiveDocGraph): LiveDocGraph => { try { return structuredCl
 const askedFor = (opens = false): SceneAddress | null => { const asked = readSceneAddress(location.search); if (asked || hasExplorerParams(new URLSearchParams(location.search))) return asked; if (opens) return {}; try { return localStorage.getItem(KEPT) === "on" ? {} : null; } catch { return null; } };
 
 /** Where a browser keeps how finely the scene is to be drawn. */
-const WISH = "live-documentation-scene-fineness";
-const wishKept = (): Wish => { try { const kept = localStorage.getItem(WISH); return kept === "sharp" || kept === "fast" ? kept : "auto"; } catch { return "auto"; } };
+const WISH = "live-documentation-graphics";
+const wishKept = (): Wish => { try { return wishOf(JSON.parse(localStorage.getItem(WISH) ?? "null")); } catch { return "auto"; } };
 
 /** Makes the scene ready to be shown in the Explorer. */
 export function sceneInExplorer(around: Around): InExplorer {
@@ -135,8 +136,10 @@ export function sceneInExplorer(around: Around): InExplorer {
     // A canvas that has let its graphics card go is not used again.
     const old = root.getElementById("scene")!, fresh = document.createElement("canvas"); fresh.id = "scene"; old.replaceWith(fresh);
     // A page that opens on the scene by itself opens on all of it, whatever its visitor held last.
-    const from: Partial<Given> = first?.at !== undefined ? { from: first.at } : fresh1 && first ? {} : stand && at === left ? { stand } : { from: at }, wanted = first?.day ?? day;
-    open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); Object.assign(window, { __scene: open.api }); const mine = open;
+    const from: Partial<Given> = first?.at !== undefined ? { from: first.at, ...(first.eye ? { eye: first.eye } : { down: true }) } : fresh1 && first ? {} : stand && at === left ? { stand } : { from: at }, wanted = first?.day ?? day;
+    // Where no scene can be drawn the 2D map is given back as it was, and answers the hand again.
+    try { open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); } catch (error) { session.abort(); session = null; mark(false); button.removeAttribute("aria-busy"); throw error; }
+    Object.assign(window, { __scene: open.api }); const mine = open;
     // What was there stays there, and answers, until the scene has a picture to show.
     try { await mine.ready; } finally { button.removeAttribute("aria-busy"); } if (open !== mine) return; host.append(map); around.went(true);
     first = null; arriving = false; around.changed(); lift();
@@ -151,10 +154,11 @@ export function sceneInExplorer(around: Around): InExplorer {
   const sky = new MutationObserver(() => open?.ask.night(around.dark())); sky.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-sky"] });
   return {
     button, asked: first !== null, opens: opens === true, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, get shown() { return open?.shown() ?? null; }, get ask() { return open?.ask ?? null; }, get landmarks() { return landmarks; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
-    stand: ({ at, day: wanted, above: over2 }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); },
+    stand: ({ at, day: wanted, above: over2, eye }) => { if (!open) { first = { ...(at === undefined ? {} : { at }), ...(wanted ? { day: wanted } : {}), ...(eye ? { eye } : {}) }; return; } const now = open.place(); if (now.day !== wanted) open.toDay(wanted); if (Boolean(over2) !== above) open.ask.below(!over2); if (at !== undefined && eye) open.goTo(at, eye); else if (at !== undefined && (at !== now.at || open.onTheWay() || open.shown().flat !== (open.shown().held === at))) open.goTo(at); },
     recolour: () => { if (!open) return; hang(open.still()); sounded = open.shown().sound; const { held } = open.shown(); leave(); mark(true); void held; void show(); },
-    get wish() { return wish; }, draw: next => { wish = next; try { localStorage.setItem(WISH, next); } catch { /* Kept for this visit then. */ } open?.ask.wish(next); },
-    address: href => withSceneAddress(href, open ? open.place() : first),
+    get going() { return open ? { ...open.going(), wish } : null; }, draw: next => { wish = next; try { localStorage.setItem(WISH, JSON.stringify(next)); } catch { /* Kept for this visit then. */ } open?.ask.wish(next); },
+    /* A file that is held outside its 2D map is not that map: then the address says how one looks at it. */
+    address: href => { const now = open?.place(); return withSceneAddress(href, open && now?.at && !now.above && open.shown().held === now.at && !open.shown().flat ? open.sight() : now ?? first); }, shared: href => withSceneAddress(href, open ? open.sight() : first),
     dispose: () => { sky.disconnect(); leave(); over.abort(); }
   };
 }

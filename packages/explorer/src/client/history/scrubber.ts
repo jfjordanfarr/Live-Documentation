@@ -67,6 +67,8 @@ export interface ScrubberState {
   rates?: readonly (readonly [value: number, words: string, title: string])[];
   /** What each step is called, where that is not its date. */
   names?: readonly string[];
+  /** How much there was of each, said after its name where the pointer is. */
+  counts?: readonly string[];
   /** What the small line under the date stands for, where it is no commit's hash. */
   hashTitle?: string;
   authors: { carried: boolean; shown: boolean };
@@ -463,7 +465,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
     const step = current && !dragging && !pinch && event.pointerType !== "touch" && current.commits.length ? stepUnder(event.clientX) : null;
     under.hidden = step === null;
     if (step === null || !current) return;
-    under.textContent = current.names?.[step] ?? (options.unit ? new Date(current.dates[step]).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : `${current.dates[step].slice(0, 10)} · ${current.commits[step].id.slice(0, 8)}`);
+    under.textContent = (current.names?.[step] ?? (options.unit ? new Date(current.dates[step]).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : `${current.dates[step].slice(0, 10)} · ${current.commits[step].id.slice(0, 8)}`)) + (current.counts?.[step] ? ` \u00b7 ${current.counts[step]}` : "");
     under.style.left = `${(current.model.positions[step] ?? 0) * 100}%`;
   });
   track.addEventListener("pointerleave", () => { under.hidden = true; });

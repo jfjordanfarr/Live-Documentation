@@ -6,7 +6,7 @@ import { Mixer, packed, REACH, within, writtenOut, type Playing, type Strip } fr
 import { BEGIN } from "./patch";
 import { answer, ask, FIRST, settingsOf, withRoots, type Turning } from "./piece";
 
-const RATE = 8000, HOW: Playing = { voices: FIRST.voices, reach: REACH }, note = (at: number, more: Partial<Note> = {}): Note => ({ at, hertz: 220, voice: "code", loud: 0.5, side: [0, 0], how: "changed", files: [0], ...more });
+const RATE = 8000, HOW: Playing = { voices: FIRST.voices, reach: REACH, echo: 0 }, note = (at: number, more: Partial<Note> = {}): Note => ({ at, hertz: 220, voice: "code", loud: 0.5, side: [0, 0], how: "changed", files: [0], ...more });
 const power = (list: Float32Array): number => list.reduce((sum, v) => sum + v * v, 0) / list.length;
 /** The whole of a piece in stretches of so many samples, for one building. */
 function whole(notes: Note[], stretch: number, long: number, house = 0, most = Infinity): Float32Array { const mixer = new Mixer(RATE, packed({ notes, rings: [] }, file => file), HOW, Infinity), out = new Float32Array(long); mixer.seek(0, HOW, false); for (let at = 0; at < long; at += stretch) { const n = Math.min(stretch, long - at), strip = mixer.next(n, most).find((one: Strip) => one.house === house); if (strip) out.set(strip.all, at); } return out; }

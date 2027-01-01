@@ -123,22 +123,26 @@ export const PORES = 12;
 export const RIM = 64;
 /** A folder's skin: clear glass, seen by its rim, where it turns away from the eye. What is in it is seen through it, a little dimmer for each skin. */
 export const skin = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide,
-  uniforms: { uNear: near, uEye: eyeOpen, uOpen: { value: 0 }, uShown: { value: 1 }, uHot: { value: 0 }, uAll: { value: new Vector3() }, uSide: { value: new Vector3() }, uWay: { value: new Vector3(0, 1, 0) }, uGlow: { value: new Vector3() }, uChange: change, uGold: { value: 0 },
+  uniforms: { uNear: near, uEye: eyeOpen, uOpen: { value: 0 }, uShown: { value: 1 }, uHot: { value: 0 }, uAll: { value: new Vector3() }, uSide: { value: new Vector3() }, uWay: { value: new Vector3(0, 1, 0) }, uGlow: { value: new Vector3() }, uChange: change, uGold: { value: 0 }, uMirror: { value: 0 }, uAround: { value: null }, uMid: { value: new Vector3() }, uHalf: { value: new Vector3(1, 1, 1) },
     uFlat: { value: 0 }, uDeep: { value: 1 }, uFrom: { value: new Vector4() }, uTo: { value: new Vector4() }, uRim: { value: new Float32Array(RIM).fill(1) } },
   // On its way to its outline on the 2D map a skin goes flat toward the eye. Each point keeps its bearing from the middle and
   // its share of the way out to the skin's own silhouette, so that the silhouette, dents and all, becomes the outline.
-  vertexShader: `uniform float uFlat, uDeep, uRim[${RIM}]; uniform vec4 uFrom, uTo; varying vec3 vN; varying vec3 vV; varying float vDeep;
-    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal;
+  vertexShader: `uniform float uFlat, uDeep, uRim[${RIM}]; uniform vec4 uFrom, uTo; varying vec3 vN; varying vec3 vV; varying float vDeep; varying vec3 vPlace; varying vec3 vOutward;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vPlace = (modelMatrix * vec4(position, 1.)).xyz; vOutward = normal;
       if (uFlat > 0.) { float z = max(1e-4, -mv.z); vec2 q = mv.xy / z * uDeep - uFrom.xy; float r = length(q), a = (atan(q.y, q.x) / 6.2831853 + .5) * ${RIM}., f = floor(a); int i = int(f) % ${RIM}; float rim = mix(uRim[i], uRim[(i + 1) % ${RIM}], a - f);
         vec2 d = r > 1e-6 ? q / r : vec2(1., 0.); float share = min(1., r / max(1e-6, rim)), out1 = min(uTo.z / max(1e-4, abs(d.x)), uTo.w / max(1e-4, abs(d.y)));
         vec2 to = mix(uFrom.xy + q, uTo.xy + d * share * out1, uFlat); float deep = mix(z, uDeep, uFlat); mv.xyz = vec3(to * deep / uDeep, -deep); vN = normalize(mix(normalize(vN), vec3(0., 0., 1.), uFlat * .55)); }
       vV = -mv.xyz; vDeep = -mv.z; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform float uNear, uOpen, uShown, uHot, uFlat, uGold; uniform vec3 uAll, uSide, uWay, uGlow; varying vec3 vN; varying vec3 vV; varying float vDeep;
+  fragmentShader: `uniform float uNear, uOpen, uShown, uHot, uFlat, uGold; uniform vec3 uAll, uSide, uWay, uGlow, uMid, uHalf; uniform float uMirror; uniform sampler2D uAround; varying vec3 vN; varying vec3 vV; varying float vDeep; varying vec3 vPlace; varying vec3 vOutward;
     ${FADE} ${EYE} ${GOLD}
+    // What stands in a room's glass: the wall or the window that a look comes to which the glass turns away.
+    vec3 mirrored(vec3 from, vec3 to){ vec3 q = from - uMid, t = (sign(to) * uHalf - q) / (to + vec3(1e-5)), h; float near1 = min(t.x, min(t.y, t.z)); h = clamp((q + to * near1) / uHalf, -1., 1.); float tile; vec2 at;
+      if (near1 == t.y) { tile = h.y > 0. ? 5. : 4.; at = h.xz; } else if (near1 == t.x) { tile = h.x > 0. ? 0. : 1.; at = h.zy; } else { tile = h.z > 0. ? 2. : 3.; at = h.xy; } at = clamp(at * .5 + .5, .5 / 64., 1. - .5 / 64.); return texture2D(uAround, vec2((tile + at.x) / 6., at.y)).rgb; }
     void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, 2.6), wrap = clamp(.40 + .60 * dot(n, uWay), 0., 1.), spark = gl_FrontFacing ? pow(max(0., dot(reflect(-v, n), uWay)), 28.) : 0.;
       vec3 light = uAll + uSide * (.18 + 1.1 * wrap * wrap), hue = vec3(.66, .78, .92), c = hue * light * (.45 + 1.7 * rim) + uSide * spark * 1.6 + uGlow * .35 + hue * uHot * .10;
       float shut = (gl_FrontFacing ? .012 + .60 * rim + .30 * spark : .006 + .10 * rim) + uHot * .05, open = .008 + rim * .20 + .08 * spark, far = mix(1., .55, smoothstep(.85, 1.5, vDeep / uNear));
-      gl_FragColor = vec4(lit(seen(c), uGold * .55 * rim * (gl_FrontFacing ? 1. : .4) * mix(1., .3, uOpen)), mix(shut, open, uOpen) * far * uShown * mix(veil(vDeep, uNear), 1., step(.001, uFlat)));\n${OUT} }` });
+      gl_FragColor = vec4(lit(seen(c), uGold * .55 * rim * (gl_FrontFacing ? 1. : .4) * mix(1., .3, uOpen)), mix(shut, open, uOpen) * far * uShown * mix(veil(vDeep, uNear), 1., step(.001, uFlat)));
+      if (uMirror > 0. && uFlat < .5) { vec3 away = normalize(vOutward) * (gl_FrontFacing ? 1. : -1.); vec3 shows = seen(mirrored(vPlace, reflect(normalize(vPlace - cameraPosition), away))) * (.035 + .80 * pow(1. - face, 4.)) * (gl_FrontFacing ? 1. : .35) * mix(1., .25, uOpen) * uMirror * uShown * far * veil(vDeep, uNear) * (1. - 2. * uFlat); float more = max(shows.r, max(shows.g, shows.b)), a = gl_FragColor.a + (1. - gl_FragColor.a) * more; gl_FragColor = vec4((gl_FragColor.rgb * gl_FragColor.a + shows) / max(a, 1e-4), a); }\n${OUT} }` });
 
 /** The light in the air between a window and the file it falls on: as much of it as the eye looks through, less the further from the window. */
 export const shaft = (planes: readonly Vector4[], from: Vector3, to: Vector3, wide: number): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: BackSide, blending: AdditiveBlending, uniforms: { uSunny: sunColour, uShown: { value: 0 }, uPlane: { value: planes }, uFrom: { value: from }, uTo: { value: to }, uWide: { value: wide } },

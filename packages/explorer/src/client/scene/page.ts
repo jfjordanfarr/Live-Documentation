@@ -8,7 +8,7 @@
 import type { ToldStep } from "@live-documentation/engine/live-docs/story";
 
 import type { Named } from "../panels/name-line";
-import type { Wish } from "./fineness";
+import type { Wish } from "./graphics";
 
 /** The page, as the scene knows it. */
 export interface Page {

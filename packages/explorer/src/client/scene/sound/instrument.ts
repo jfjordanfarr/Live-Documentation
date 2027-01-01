@@ -64,7 +64,7 @@ export class Instrument {
     this.box = context.createConvolver(); this.box.buffer = room(context, 0.7); const on = context.createGain(); on.gain.value = SENT; this.box.connect(this.out); this.box.connect(on).connect(this.wet); this.voicing = how;
   }
   /** How it sounds from now on. */
-  set voicing(how: Voicing) { const played = ({ voices, reach }: Playing): string => JSON.stringify([voices, reach]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
+  set voicing(how: Voicing) { const played = ({ voices, reach, echo }: Playing): string => JSON.stringify([voices, reach, echo]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
   private later: ReturnType<typeof setTimeout> | undefined;
   /** Has what is still to come mixed again, once a voice has changed. */
   private anew: (() => void) | null = null;
@@ -121,7 +121,7 @@ export class Instrument {
     for (const [after, hertz, long, way] of HEARD[voice] ?? HEARD.code) { const table = voiced(rate, own, heightOf(own, { hertz, reach }), { hard: 0.4, long, ...(way ? { way } : {}) }), buffer = context.createBuffer(1, table.length, rate), source = context.createBufferSource(); buffer.copyToChannel(table as Float32Array<ArrayBuffer>, 0); source.buffer = buffer; source.connect(gain); source.start(begins + after); }
   }
   private mixer: Worker | null = null; private takes = 0;
-  private get playing(): Playing { const { voices, reach } = this.how; return { voices, reach }; }
+  private get playing(): Playing { const { voices, reach, echo } = this.how; return { voices, reach, echo }; }
   /** Puts a strip where it belongs, to the sample. One that comes too late is taken up in the middle. */
   private lay({ house, all, east, south }: Strip, at: number, into: (house: number) => GainNode): AudioBufferSourceNode | null {
     const { context } = this, { sampleRate: rate } = context, source = context.createBufferSource(), buffer = context.createBuffer(3, all.length, rate), late = Math.max(0, Math.ceil((context.currentTime + 0.005) * rate) - at); if (late >= all.length) return null;

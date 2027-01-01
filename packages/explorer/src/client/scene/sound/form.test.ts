@@ -3,18 +3,19 @@ import { describe, expect, it } from "vitest";
 import type { Moment, Tone } from "./cadence";
 import { estate, type Estate } from "./estate";
 
-const HOUR = 3_600_000, form = { bars: 5, swell: 1, rest: 1, full: 1 }, time = { pace: 1.55, pulse: 0.5, along: 0, form };
+const HOUR = 3_600_000, form = { swell: 1, rest: 1, full: 1, swing: 1 }, time = { pace: 1.55, pulse: 0.5, along: 0, form };
 /** Forty days, some changes on each, one large one every tenth day, and a long silence after the twentieth. */
 function history(): { moments: Moment[]; slices: number[][] } {
   const moments: Moment[] = [], slices: number[][] = []; for (let day = 0; day < 40; day++) { const own: number[] = []; for (let i = 0; i < 1 + day * 7 % 5; i++) { own.push(moments.length); const files = Array.from({ length: day % 10 === 9 && !i ? 120 : 1 + (day + i) % 4 }, (_, f) => (day * 3 + i * 11 + f) % 200); moments.push({ at: (day + (day >= 20 ? 60 : 0)) * 24 * HOUR + i * HOUR, came: files.slice(0, 1), changed: files.slice(1), left: [] }); } slices.push(own); }
   return { moments, slices };
 }
 const toneIn = (file: number): Tone => ({ pitch: 1 + (file * 7 % 35) / 7, voice: "code", loud: 0.3 + (file % 7) / 10, side: [0, 0], used: (file * 13 % 17) / 17 });
-const written = (more: Partial<Estate> = {}, shape = form) => estate({ ...history(), houseOf: file => file % 2, houses: 2, long: 90, ...more }, toneIn, [], 41.7, { ...time, form: shape });
+const written = (more: Partial<Estate> = {}, shape = form) => estate({ ...history(), houseOf: file => file % 2, houses: 2, pace: "weeks", ...more }, toneIn, [], 41.7, { ...time, form: shape });
 
 describe("a long history told in little time", () => {
-  it("takes the time it was given, however long that is", () => {
-    for (const long of [40, 90, 300]) expect(written({ long }).score.length, String(long)).toBeCloseTo(long, 0);
+  it("goes by as fast as was asked: a week of days takes as long as four weeks or three months do, and a little", () => {
+    const [days, weeks, months] = (["days", "weeks", "months"] as const).map(pace => written({ pace }).score.length); expect(days).toBeGreaterThan(3 * weeks); expect(weeks).toBeGreaterThan(2 * months);
+    const { bars, length } = written().score; for (let i = 2; i < bars!.length; i++) expect(bars![i] - bars![i - 1]).toBeGreaterThan(2.5); expect(bars!.at(-1)).toBeLessThan(length);
   });
   it("tells every change in its order, every file of it, and no other", () => {
     const { moments } = history(), { score, told, strokes, changes } = written(), struck = score.notes.flatMap(note => note.files).sort((a, b) => a - b), touched = moments.flatMap(({ came, changed }) => [...came, ...changed]).sort((a, b) => a - b);
@@ -23,26 +24,33 @@ describe("a long history told in little time", () => {
   it("begins each day no later than its first change, and the days in their order", () => {
     const { slices, score } = written(); expect(slices).toHaveLength(40); for (let i = 1; i < slices.length; i++) expect(slices[i]).toBeGreaterThanOrEqual(slices[i - 1]); expect(slices[0]).toBeLessThanOrEqual(score.notes[0].at); expect(slices.every(Number.isFinite)).toBe(true);
   });
-  it("falls into phrases of different lengths, one of which ends at the long silence", () => {
-    const { score, slices } = written(), lengths = score.starts.map((at, i) => score.ends[i] - at); expect(lengths.length).toBeGreaterThan(3); expect(Math.max(...lengths) / Math.min(...lengths)).toBeGreaterThan(1.1);
-    expect(score.starts.some(at => Math.abs(at - slices[20]) < 0.1)).toBe(true);
+  it("has a month for a phrase, and passes over a long time in which nothing was done in one bar", () => {
+    const { score, slices } = written(); expect(score.starts.length).toBeGreaterThanOrEqual(3); expect(score.starts.length).toBeLessThanOrEqual(5); expect(slices[20] - slices[19]).toBeLessThan(3 * 2.9);
   });
-  it("goes toward its large changes: silence before one, and nothing in its phrase louder", () => {
+  it("strikes what was done on a Monday where a bar begins, and lets it be felt", () => {
+    const monday = Date.UTC(2026, 0, 5), moments = Array.from({ length: 60 }, (_, d): Moment => ({ at: monday + d * 24 * HOUR + 10 * HOUR, came: [], changed: [d % 7], left: [] })), { score } = written({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1 }), on = (weekday: number): number[] => score.notes.filter(({ files }) => files[0] === weekday).map(({ loud }) => loud / toneIn(weekday).loud), mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+    for (const { at, files } of score.notes) if (files[0] === 0) expect(Math.min(...score.bars!.map(bar => Math.abs(bar - at)))).toBeLessThan(0.1); expect(mean(on(0))).toBeGreaterThan(1.1 * mean(on(1)));
+  });
+  it("has hardly anything louder in a phrase than its large changes, and holds no breath before it: most are not built up to", () => {
     const { moments } = history(), { score, told } = written(), large = told.filter(({ moment }) => moments[moment].came.length + moments[moment].changed.length >= 40); expect(large.length).toBeGreaterThan(0);
-    for (const { at } of large) { const phrase = score.starts.findIndex((from, i) => from <= at + 1e-6 && at <= score.ends[i] + 1e-6), own = score.notes.filter(note => note.at >= score.starts[phrase] - 0.1 && note.at <= score.ends[phrase] + 1), most = Math.max(...own.map(note => note.loud)), here = Math.max(...own.filter(note => Math.abs(note.at - at) < 0.12).map(note => note.loud)); expect(here).toBeCloseTo(most, 5); const last = Math.max(...own.filter(note => note.at < at - 0.05).map(note => note.at), -Infinity); if (last > -Infinity) expect(at - last).toBeGreaterThan(0.3); }
+    for (const { at } of large) { const phrase = score.starts.findIndex((from, i) => from <= at + 1e-6 && at <= score.ends[i] + 1e-6), own = score.notes.filter(note => note.at >= score.starts[phrase] - 0.1 && note.at <= score.ends[phrase] + 1), most = Math.max(...own.map(note => note.loud)), here = Math.max(...own.filter(note => Math.abs(note.at - at) < 0.12).map(note => note.loud)); expect(here).toBeGreaterThan(0.75 * most); }
+  });
+  it("tells of a quiet time quietly, and of a busy one louder", () => {
+    const from = Date.UTC(2026, 0, 5), busy = (month: number): boolean => month % 2 === 1, moments = Array.from({ length: 300 }, (_, d) => ({ d, month: Math.floor(d / 30) })).flatMap(({ d, month }) => Array.from({ length: busy(month) ? 4 : d % 3 ? 0 : 1 }, (_, i): Moment => ({ at: from + d * 24 * HOUR + (9 + 2 * i) * HOUR, came: [], changed: [d * 5 % 40 + i], left: [] }))), same = (): Tone => ({ pitch: 3, voice: "code", loud: 0.5, side: [0, 0], used: 0.5 }), { score } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "weeks" }, same, [], 41.7, { ...time, form: { ...form, swell: 0 } });
+    const loud: number[][] = [[], []]; for (const { at, loud: much } of score.notes) { const phrase = score.starts.filter(start => start <= at + 0.01).length - 1, work = score.notes.filter(one => one.at >= score.starts[phrase] && one.at < score.ends[phrase]).flatMap(one => one.files).length; loud[work > 40 ? 1 : 0].push(much); }
+    const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length; expect(mean(loud[1])).toBeGreaterThan(1.2 * mean(loud[0]));
   });
   it("strikes the same files in the same order whenever they change together, whatever came before", () => {
     const set = [3, 40, 77], others = [[8], [190, 22], [61, 100, 5]], moments = Array.from({ length: 24 }, (_, k): Moment => ({ at: k * 30 * HOUR, came: [], changed: k % 2 ? set : others[(k / 2) % 3], left: [] })), slices = moments.map((_, k) => [k]);
-    for (const long of [300, undefined]) {
-      // The end of a phrase is a chord from the bottom up, and no run.
-      const { score } = written({ moments, slices, houseOf: () => 0, houses: 1, long }), runs = new Map<string, number>(), struck = score.notes.filter(({ at }) => long === undefined || !score.ends.some(end => at > end - 0.05 && at < end + 1)).flatMap(({ files }) => files);
+    for (const pace of ["days", undefined] as const) {
+      const { score } = written({ moments, slices, houseOf: () => 0, houses: 1, pace }, { ...form, rest: 0 }), runs = new Map<string, number>(), struck = score.notes.flatMap(({ files }) => files);
       struck.forEach((file, i) => { if (!set.includes(file) || set.includes(struck[i - 1])) return; const run = struck.slice(i, i + 3).join(); runs.set(run, (runs.get(run) ?? 0) + 1); });
-      expect([...runs.keys()], String(long)).toHaveLength(1); expect([...runs.values()][0]).toBeGreaterThan(5); expect([...runs.keys()][0].split(",")[0]).toBe(String(set.reduce((a, b) => toneIn(b).used > toneIn(a).used ? b : a)));
+      expect([...runs.keys()], String(pace)).toHaveLength(1); expect([...runs.values()][0]).toBeGreaterThan(5); expect([...runs.keys()][0].split(",")[0]).toBe(String(set.reduce((a, b) => toneIn(b).used > toneIn(a).used ? b : a)));
     }
   });
   it("tells a file for which there is no time by a note of its own kind", () => {
     const kindOf = (file: number): Tone["voice"] => file % 2 ? "code" : "words", files = Array.from({ length: 24 }, (_, i) => i), moments = Array.from({ length: 12 }, (_, k): Moment => ({ at: k * 24 * HOUR, came: [], changed: files, left: [] }));
-    const { score } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, long: 40 }, file => ({ pitch: 1 + file / 10, voice: kindOf(file), loud: 1 - 0.03 * Math.floor(file / 2), side: [0, 0], used: 0.5 }), [], 41.7, time);
+    const { score } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, pace: "weeks" }, file => ({ pitch: 1 + file / 10, voice: kindOf(file), loud: 1 - 0.03 * Math.floor(file / 2), side: [0, 0], used: 0.5 }), [], 41.7, time);
     expect(score.notes.some(note => note.files.length > 1)).toBe(true); for (const note of score.notes) for (const file of note.files) expect(kindOf(file)).toBe(note.voice);
   });
   it("strikes more notes where somebody asks for more, and has nothing to say where nothing was done", () => {

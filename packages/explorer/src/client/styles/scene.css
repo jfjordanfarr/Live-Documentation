@@ -129,3 +129,14 @@ body.scene-on:not(.scene-flat) #frame-sheet > .tuning-content { display: none; }
 .scene-list .panel-end small { margin-left: 8px; color: var(--text-muted); }
 .scene-list .panel-end[aria-current="date"] { font-weight: 600; }
 .scene-gone { color: var(--text-muted); text-decoration: line-through; }
+
+/* How the scene is drawn, in the key. */
+#scene-graphics[hidden] { display: none; }
+.graphics-levels { display: flex; flex-wrap: wrap; gap: 5px; }
+.graphics-level { min-height: 26px; padding: 4px 11px; border: 1px solid var(--line-interactive); border-radius: 99px; background: var(--ground-card); color: var(--text-normal); font: inherit; font-size: 12px; cursor: pointer; }
+.graphics-level:hover { border-color: var(--state-selected); }
+.graphics-level[aria-pressed="true"] { border-color: var(--state-selected); background: var(--selected-subtle); color: var(--state-selected); }
+.graphics-level:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+.graphics-says { margin: 8px 0 4px; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#scene-graphics summary { padding: 4px 0; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+#scene-graphics details > div { padding-top: 6px; }

@@ -114,6 +114,7 @@ import { beyondCode, extractCompressedFromInput, isShareableWebSurface, mergeExp
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { readSceneAddress } from "./scene/address";
+import { graphicsPanel } from "./scene/graphics-panel";
 import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
 import { sceneLegendRows } from "./scene/legend";
 import type { SceneData } from "./scene/payload";
@@ -2656,8 +2657,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   fromAboveButton.addEventListener("click", () => scene?.ask?.above());
   changedButton.addEventListener("click", () => scene?.ask?.changed(!scene.shown?.changed));
   soundButton.addEventListener("click", () => scene?.ask?.sound(!scene.shown?.sound));
-  const wishSelect = requireElement<HTMLSelectElement>("scene-wish"), belowSwitch = requireElement<HTMLButtonElement>("scene-below");
-  wishSelect.addEventListener("change", () => scene?.draw(wishSelect.value as Parameters<InExplorer["draw"]>[0]));
+  const belowSwitch = requireElement<HTMLButtonElement>("scene-below"), graphics = graphicsPanel(requireElement("scene-graphics"), () => scene?.going ?? null, wish => scene?.draw(wish));
   belowSwitch.addEventListener("click", () => scene?.ask?.below(!scene.shown?.below));
   /** The dock while the scene is shown: the same buttons in the same places, with only those that have something to do where one is. */
   function syncSceneDock(): void {
@@ -2668,14 +2668,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     skyButton.setAttribute("aria-pressed", String(worldMapView.theme() === "dark"));
     soundButton.hidden = !shown;
     changedButton.hidden = !shown || shown.changed === null;
-    for (const id of ["scene-wish-row", "scene-below-row"]) requireElement(id).hidden = !shown;
+    requireElement("scene-below-row").hidden = !shown; graphics.sync();
     requireElement("scene-legend").hidden = !front;
     for (const id of ["local-legend", "spatial-legend"]) requireElement(id).classList.toggle("scene-hidden", front);
     if (!shown || !scene) return;
     soundButton.setAttribute("aria-pressed", String(shown.sound));
     soundButton.title = shown.sound ? "Sound off (M)" : "Sound: hear what changes, and how one moves (M)";
     changedButton.setAttribute("aria-pressed", String(shown.changed === true));
-    wishSelect.value = scene.wish;
     belowSwitch.setAttribute("aria-checked", String(shown.below));
     historyButton.hidden = shown.time === null;
     historyButton.setAttribute("aria-pressed", String(shown.time === true));
@@ -2858,8 +2857,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const snapshotCode = packLink(pendingCompareFallback ? pendingCompareFallback(resolved) : pageLink(resolved));
     const link = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
       s: snapshotCode, view: null, mode: null, layout: null, node: null, dir: null
-    }) : null, shareLink = link && (scene?.address(link) ?? link);
-    return { snapshotCode, ...(inScene() ? { beyond: new URL(scene!.address("https://live-docs.invalid/")).search.slice(1) } : {}), shareLink, absentNames: collectArrivalAbsentNames() };
+    }) : null, shareLink = link && (scene?.shared(link) ?? link);
+    return { snapshotCode, ...(inScene() ? { beyond: new URL(scene!.shared("https://live-docs.invalid/")).search.slice(1) } : {}), shareLink, absentNames: collectArrivalAbsentNames() };
   };
   const shareButton = iconButton("Share view", SHARE_ICON);
   shareButton.id = "share-view-btn";

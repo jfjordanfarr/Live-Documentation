@@ -4,21 +4,26 @@
  * last, and after that it is only added up (`mixer.ts`), so it may be as rich as it likes: what an instrument costs is some
  * thousandths of a second for each note it has not played yet, and nothing while it plays.
  *
- * What is struck or plucked is a handful of overtones that each die away on their own, and the noise of the stroke. What is blown or
+ * What is struck or plucked is a handful of overtones that each die away on their own, and the click of the stroke. Of real ones most
+ * of a stroke is tones, too, short ones, and where that was hissed instead the owner heard "a tiny bit of fuzz on the attack that goes just a little
+ * too long" (January 1, 2027): so a click is over in a fiftieth of a second, and what lasts longer is in the tables. What is blown or
  * bowed swings between two waves, one of it played softly and one loudly, since such a note grows brighter as it grows louder
  * (Risset's finding of 1965 for brass); it wavers as breath and bow do, and a section is several players who do not quite agree.
  */
 import { BLOCKS, CELLOS, CHIMES, GLOCKENSPIEL, HORN, KALIMBA, MARIMBA, PAN_PIPE, PLUCKED, TROMBONE, TUBULAR, VIBRAPHONE, VIOLINS, XYLOPHONE, type HeldNotes, type StruckNotes } from "./timbres";
 
-/** How something is struck: how much of its ring is let be, how loud the stroke itself is against the note in its first instant, in decibels, up to where it reaches in vibrations a second and how soon it is gone, how soft its edge is in seconds, and how far two of it are apart that beat against each other. */
-interface Struck { notes: StruckNotes; ring: number; stroke: number; reach: number; brief: number; edge: number; beats?: number }
+/** How something is struck: how much of its ring is let be, how loud the stroke itself is against the note in its first instant, in decibels, up to where it reaches in vibrations a second and how soon it is gone, how soft its edge is in seconds, how far two of it are apart that beat against each other, and with which tones its body answers whatever the note is. */
+interface Struck { notes: StruckNotes; ring: number; stroke: number; reach: number; brief: number; edge: number | ((hertz: number) => number); beats?: number; body?: readonly (readonly [hertz: number, much: number, gone: number])[] }
 /** How something is blown or bowed: how soon it speaks, how many play and how far they are apart in hundredths of a semitone, how far and how fast they shake, how much it wavers in decibels, how loud breath or bow is under the note and around which of its overtones, how much of that goes before the note, and how far off its pitch it begins. */
 interface Held { notes: HeldNotes; speaks: number; players: number; apart: number; shakes: number; waver: number; air: number; around: readonly number[]; chiff: number; scoop: number }
 const STRUCK = {
   Marimba: { notes: MARIMBA, ring: 0.62, stroke: -18, reach: 900, brief: 0.02, edge: 0.0022 }, Xylophone: { notes: XYLOPHONE, ring: 0.7, stroke: -17, reach: 4500, brief: 0.045, edge: 0.001 },
   Vibraphone: { notes: VIBRAPHONE, ring: 0.3, stroke: -18, reach: 1100, brief: 0.02, edge: 0.003, beats: 0.0006 }, Glockenspiel: { notes: GLOCKENSPIEL, ring: 0.4, stroke: -9, reach: 13000, brief: 0.03, edge: 0.0008, beats: 0.0009 },
-  "Tubular bell": { notes: TUBULAR, ring: 0.6, stroke: -12, reach: 1400, brief: 0.1, edge: 0.0016, beats: 0.0012 }, Chimes: { notes: CHIMES, ring: 0.34, stroke: -12, reach: 1500, brief: 0.1, edge: 0.004, beats: 0.0007 },
-  Kalimba: { notes: KALIMBA, ring: 0.85, stroke: -12, reach: 2000, brief: 0.1, edge: 0.0015 }, "Wood block": { notes: BLOCKS, ring: 1, stroke: -10, reach: 2600, brief: 0.03, edge: 0.0012 }, "Plucked string": { notes: PLUCKED, ring: 0.9, stroke: -22, reach: 700, brief: 0.02, edge: 0.002 }
+  "Tubular bell": { notes: TUBULAR, ring: 0.6, stroke: -20, reach: 1400, brief: 0.016, edge: 0.0016, beats: 0.0012, /* The cap that is struck, and the frame. */ body: [[1140, -13, 0.1], [1550, -17, 0.08], [1900, -14, 0.07]] },
+  /* The tube under a fork fills slowly, a long one most of all. */
+  Chimes: { notes: CHIMES, ring: 0.34, stroke: -28, reach: 1500, brief: 0.015, edge: hertz => Math.min(0.09, 0.075 * (300 / hertz) ** 1.5), beats: 0.0007 },
+  /* The box, and the thumb on it. */
+  Kalimba: { notes: KALIMBA, ring: 0.85, stroke: -19, reach: 2000, brief: 0.022, edge: 0.0015, body: [[470, -14, 0.08], [1600, -10, 0.035], [2150, -20, 0.1], [3300, -15, 0.05]] }, "Wood block": { notes: BLOCKS, ring: 1, stroke: -10, reach: 2600, brief: 0.03, edge: 0.0012 }, "Plucked string": { notes: PLUCKED, ring: 0.9, stroke: -22, reach: 700, brief: 0.02, edge: 0.002 }
 } as const satisfies Record<string, Struck>;
 const HELD = {
   Trombone: { notes: TROMBONE, speaks: 0.1, players: 1, apart: 0, shakes: 4, waver: 0.7, air: -33, around: [3, 9], chiff: 0.1, scoop: -35 }, Horn: { notes: HORN, speaks: 0.13, players: 2, apart: 5, shakes: 4, waver: 0.8, air: -52, around: [2, 6], chiff: 0.1, scoop: -30 },
@@ -35,13 +40,8 @@ export type Instrumental = StruckName | HeldName | keyof typeof FAMILIES | "Stri
 /** All of them, by what is done to make them sound. */
 export const INSTRUMENTS: Readonly<Record<"Struck" | "Blown" | "Strings", readonly Instrumental[]>> = { Struck: ["Wood bars", "Marimba", "Xylophone", "Wood block", "Kalimba", "Vibraphone", "Chimes", "Bells", "Glockenspiel", "Tubular bell"], Blown: ["Winds", "Pan flute", "Horn", "Trombone"], Strings: ["Strings", "Plucked string", "Bowed strings", "Cellos", "Violins"] };
 const ALL: ReadonlySet<string> = new Set(Object.values(INSTRUMENTS).flat());
-/**
- *
- */
-export const /**
- *
- */
-isInstrument = (name: string): name is Instrumental => ALL.has(name);
+/** Whether this is the name of one of them. */
+export const isInstrument = (name: string): name is Instrumental => ALL.has(name);
 
 /** How a note is played: how hard, from 0 to 1; how long it is held, in seconds, where the instrument can hold one; whether it comes, goes, or stands from its beginning to its end; and how much of its ring it has, where that is not to be as usual. */
 export interface Manner { hard: number; long: number; way?: "in" | "out"; ring?: number }
@@ -51,18 +51,19 @@ function chance(seed: number): () => number { let s = seed | 0 || 1; return () =
 /** The two notes of a table that a pitch lies between, and how near it is to the upper one, by the ear's own measure. */
 function between(notes: readonly (readonly [hertz: number, ...unknown[]])[], hertz: number): [low: number, high: number, t: number] { let i = 0; while (i < notes.length - 2 && notes[i + 1][0] < hertz) i++; return [i, i + 1, hold(Math.log2(hertz / notes[i][0]) / Math.log2(notes[i + 1][0] / notes[i][0]), 0, 1)]; }
 
-function struck(rate: number, { notes, ring, stroke, reach, brief, edge, beats = 0 }: Struck, hertz: number, { hard, ring: rings = ring }: Manner): Float32Array {
+function struck(rate: number, { notes, ring, stroke, reach, brief, edge, beats = 0, body = [] }: Struck, hertz: number, { hard, ring: rings = ring }: Manner): Float32Array {
   const [low, high, t] = between(notes, hertz), a = notes[low][1], b = notes[high][1], /* Past the ends of its table a bar goes on as it began: twice as high, and it is gone about twice as soon. */ beyond = hertz > notes[high][0] ? (notes[high][0] / hertz) ** 0.9 : hertz < notes[low][0] ? (notes[low][0] / hertz) ** 0.4 : 1;
-  const rungs = a.slice(0, b.length).map((one, i) => { const other = b[i]; return { hertz: hertz * mix(one[0], other[0], t), much: loudness(mix(mix(one[1], one[2], hard), mix(other[1], other[2], hard), t)), gone: Math.exp(mix(Math.log(one[3]), Math.log(other[3]), t)) * rings * beyond }; }).filter(one => one.hertz < rate * 0.45);
+  // What rings long is not let ring to its end, or a piece would be one cloud; what is short is the stroke, and is let be.
+  const let_ = (gone: number): number => gone * mix(1, rings, hold((gone - 0.2) / 0.6, 0, 1)), rungs = a.slice(0, b.length).map((one, i) => { const other = b[i]; return { hertz: hertz * mix(one[0], other[0], t), much: loudness(mix(mix(one[1], one[2], hard), mix(other[1], other[2], hard), t)), gone: let_(Math.exp(mix(Math.log(one[3]), Math.log(other[3]), t))) * beyond }; }); for (const [at, decibels, gone] of body) rungs.push({ hertz: at, much: loudness(decibels), gone });
   const long = Math.min(4.5, Math.max(0.25, ...rungs.map(({ gone, much }) => gone * hold(1 + Math.log10(much) / 3, 0.1, 1)))), n = Math.ceil(long * rate), out = new Float32Array(n + 1);
-  for (const [k, one] of rungs.entries()) for (const [off, share] of beats && k < 2 ? [[1 - beats, 0.62], [1 + beats, 0.38]] : [[1, 1]]) {
+  for (const [k, one] of rungs.entries()) if (one.hertz < rate * 0.45) for (const [off, share] of beats && k < 2 ? [[1 - beats, 0.62], [1 + beats, 0.38]] : [[1, 1]]) {
     // A damped turning point is as good as a sine and a decay, and twenty times as quick.
     const turn = 2 * Math.PI * one.hertz * off / rate, fade = Math.exp(-6.9078 / Math.max(0.01, one.gone) / rate), c = fade * Math.cos(turn), s = fade * Math.sin(turn), until = Math.min(n, Math.ceil(one.gone * 1.05 * rate)); let x = one.much * share, y = 0; for (let i = 0; i < until; i++) { const next = c * x - s * y; y = s * x + c * y; x = next; out[i] += y; }
   }
-  const noise = chance(Math.round(hertz * 3)), first = Math.min(n, Math.ceil(0.03 * rate)), long_ = Math.min(n, Math.ceil(1.2 * brief * rate)), less = Math.exp(-6.9078 / brief / rate), soft = 1 - Math.exp(-2 * Math.PI * Math.min(0.45 * rate, reach * (0.7 + 0.6 * hard)) / rate), knock = new Float32Array(long_); let held = 0, deep = 0, level = 1, own = 0, tone = 0;
-  for (let i = 0; i < long_; i++) { held += (noise() - held) * soft; deep += (held - deep) * 0.015; knock[i] = (held - deep) * level; level *= less; } for (let i = 0; i < first; i++) { own += (knock[i] ?? 0) ** 2; tone += out[i] ** 2; }
+  const noise = chance(Math.round(hertz * 3)), first = Math.min(n, Math.ceil(0.03 * rate)), long_ = Math.min(n, Math.ceil(1.2 * brief * rate)), less = Math.exp(-6.9078 / brief / rate), soft = 1 - Math.exp(-2 * Math.PI * Math.min(0.45 * rate, reach * (0.7 + 0.6 * hard)) / rate), knock = new Float32Array(long_); let held = 0, twice = 0, deep = 0, level = 1, own = 0, tone = 0;
+  for (let i = 0; i < long_; i++) { held += (noise() - held) * soft; twice += (held - twice) * hold(2 * soft, 0, 1); deep += (twice - deep) * 0.015; knock[i] = (twice - deep) * level; level *= less; } for (let i = 0; i < first; i++) { own += (knock[i] ?? 0) ** 2; tone += out[i] ** 2; }
   const much = loudness(stroke + 5 * hard - 2.5) * Math.sqrt(tone / (own || 1)); for (let i = 0; i < long_; i++) out[i] += knock[i] * much;
-  const rise = Math.max(2, Math.ceil(edge * (1.5 - hard) * rate)), end = Math.min(n, Math.ceil(0.02 * rate)); for (let i = 0; i < rise; i++) out[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / rise); for (let i = n - end; i < n; i++) out[i] *= (n - i) / end; return out;
+  const rise = Math.max(2, Math.ceil((typeof edge === "number" ? edge : edge(hertz)) * (1.5 - hard) * rate)), end = Math.min(n, Math.ceil(0.02 * rate)); for (let i = 0; i < rise; i++) out[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / rise); for (let i = n - end; i < n; i++) out[i] *= (n - i) / end; return out;
 }
 
 const SIZE = 2048, SINE = Float32Array.from({ length: SIZE }, (_, i) => Math.sin(2 * Math.PI * i / SIZE));

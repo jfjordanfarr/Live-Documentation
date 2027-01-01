@@ -36,7 +36,7 @@ export const REACH: Reach = { low: 40, high: 4200 };
 /** Puts a note that lies outside as many octaves up or down as it takes. Its name stays, and so does every chord it is part of. */
 export function within({ low, high }: Reach, hertz: number): number { let f = hertz; while (f < low * 0.999) f *= 2; while (f > high * 1.001 && f / 2 >= low * 0.999) f /= 2; return f; }
 /** What a mixer plays by. */
-export interface Playing { voices: Voices; reach: Reach }
+export interface Playing { voices: Voices; reach: Reach; /** How loud a figure is when it is said again, against the first time. */ echo: number }
 
 /** Each pitch is written out by itself, up to so many: one that is read just as it stands is added up five times as fast. Past that, every third of an octave is, and between them a note is played a little faster or slower. */
 const OWN = 420, GRID = 3, LOWEST = 65.4, /** For how long at most, in milliseconds, new pitches are written out for one stretch, before the nearest of those third octaves has to do. */ PATIENCE = 60;
@@ -63,11 +63,11 @@ function backward(table: Float32Array, rate: number): Float32Array {
 }
 
 /** A piece as plain numbers, which can be handed to a worker: its notes, and what rings along, each with the building it is heard from. */
-export interface Packed { notes: { at: Float64Array; hertz: Float32Array; loud: Float32Array; side: Float32Array; fore: Float32Array; voice: Uint8Array; how: Uint8Array; house: Int16Array; long: Float32Array; way: Uint8Array }; rings: { at: Float64Array; rise: Float32Array; hertz: Float32Array; loud: Float32Array; long: Float32Array; side: Float32Array; fore: Float32Array; house: Int16Array } }
+export interface Packed { notes: { at: Float64Array; hertz: Float32Array; loud: Float32Array; side: Float32Array; fore: Float32Array; voice: Uint8Array; how: Uint8Array; house: Int16Array; long: Float32Array; way: Uint8Array; again: Float32Array }; rings: { at: Float64Array; rise: Float32Array; hertz: Float32Array; loud: Float32Array; long: Float32Array; side: Float32Array; fore: Float32Array; house: Int16Array } }
 /** Packs a piece. `houseOf` says in which building a file stands. */
 export function packed({ notes, rings }: Pick<Score, "notes" | "rings">, houseOf: (file: number) => number): Packed {
   return {
-    notes: { at: Float64Array.from(notes, one => one.at), hertz: Float32Array.from(notes, one => one.hertz), loud: Float32Array.from(notes, one => one.loud), side: Float32Array.from(notes, one => one.side[0]), fore: Float32Array.from(notes, one => one.side[1]), voice: Uint8Array.from(notes, one => VOICES.indexOf(one.voice)), how: Uint8Array.from(notes, one => FATES.indexOf(one.how)), house: Int16Array.from(notes, one => one.house ?? houseOf(one.files[0])), long: Float32Array.from(notes, one => one.long ?? 0), way: Uint8Array.from(notes, one => one.way === "in" ? 1 : one.way === "out" ? 2 : 0) },
+    notes: { at: Float64Array.from(notes, one => one.at), hertz: Float32Array.from(notes, one => one.hertz), loud: Float32Array.from(notes, one => one.loud), side: Float32Array.from(notes, one => one.side[0]), fore: Float32Array.from(notes, one => one.side[1]), voice: Uint8Array.from(notes, one => VOICES.indexOf(one.voice)), how: Uint8Array.from(notes, one => FATES.indexOf(one.how)), house: Int16Array.from(notes, one => one.house ?? houseOf(one.files[0])), long: Float32Array.from(notes, one => one.long ?? 0), way: Uint8Array.from(notes, one => one.way === "in" ? 1 : one.way === "out" ? 2 : 0), again: Float32Array.from(notes, one => one.again ?? 0) },
     rings: { at: Float64Array.from(rings, one => one.at), rise: Float32Array.from(rings, one => one.rise), hertz: Float32Array.from(rings, one => one.hertz), loud: Float32Array.from(rings, one => one.loud), long: Float32Array.from(rings, one => one.long), side: Float32Array.from(rings, one => one.side[0]), fore: Float32Array.from(rings, one => one.side[1]), house: Int16Array.from(rings, one => houseOf(one.files[0])) }
   };
 }
@@ -104,14 +104,16 @@ export class Mixer {
   }
   /** Puts a note among those that sound. */
   private strike(i: number): void {
-    const { at, hertz, loud, side, fore, voice, how, house, long, way } = this.piece.notes, { voices, reach } = this.how, own = voices[VOICES[voice[i]]], { sound, loud: share, patch } = own, f = heightOf(own, { hertz: hertz[i], reach }); if (share < 0.02) return;
+    const { at, hertz, loud, side, fore, voice, how, house, long, way, again } = this.piece.notes, { voices, reach, echo } = this.how, own = voices[VOICES[voice[i]]], { sound, loud: share, patch } = own, f = heightOf(own, { hertz: hertz[i], reach }); if (share < 0.02) return;
     // What can be held is held as long as the note is, by steps an ear hardly hears, so that few have to be written out; and it goes out where a thing goes, and is not heard backward.
-    const held = isInstrument(sound) && holds(sound) && long[i] > 0, left = how[i] === 2 && !held, manner: Manner = { hard: loud[i] < 0.5 ? 0.25 : 0.65, long: held ? +(0.3 * 1.25 ** Math.round(Math.log(Math.max(0.3, long[i]) / 0.3) / Math.log(1.25))).toFixed(2) : 0, ...(held && way[i] ? { way: way[i] === 1 ? "in" : "out" } : {}) };
+    const held = isInstrument(sound) && holds(sound) && long[i] > 0, left = how[i] === 2 && !held, manner: Manner = { hard: loud[i] < 0.28 ? 0.15 : loud[i] < 0.55 ? 0.4 : 0.75, long: held ? +(0.3 * 1.25 ** Math.round(Math.log(Math.max(0.3, long[i]) / 0.3) / Math.log(1.25))).toFixed(2) : 0, ...(held && way[i] ? { way: way[i] === 1 ? "in" : "out" } : {}) };
     // An ear is keenest at two to four thousand and dull low down.
     const ear = f > 700 ? (700 / f) ** 0.42 : f < 160 ? (160 / f) ** 0.3 : 1, much = (0.09 + 0.23 * loud[i]) * share * ear * (left ? 0.6 : 1);
-    const put = (h: number, m: number, late: number): void => { const { table, step } = this.table(own, h, left, manner), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, much: m, east: m * side[i], south: m * fore[i], house: house[i], dies: 1 / ((sound === "Own" ? patch ? lasts(patch) / 4 : 1 : isInstrument(sound) ? Math.max(0.12, held ? manner.long : table.length / this.rate / 5) : SOUNDS[sound].ring) * this.rate) }); };
+    const put = (h: number, m: number, late: number, wide = 1): void => { const { table, step } = this.table(own, h, left, manner), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, much: m, east: m * side[i] * wide, south: m * fore[i] * wide, house: house[i], dies: 1 / ((sound === "Own" ? patch ? lasts(patch) / 4 : 1 : isInstrument(sound) ? Math.max(0.12, held ? manner.long : table.length / this.rate / 5) : SOUNDS[sound].ring) * this.rate) }); };
     // One that is new has its octave above it, softly.
     put(f, much, 0); if (how[i] === 0 && voice[i] < 5 && f < Math.min(1000, reach.high / 2)) put(2 * f, 0.22 * much, 0.09);
+    // An echo comes back from the other side.
+    if (again[i] && echo > 0.02) put(f, echo * much, again[i], -0.7);
   }
   private along(i: number): void {
     const { at, rise, hertz, loud, long, side, fore, house } = this.piece.rings, one = { from: Math.round(at[i] * this.rate), rise: Math.max(1, rise[i] * this.rate), long: long[i] * this.rate, much: 0.055 * loud[i] * Math.min(1, (330 / hertz[i]) ** 0.35), hertz: hertz[i], east: side[i], south: fore[i], house: house[i] }; if (one.from + one.rise + one.long > this.now) this.ringing.push(one);
