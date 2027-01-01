@@ -8,7 +8,7 @@
 import { cadence, type Moment, type Score, type Time, type Tone } from "./cadence";
 import type { Pace } from "./calendar";
 import type { Told } from "./figures";
-import { told as inPhrases, type Form } from "./form";
+import { lasts, told as inPhrases, type Form } from "./form";
 import type { Pair } from "./tune";
 
 /** A piece, and what is told while it plays: when each stretch of the calendar begins, and when each change, by its place in the list of changes. */
@@ -27,12 +27,22 @@ function within(moment: Moment, inIt: (file: number) => boolean): Moment | null 
 function parted(moment: Moment, houseOf: (file: number) => number, houses: number): (Moment | null)[] {
   const own = new Array<Moment | null>(houses).fill(null); let k = 0; for (const how of ["came", "changed", "left"] as const) for (const file of moment[how]) { const lines = moment.lines?.[k++] ?? 0, house = houseOf(file); if (house < 0 || house >= houses) continue; const part = own[house] ??= { at: moment.at, day: moment.day, words: moment.words, came: [], changed: [], left: [], lines: [] }; part[how].push(file); part.lines!.push(lines); } return own;
 }
+/** How long a pulse is at the speeds of the calendar, in seconds. */
+const pulseAt = ({ pace }: Pick<Course, "pace">): number => Math.max(0.09, Math.min(0.3, 0.21 / pace));
+/** The pause between two changes that are so many milliseconds apart: by its logarithm. */
+const pauseOf = (apart: number): number => 0.22 + 0.30 * Math.log2(1 + Math.max(0, apart) / 720_000);
+/** About how long the piece of a board is, in seconds, without writing it: to choose a speed by, and to say beside each. Every change by itself is reckoned to within a tenth or so. */
+export function about({ moments, slices, houseOf, pace }: Pick<Estate, "moments" | "slices" | "houseOf" | "pace">, time: Course): number {
+  if (pace !== undefined) return lasts(slices.flat().map(k => moments[k].at), pace, pulseAt(time), time.form); let sum = 0, before: number | undefined;
+  for (const slice of slices) { if (!slice.length) continue; if (before !== undefined) sum += pauseOf(moments[slice[0]].at - before); const houses = new Map<number, { at: number; long: number }>(); for (const k of slice) { const { at, came, changed, left } = moments[k], many = new Map<number, number>(); for (const list of [came, changed, left]) for (const file of list) many.set(houseOf(file), (many.get(houseOf(file)) ?? 0) + 1); for (const [house, n] of many) { const had = houses.get(house), run = Math.min(0.22 * (n - 1), 0.8 + 0.95 * Math.log2(n), 4.6) + (n >= 40 ? 0.42 * Math.log2(n) : 0) + 0.12; houses.set(house, { at, long: (had ? had.long + pauseOf(at - had.at) : 0) + run }); } } sum += Math.max(0.2, ...[...houses.values()].map(one => one.long)); before = moments[slice.at(-1)!].at; }
+  return 0.6 + sum / time.pace + 2.5;
+}
 /**
  * Writes the piece of a whole board. `toneIn` says how a file sounds in a change, by that change's place in the list. Every
  * change by itself takes the time it takes; whoever has less of it is told the same in phrases.
  */
 export function estate({ moments, slices, houseOf, houses, pace, figures = () => [], stirs, ends }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course, home = 0): Piece {
-  if (pace !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), pace, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home, figures, ...(stirs?.length ? { stirs } : {}), ...(ends ? { ends } : {}) }, toneIn, lowest);
+  if (pace !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), pace, pulse: pulseAt(time), step: time.pulse, form: time.form, home, figures, ...(stirs?.length ? { stirs } : {}), ...(ends ? { ends } : {}) }, toneIn, lowest);
   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, inHouse = Array.from({ length: houses }, (_, house) => (file: number): boolean => houseOf(file) === house), own = new Array<Pair[]>(houses); let now = 0.6, pulse = 0.21, sung = 0;
   if (houses > 1) { for (let house = 0; house < houses; house++) own[house] = []; for (const tie of ties) { const a = houseOf(tie[0]); if (a >= 0 && a === houseOf(tie[1])) own[a].push(tie); } } else own[0] = [...ties];
   slices.forEach((slice, s) => {
@@ -50,7 +60,7 @@ export function estate({ moments, slices, houseOf, houses, pace, figures = () =>
     }
     if (parts.length) pulse = parts.reduce((sum, { written }) => sum + written.pulse.at(-1)!, 0) / parts.length; score.pulse.push(pulse); now += whole; score.ends.push(now);
     // Between two of them the pause there was, by its logarithm.
-    const next = slices.slice(s + 1).find(one => one.length); now += next ? 0.22 + 0.30 * Math.log2(1 + Math.max(0, moments[next[0]].at - until) / 720_000) : 0.3;
+    const next = slices.slice(s + 1).find(one => one.length); now += next ? pauseOf(moments[next[0]].at - until) : 0.3;
   });
   score.notes.sort((a, b) => a.at - b.at); score.rings.sort((a, b) => a.at - b.at); piece.told.sort((a, b) => a.at - b.at); score.length = now + 2.5;
   if (time.pace !== 1) { const quicker = (at: number): number => at / time.pace; for (const one of [...score.notes, ...score.rings, ...piece.told]) one.at = quicker(one.at); for (const note of score.notes) if (note.again) note.again /= time.pace; for (const ring of score.rings) ring.rise /= time.pace; score.starts = score.starts.map(quicker); score.ends = score.ends.map(quicker); piece.slices = piece.slices.map(quicker); score.length = quicker(now) + 2.5; }

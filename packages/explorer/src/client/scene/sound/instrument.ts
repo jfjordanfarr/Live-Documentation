@@ -74,7 +74,11 @@ export class Instrument {
     this.box = context.createConvolver(); this.box.buffer = room(context, 0.7); const on = context.createGain(); on.gain.value = SENT; this.box.connect(this.out); this.box.connect(on).connect(this.wet); this.voicing = how;
   }
   /** How it sounds from now on. */
-  set voicing(how: Voicing) { const played = ({ voices, reach, echo }: Playing): string => JSON.stringify([voices, reach, echo]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(WET * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
+  set voicing(how: Voicing) { const played = ({ voices, reach, echo }: Playing): string => JSON.stringify([voices, reach, echo]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume * this.stands, at, 0.05); this.wet.gain.setTargetAtTime(WET * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
+  /** How much is left of it while it stands back. */
+  private stands = 1;
+  /** Stands back while something else is being written, so that one hears at once that it was asked for, and comes forward again with that. */
+  yields(on: boolean): void { const to = on ? 0.25 : 1; if (to === this.stands) return; this.stands = to; this.out.gain.setTargetAtTime(LOUD * this.how.volume * to, this.context.currentTime, on ? 0.12 : 0.04); }
   private later: ReturnType<typeof setTimeout> | undefined;
   /** Has what is still to come mixed again, once a voice has changed. */
   private anew: (() => void) | null = null;

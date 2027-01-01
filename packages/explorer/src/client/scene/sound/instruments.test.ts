@@ -28,8 +28,8 @@ describe("the instruments", () => {
     for (const name of ["Strings", "Winds"] as const) { const [a, b] = half(play(name, 147, { long: 1.2, way: "in" })), [c, d] = half(play(name, 147, { long: 1.2, way: "out" })); expect(b, name).toBeGreaterThan(4 * a); expect(c, name).toBeGreaterThan(4 * d); }
   });
   it("are played by the large members of a family below and by the small ones above, and by both between them", () => {
-    for (const [family, low, small, high] of [["Winds", "Trombone", "Pan flute", 880], ["Wood bars", "Marimba", "Xylophone", 1760], ["Bells", "Tubular bell", "Glockenspiel", 1760], ["Bowed strings", "Cellos", "Violins", 880]] as const) { expect(play(family, 82), family).toEqual(play(low, 82)); expect(play(family, high), family).toEqual(play(small, high)); }
-    const between = play("Winds", 360); expect(between).not.toEqual(play("Horn", 360)); expect(between).not.toEqual(play("Pan flute", 360));
+    for (const [family, low, small, high] of [["Winds", "Trombone", "Horn", 880], ["Wood bars", "Marimba", "Xylophone", 1760], ["Bells", "Tubular bell", "Glockenspiel", 1760], ["Bowed strings", "Cellos", "Violins", 880]] as const) { expect(play(family, 82), family).toEqual(play(low, 82)); expect(play(family, high), family).toEqual(play(small, high)); }
+    const between = play("Winds", 130); expect(between).not.toEqual(play("Trombone", 130)); expect(between).not.toEqual(play("Horn", 130));
   });
   it("pluck a string that is not held, and bow one that is", () => { expect(play("Strings", 294)).toEqual(play("Plucked string", 294)); expect(play("Strings", 294, { long: 1 })).toEqual(play("Cellos", 294, { long: 1 })); });
   it("sound the same each time, so that a history can be known again by ear", () => { for (const name of ["Wood bars", "Winds", "Strings"] as const) expect(play(name, 196, { long: 0.8 })).toEqual(play(name, 196, { long: 0.8 })); });

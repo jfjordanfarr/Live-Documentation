@@ -44,7 +44,7 @@ export type StruckName = keyof typeof STRUCK;
 export type HeldName = keyof typeof HELD;
 /** Families whose members take over from one another with the pitch, the large ones below: each with the two pitches between which the next comes in. */
 const FAMILIES = {
-  "Wood bars": [["Marimba", 780, 1400], ["Xylophone", 0, 0]], Bells: [["Tubular bell", 560, 900], ["Glockenspiel", 0, 0]], Winds: [["Trombone", 105, 165], ["Horn", 290, 460], ["Pan flute", 0, 0]], "Bowed strings": [["Cellos", 300, 480], ["Violins", 0, 0]]
+  "Wood bars": [["Marimba", 780, 1400], ["Xylophone", 0, 0]], Bells: [["Tubular bell", 560, 900], ["Glockenspiel", 0, 0]], Winds: [["Trombone", 105, 165], ["Horn", 0, 0]], "Bowed strings": [["Cellos", 300, 480], ["Violins", 0, 0]]
 } as const satisfies Record<string, readonly (readonly [StruckName | HeldName, number, number])[]>;
 /** The name of an instrument or of a family. */
 export type Instrumental = StruckName | HeldName | keyof typeof FAMILIES | "Strings";
@@ -90,8 +90,9 @@ function wandering(often: number, seed: number): (t: number) => number { const n
 function held(rate: number, { notes, speaks, players, apart, shakes, waver, air, around, chiff, scoop, opens }: Held, hertz: number, { hard, long, way }: Manner): Float32Array {
   const [low, high, t] = between(notes, hertz), many = Math.max(notes[low][1].length, notes[high][1].length), at = (which: 1 | 2): number[] => Array.from({ length: many }, (_, k) => mix(notes[low][which][k] ?? -60, notes[high][which][k] ?? -60, t));
   const seed = Math.round(hertz * 13), pick = chance(seed), phases = Array.from({ length: many }, (_, k) => players > 2 ? Math.round((pick() + 1) * SIZE / 2) : Math.round(SIZE / 4 + 0.05 * SIZE * pick() * k)), soft = swing(at(1), hertz, rate, phases), loud = swing(at(2), hertz, rate, phases);
-  // A high one speaks sooner than a low one of its kind.
-  const comes = speaks * hold((220 / hertz) ** 0.35, 0.55, 1.7), goes = way === "in" ? 0.14 : 0.2, body = Math.max(comes, long), n = Math.ceil((body + goes) * rate), out = new Float32Array(n + 1), EVERY = 48, top = 0.18 + 0.72 * hard;
+  // A high one speaks sooner than a low one of its kind. One that is held long comes up over half of its time where it is played softly, and dies away as slowly: "as long
+  // of an attack as practicable to help reduce the abruptness" (the owner, January 1, 2027, of packages and of ways between systems).
+  const slow = long > 0.9 ? 1 - hold(1.2 * hard, 0, 1) : 0, comes = Math.max(speaks * hold((220 / hertz) ** 0.35, 0.55, 1.7), 0.55 * slow * long), goes = Math.max(way === "in" ? 0.14 : 0.2, Math.min(1.2, 0.35 * slow * long)), body = Math.max(comes, long), n = Math.ceil((body + goes) * rate), out = new Float32Array(n + 1), EVERY = 48, top = 0.18 + 0.72 * hard;
   /** How loud it is, and with that how bright. */
   const much = (t: number): number => {
     const edge = way === "in" ? 1 : t < comes ? Math.sin(Math.PI / 2 * t / comes) ** 1.5 : 1, tail = t > body ? Math.max(0, 1 - (t - body) / goes) ** 2 : 1, x = hold(t / body, 0, 1);
@@ -100,8 +101,8 @@ function held(rate: number, { notes, speaks, players, apart, shakes, waver, air,
   for (let p = 0; p < players; p++) {
     const own = chance(seed + 977 * (p + 1)), off = players > 1 ? apart * own() * 1.4 : 0, late = players > 1 ? Math.floor((own() + 1) * 0.012 * rate) : 0, quick = 5.2 + 0.5 * own(), from = own(), drift = wandering(2.3, seed + 31 * p), breath = wandering(7, seed + 57 * p), /* Two alike would drown one another out again and again as they drift apart: so one of two leads. */ share = players === 2 ? p ? 0.42 : 0.9 : 1 / Math.sqrt(players); let phase = (own() + 1) * SIZE / 2, was = 0, wasBright = 0;
     for (let i = 0; i < n; i += EVERY) {
-      const now = i / rate, level = much(now) * loudness(waver * breath(now)), bright = hold(top * level, 0, 1), shaking = hold((now - 0.18) / 0.35, 0, 1) * shakes, begins = scoop * Math.exp(-now / 0.03), slides = way === "in" ? -60 * Math.exp(-4 * now / body) : way === "out" ? -60 * hold(now / body, 0, 1) ** 3 : 0;
-      const step = SIZE * hertz * 2 ** ((off + 4 * drift(now) + shaking * Math.sin(2 * Math.PI * (quick * now + from)) + begins + slides) / 1200) / rate, until = Math.min(EVERY, n - i), up = (level - was) / EVERY, turn = (bright - wasBright) / EVERY; let a = was, b = wasBright;
+      const now = i / rate, level = much(now) * loudness(waver * breath(now)), bright = hold(top * level, 0, 1), shaking = hold((now - 0.18) / 0.35, 0, 1) * shakes, begins = scoop * Math.exp(-now / 0.03);
+      const step = SIZE * hertz * 2 ** ((off + 4 * drift(now) + shaking * Math.sin(2 * Math.PI * (quick * now + from)) + begins) / 1200) / rate, until = Math.min(EVERY, n - i), up = (level - was) / EVERY, turn = (bright - wasBright) / EVERY; let a = was, b = wasBright;
       for (let j = 0; j < until; j++) { const k = phase | 0, f = phase - k, x = soft[k] + (soft[k + 1] - soft[k]) * f, y = loud[k] + (loud[k + 1] - loud[k]) * f, at_ = i + j + late; if (at_ < n) out[at_] += (x + (y - x) * b) * a * share; a += up; b += turn; phase += step; if (phase >= SIZE) phase -= SIZE; }
       was = level; wasBright = bright;
     }

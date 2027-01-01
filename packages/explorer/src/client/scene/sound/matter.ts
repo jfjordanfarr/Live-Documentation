@@ -47,5 +47,5 @@ const turningsIn = ({ systems, days, packages = [], versions = [] }: SceneData):
 /** Everything the tuner is told once. */
 export function matterOf(data: SceneData): Matter {
   const moments = momentsOf(data), places = placesIn(data);
-  return { files: heardIn(data), paths: data.paths ?? data.files.map(([path]) => path), moments, past: data.past, tuned: data.tuned, pitches: data.pitches, slices: slicesOf(data, moments), stirs: stirsOf(data), houseBy: places.houseBy, houses: data.systems.length, shorter: Boolean(data.days ?? data.systems.filter(({ nest }) => nest).length > 1), turnings: turningsIn(data), links: linksIn(data, places) };
+  return { files: heardIn(data), paths: data.paths ?? data.files.map(([path]) => path), moments, past: data.past, tuned: data.tuned, pitches: data.pitches, slices: slicesOf(data, moments), stirs: stirsOf(data), ...(data.days?.some(({ sizes }) => sizes) ? { sizes: data.days.map(({ sizes = [] }) => sizes) } : {}), houseBy: places.houseBy, houses: data.systems.length, shorter: Boolean(data.days ?? data.systems.filter(({ nest }) => nest).length > 1), turnings: turningsIn(data), links: linksIn(data, places) };
 }

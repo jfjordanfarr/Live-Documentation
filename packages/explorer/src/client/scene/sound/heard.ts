@@ -21,7 +21,7 @@ export function heardIn(data: SceneData): Map<number, Heard> {
   const users = new Int32Array(data.files.length), strong = new Map<number, number>(), keyOf = (a: number, b: number): number => Math.min(a, b) * 1e6 + Math.max(a, b); data.files.forEach(([, , , , uses]) => { for (const to of uses) users[to]++; }); for (const [a, b, count] of data.ties ?? []) strong.set(keyOf(a, b), count);
   const at = (list: number[], share: number): number => list.sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))], [low, high, small, large] = [at(spots.map(s => s.y / s.reach), 0.02), at(spots.map(s => s.y / s.reach), 0.98), at(spots.map(s => s.r), 0), at(spots.map(s => s.r), 0.99)];
   for (const { which, x, y, z, r, reach } of spots) heard.set(place[which], {
-    kind: KINDS[data.files[which][1]] ?? "thing", place: hold((y / reach - low) / Math.max(1e-6, high - low)), size: hold((r - small) / Math.max(1e-6, large - small)), used: Math.min(1, Math.log2(1 + users[which]) / 7), side: [hold(x / reach, -1), hold(z / reach, -1)],
+    kind: KINDS[data.files[which][1]] ?? "thing", place: hold((y / reach - low) / Math.max(1e-6, high - low)), size: hold((r - small) / Math.max(1e-6, large - small)), ball: r / Math.max(1e-6, large - small), used: Math.min(1, Math.log2(1 + users[which]) / 7), side: [hold(x / reach, -1), hold(z / reach, -1)],
     uses: data.files[which][4].map(to => [place[to], 0.35 + 0.65 * Math.min(1, Math.log2(strong.get(keyOf(which, to)) ?? 1) / 5)] as const)
   });
   return heard;

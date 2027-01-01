@@ -2,8 +2,8 @@
  * @file tune.ts
  * @description Gives every file a pitch the way grow.ts gives it a place: nobody writes a scale or a tune, several things that
  * are measured pull at once and what gives up least is what one hears. A file is drawn to a height, which is
- * where it stands in the room unless another measure is chosen for it. Files that use one another, and files that change together, want to sound well together, by how rough two tones
- * are to an ear; those that change together also want to be near one another, so that a change is a figure and not a
+ * where it stands in the room unless another measure is chosen for it. Files that use one another want to sound well together, by how rough two tones
+ * are to an ear; those that change together are struck one after another, so they want to follow one another well, by a step or a third, and to be near, so that a change is a figure and not a
  * scatter; and no two that belong together may be the same note, or nobody could tell them apart. A file keeps the note it
  * found, so that it is the same in every piece.
  */
@@ -22,6 +22,13 @@ const OCTAVE = 0.35;
 export interface Range { octaves: number; lowest: number }
 /** From how low to how high it goes, before anybody has tuned it. */
 export const RANGE: Range = { octaves: 5.4, lowest: 65.4 };
+/**
+ * What it costs that two notes follow one another, by how many semitones apart they are, between which it goes evenly: a step least, a fourth or more the same whatever it is. Files that change together are
+ * struck one after another and hardly ever at once. Until the evening of January 1, 2027 they were weighed by how they would rub at once, which drove neighbours on the scale
+ * apart to fourths and fifths: 7 of 100 pairs that followed one another were a step apart, where it is 22 to 37 in music, and 15 of 100 that were changed together had the very same note.
+ */
+const FOLLOWS: readonly (readonly [semitones: number, cost: number])[] = [[0, 1], [1, 0.39], [2, 0.13], [3, 0.13], [4, 0.15], [5, 0.22], [7, 0.23], [9, 0.22], [12, 0.18]];
+const followsBy = (semitones: number): number => { const k = FOLLOWS.findIndex(([to]) => to >= semitones); if (k < 1) return FOLLOWS[k < 0 ? FOLLOWS.length - 1 : 0][1]; const [a, from] = FOLLOWS[k - 1], [b, to] = FOLLOWS[k]; return from + (to - from) * (semitones - a) / (b - a); };
 /** Steps to an octave in which a pitch is looked for: ten cents, finer than an ear tells in passing. */
 const FINE = 120;
 /**
@@ -63,9 +70,9 @@ export function tune(heights: ArrayLike<number>, uses: readonly Pair[], partners
   const join = (list: readonly Pair[], what: "use" | "co"): void => { for (const [a, b, much] of list) { const key = Math.min(a, b) * 1e5 + Math.max(a, b); let both = known.get(key); if (!both) { both = { a: { to: b, use: 0, co: 0 }, b: { to: a, use: 0, co: 0 } }; known.set(key, both); kin[a].push(both.a); kin[b].push(both.b); } both.a[what] += much; both.b[what] += much; } }; join(uses, "use"); join(partners, "co");
   // Nobody listens to more than two dozen at a time.
   for (const list of kin) if (list.length > 26) { list.sort((p, q) => q.use + q.co - p.use - p.co); list.length = 26; }
-  const /* An octave higher is half the same note again: that is how people hear it. */ alike = (semitones: number): number => Math.exp(-((semitones / 0.9) ** 2)), apart = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => { const d = Math.abs(i - REACH) / FINE * 12; return d < 6 ? alike(d) : OCTAVE * alike(Math.min(d % 12, 12 - d % 12)); }), near = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => Math.min(1.4, Math.abs(i - REACH) / FINE)), cost = new Float64Array(REACH + 1), order = Array.from(home, (_, i) => i).filter(i => !holds(i));
+  const /* An octave higher is half the same note again: that is how people hear it. */ alike = (semitones: number): number => Math.exp(-((semitones / 0.9) ** 2)), apart = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => { const d = Math.abs(i - REACH) / FINE * 12; return d < 6 ? alike(d) : OCTAVE * alike(Math.min(d % 12, 12 - d % 12)); }), near = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => Math.min(1.4, Math.abs(i - REACH) / FINE)), follows = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => followsBy(Math.abs(i - REACH) / FINE * 12)), cost = new Float64Array(REACH + 1), order = Array.from(home, (_, i) => i).filter(i => !holds(i));
   // What a file hears from those that hold their notes, and from its own height, is the same in every round.
-  const steady: (Float64Array | undefined)[] = [], sums = kin.map(list => { let sum = 0; for (const { use, co } of list) sum += use + co; return sum; }), moving = kin.map(list => held ? list.filter(({ to }) => !holds(to)) : list), hears = (i: number, list: typeof kin[number], low: number, high: number, step: number): void => { const share = 1 / Math.sqrt(1 + sums[i]); for (const { to, use, co } of list) { const there = at[to], sound = share * (pulls.use * use + pulls.together * co), closer = share * co * pulls.near, other = share * (use + co) * pulls.apart; for (let k = low; k < high; k += step) { const p = spots[k], d = REACH + p - there; cost[k] += sound * levelOf(p, there)[d] + closer * near[d] + other * apart[d]; } } };
+  const steady: (Float64Array | undefined)[] = [], sums = kin.map(list => { let sum = 0; for (const { use, co } of list) sum += use + co; return sum; }), moving = kin.map(list => held ? list.filter(({ to }) => !holds(to)) : list), hears = (i: number, list: typeof kin[number], low: number, high: number, step: number): void => { const share = 1 / Math.sqrt(1 + sums[i]); for (const { to, use, co } of list) { const there = at[to], sound = share * pulls.use * use, tune_ = share * pulls.together * co, closer = share * co * pulls.near, other = share * (use + co) * pulls.apart; for (let k = low; k < high; k += step) { const p = spots[k], d = REACH + p - there; cost[k] += sound * levelOf(p, there)[d] + tune_ * follows[d] + closer * near[d] + other * apart[d]; } } };
   for (let round = 0; round < rounds; round++) {
     const heat = round < rounds - 5 ? 0.30 * (1 - round / (rounds - 5)) ** 2 + 0.004 : 0; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const i of order) {

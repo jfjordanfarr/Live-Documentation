@@ -34,12 +34,22 @@ export function nightOf(times: readonly number[]): number { let x = 0, y = 0; fo
 function monthOf(day: number): [month: number, date: number] { const date = new Date(day * DAY); return [12 * date.getUTCFullYear() + date.getUTCMonth(), date.getUTCDate()]; }
 /** Which day of its week a day is, from Monday on. */
 const weekdayOf = (day: number): number => ((day + 3) % 7 + 7) % 7;
-/** The quarter of a week's beat on which each of its days falls. */
-const QUARTER = [0, 0, 1, 2, 2, 3, 3];
+/** The half of a week's beat on which each of its days falls. */
+const HALF = [0, 0, 0, 1, 1, 1, 1];
 /** Where of a pair of pulses the second one falls: in the middle, or later, up to where a pair is two parts of three and one. "We never attempted to talk about 'swing' for beats!" (the owner, January 1, 2027) */
 const late = (swing: number): number => 0.5 + swing / 6;
-/** A place in pulses with the second of every two moved back. */
-const swung = (pulse: number, swing: number): number => pulse % 2 ? pulse - 1 + 2 * late(swing) : pulse;
+/** A place in pulses with the second of every two moved back, and what lies between them in proportion. */
+const swung = (place: number, swing: number): number => { const pair = 2 * Math.floor(place / 2 + 1e-6), over = place - pair, second = 2 * late(swing); return pair + (over < 1 ? over * second : second + (over - 1) * (2 - second)); };
+/**
+ * On which pulses a change may be struck: on every second one, so a month of Years has three places and a week of Months two. The pulses between belong to what
+ * goes on from a stroke. Until the evening of January 1, 2027 all of them were open, and as each building has its own rhythm no two bars were alike: a bar had 34 of 100 strokes
+ * in common with the most alike of the eight before it, where it is 88 in music for mallets.
+ */
+const ON = 2;
+/** The place so many pulses on from a stroke, on the one grid that all buildings share. A beat of Weeks is three pulses and not two and two, so nothing swings there but the afternoon. */
+export const onward = (slot: number, pulses: number, pace: Pace, swing: number): number => pace === "weeks" ? slot + pulses : swung(slot + pulses, swing);
+/** How many pulses on from a stroke the next place is on which a change could be struck, at least one. */
+export const nextOn = (pulses: number, pace: Pace): number => pace === "weeks" ? Math.ceil(pulses + 1 - 1e-6) : ON * Math.ceil((pulses + 1) / ON - 1e-6);
 
 /**
  * How many silent bars stand for so many in a row in which nothing was done: one for one, and one more for every fourfold. Until January 1, 2027
@@ -68,7 +78,7 @@ export function layOut(times: readonly number[], pace: Pace, swing: number): Lai
       const before = bars.at(-1); if (before) at = before.at + before.long; const gap = here === null ? 0 : way.bar - here; if (before) for (let rest = restsFor(gap / (pace === "weeks" ? 7 : 1) - 1); rest > 0; rest--) { bars.push({ ...before, at }); at += before.long; }
       if (way.phrase !== phrase) { if (phrases.length) phrases.at(-1)!.end = at; phrases.push({ from: i, until: i, at, end: at }); phrase = way.phrase; } bars.push({ at, long, groups: way.groups, beat: way.beat }); here = way.bar;
     }
-    const inDay = by(own), pulse = pace === "days" ? swung(Math.min(15, Math.floor(16 * inDay)), swing) : pace === "weeks" ? way.begins + (inDay < 0.5 ? 0 : 3 * late(swing)) : pace === "months" ? way.begins + swung(QUARTER[weekdayOf(day)], swing) : way.begins + swung(Math.min(5, Math.floor((monthOf(day)[1] - 1) / 5.2)), swing);
+    const inDay = by(own), pulse = pace === "days" ? ON * Math.min(7, Math.floor(8 * inDay)) : pace === "weeks" ? way.begins + (inDay < 0.5 ? 0 : 3 * late(swing)) : pace === "months" ? way.begins + ON * HALF[weekdayOf(day)] : way.begins + ON * Math.min(2, Math.floor((monthOf(day)[1] - 1) / 10.4));
     slot.push(at + Math.min(long - 0.1, pulse)); phrases.at(-1)!.until = i + 1;
   });
   const last = bars.at(-1), long = last ? last.at + last.long : 0; if (phrases.length) phrases.at(-1)!.end = long; return { slot, bars, phrases, long };
