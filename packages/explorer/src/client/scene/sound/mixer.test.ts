@@ -55,11 +55,16 @@ describe("three bands", () => {
   it("leave a note alone where nothing is turned", () => { expect(through(tone(440), rate, FLAT)).toEqual(tone(440)); });
 });
 
+describe("a note that is only drawn", () => { it("is no part of what is played", () => { const { notes } = packed({ notes: [note(1), { ...note(2), silent: true as const }, note(3)], rings: [] }, () => 0); expect([...notes.at]).toEqual([1, 3]); }); });
 describe("the settings", () => {
   it("take what was kept before there was all that there is now, and fill in the rest", () => {
     const old = JSON.parse('{"by":"file","voices":{"code":{"sound":"Steel","loud":0.5},"words":{"sound":"Kazoo","loud":-3}},"air":{"loud":2,"rush":1,"bright":1},"pace":2}') as Parameters<typeof settingsOf>[0], all = settingsOf(old);
     expect(all.voices.code).toEqual({ sound: "Vibraphone", loud: 0.5 }); expect(all.voices.words).toEqual(FIRST.voices.words); expect(all.voices.roots).toEqual(FIRST.voices.roots); expect(all.voices.ties).toEqual(FIRST.voices.ties); expect(all.air.loud).toBe(2); expect(all.air.cutoff).toBe(FIRST.air.cutoff); expect(all.pace).toBe(2); expect(settingsOf(JSON.parse(JSON.stringify(FIRST)) as typeof FIRST)).toEqual(FIRST);
     expect(settingsOf({ bright: 0.5 }).bands).toEqual({ ...FLAT, high: -12 });
+  });
+  it("are never such that no piece can be written with them, whatever somebody pastes", () => {
+    const odd = JSON.parse('{"by":"smell","loudBy":7,"steps":"dorian","pace":"fast","middle":null,"range":{"octaves":0,"lowest":0},"pulls":{"use":"x"},"form":{"swing":"x","full":null},"figures":{"way":"sideways","give":[]},"air":{"kind":"gas","loud":"loud"}}') as Parameters<typeof settingsOf>[0], all = settingsOf(odd);
+    expect(all).toEqual({ ...FIRST, range: { octaves: 1, lowest: 15 } }); for (const pace of [0, -1, 1e9]) expect(settingsOf({ pace }).pace).toBeGreaterThan(0); expect(settingsOf({ steps: [7, 0, 7, 3.5, 99] }).steps).toEqual([0, 7]); expect(settingsOf({ steps: null }).steps).toBeNull();
   });
 });
 describe("what a system stands on, for the ear", () => {

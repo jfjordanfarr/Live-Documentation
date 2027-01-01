@@ -34,7 +34,7 @@ const pauseOf = (apart: number): number => 0.22 + 0.30 * Math.log2(1 + Math.max(
 /** About how long the piece of a board is, in seconds, without writing it: to choose a speed by, and to say beside each. Every change by itself is reckoned to within a tenth or so. */
 export function about({ moments, slices, houseOf, pace }: Pick<Estate, "moments" | "slices" | "houseOf" | "pace">, time: Course): number {
   if (pace !== undefined) return lasts(slices.flat().map(k => moments[k].at), pace, pulseAt(time), time.form); let sum = 0, before: number | undefined;
-  for (const slice of slices) { if (!slice.length) continue; if (before !== undefined) sum += pauseOf(moments[slice[0]].at - before); const houses = new Map<number, { at: number; long: number }>(); for (const k of slice) { const { at, came, changed, left } = moments[k], many = new Map<number, number>(); for (const list of [came, changed, left]) for (const file of list) many.set(houseOf(file), (many.get(houseOf(file)) ?? 0) + 1); for (const [house, n] of many) { const had = houses.get(house), run = Math.min(0.22 * (n - 1), 0.8 + 0.95 * Math.log2(n), 4.6) + (n >= 40 ? 0.42 * Math.log2(n) : 0) + 0.12; houses.set(house, { at, long: (had ? had.long + pauseOf(at - had.at) : 0) + run }); } } sum += Math.max(0.2, ...[...houses.values()].map(one => one.long)); before = moments[slice.at(-1)!].at; }
+  for (const slice of slices) { if (!slice.length) continue; if (before !== undefined) sum += pauseOf(moments[slice[0]].at - before); const houses = new Map<number, { at: number; long: number }>(); for (const k of slice) { const { at, came, changed, left } = moments[k], many = new Map<number, number>(); for (const list of [came, changed, left]) for (const file of list) many.set(houseOf(file), (many.get(houseOf(file)) ?? 0) + 1); for (const [house, n] of many) { const had = houses.get(house), run = Math.min(n > 1 ? 0.11 + 0.22 * n : 0, 0.8 + 0.95 * Math.log2(n), 4.6) + (n >= 40 ? 0.42 * Math.log2(n) : 0) + 0.12; houses.set(house, { at, long: (had ? had.long + pauseOf(at - had.at) : 0) + run }); } } sum += Math.max(0.2, ...[...houses.values()].map(one => one.long)); before = moments[slice.at(-1)!].at; }
   return 0.6 + sum / time.pace + 2.5;
 }
 /**
@@ -52,7 +52,7 @@ export function estate({ moments, slices, houseOf, houses, pace, figures = () =>
       const written = cadence(list.map(one => one.part), (file, k) => toneIn(file, list[k].k), own[house], lowest, { ...time, pace: 1 }, pulse, k => figures(list[k].k, house));
       return [{ list, written, whole: Math.max(0.2, written.ends.at(-1)! - 0.6) }];
     });
-    const whole = Math.max(0, ...parts.map(part => part.whole)), from = moments[slice[0]].at, until = moments[slice.at(-1)!].at, span = Math.max(1, until - from);
+    const whole = Math.max(0, ...parts.map(part => part.whole)), from = slice.reduce((least, k) => Math.min(least, moments[k].at), Infinity), until = slice.reduce((most, k) => Math.max(most, moments[k].at), -Infinity), span = Math.max(1, until - from); // Clocks differ, so that the first change that is told is not always the earliest.
     for (const { list, written, whole: natural } of parts) {
       // One that did less that day begins where in the day it began, and none runs over the end of it.
       const wait = Math.max(0, whole - natural) * Math.min(1, (list[0].part.at - from) / span), put = (at: number): number => now + wait + at - 0.6;

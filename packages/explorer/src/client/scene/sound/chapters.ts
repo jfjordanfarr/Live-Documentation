@@ -14,13 +14,16 @@ import type { Piece } from "./estate";
 export interface Chapter { at: number; first: number; last: number; houses: number[] }
 /** How long a chapter is as a rule and how long at least, in seconds, and how many there are at most. */
 const LONG = 40, SHORT = 16, MOST = 12;
+/** So many phrases at most are weighed against one another, and where there are more, several stand for one: the work grows with their square. */
+const PHRASES = 600;
 /** So deep into the folders does one look for where something was done. */
 const DEEP = 3;
 /** How much of the work of a chapter the buildings that are named with it have done at least, and how many are named at most. */
 const SHARE = 0.5, NAMED = 2;
 
 /** Cuts a song into chapters, or leaves it whole where it is too short for two. */
-export function chaptersOf({ score: { starts, length }, told }: Piece, moments: readonly Moment[], paths: readonly string[], houseOf: (file: number) => number): Chapter[] {
+export function chaptersOf({ score: { starts: begins, length }, told }: Piece, moments: readonly Moment[], paths: readonly string[], houseOf: (file: number) => number): Chapter[] {
+  const few = Math.ceil(begins.length / PHRASES), starts = few > 1 ? begins.filter((_, i) => i % few === 0) : begins;
   const phrases = starts.map(() => ({ each: new Map<number, number>(), where: new Map<string, number>(), house: new Map<number, number>(), much: 0, first: Infinity, last: -1 })), ordered = [...told].sort((a, b) => a.at - b.at), times = new Float64Array(moments.length).fill(-1); for (const { at, moment } of ordered) times[moment] = at;
   const folders = new Array<string | undefined>(paths.length), folderOf = (file: number): string => folders[file] ??= paths[file].split("/").slice(0, DEEP).join("/");
   // Several changes may be told with one stroke, and then only the largest is named: the others belong to the same time as the one before them.

@@ -872,19 +872,27 @@ function holdersOf(name: string, workspaceRoot: string, files: WorkspaceFileInde
   return known.get(name) ?? [];
 }
 
+/** What the folder is called in which a library keeps what others include; and the one in which a project keeps copies of what others wrote. */
+const OFFERS = /^includes?$|^inc$/iu, COPIES = /^(?:vendor(?:ed)?|third[-_]?party|3rd[-_]?party|externals?|extern|deps|contrib|submodules)$/iu;
 /**
  * The one file of a scan that an include with a folder in it can mean, wherever it lies: `htslib/sam.h`, named in samtools, which is built
- * against the htslib that lies beside it. The build says so with a flag that is not read here; where the folder and the file exist
- * in one place only there is nothing to choose, and where they exist in several it is left open. A bare `config.h` is not
- * looked for like this, since a name alone is no address. Found missing on January 1, 2027: 70 files of samtools name htslib, and the map drew no line.
+ * against the htslib that lies beside it. The build says so with a flag that is not read here, so it has to be plain from where the file lies. It is
+ * in a library that is called so itself, `htslib/htslib/sam.h`, or in the folder in which a library keeps what others include, `BamTools/include/api/BamAux.h`; there is
+ * no other place in the scan that fits; and it is no copy that another project keeps for itself, or `curl/curl.h` would lead from a program that is built against the
+ * machine's own curl into somebody else's. Anything less is left open, a `util/log.h` of a neighbour as well as a bare `config.h`. Found missing on January 1, 2027: 70
+ * files of samtools name htslib, and the map drew no line.
  */
-function onlyPlace(spellings: readonly string[], workspaceRoot: string, files: ListedFiles | undefined): string | undefined {
+function onlyPlace(spellings: readonly string[], includingDirectory: string, workspaceRoot: string, files: ListedFiles | undefined): string | undefined {
   if (!files || !isWholeScan(files)) return undefined;
-  const found = new Set(spellings.flatMap((spelling) => {
+  const offered = (base: string, first: string): boolean => {
+    const folders = base.split("/"), own = folders.at(-1)!, copied = folders.findIndex((folder) => COPIES.test(folder)), keeper = folders.slice(0, Math.max(0, copied)).join("/");
+    return (own === first || OFFERS.test(own)) && (copied < 0 || !keeper || includingDirectory === keeper || includingDirectory.startsWith(`${keeper}/`));
+  };
+  const found = new Map(spellings.flatMap((spelling) => {
     const [first, ...rest] = spelling.split("/");
-    return !rest.length || first.startsWith(".") ? [] : holdersOf(first, workspaceRoot, files).map((base) => path.posix.join(base, spelling)).filter((candidate) => workspaceFileExists(workspaceRoot, candidate, files));
+    return !rest.length || first.startsWith(".") ? [] : holdersOf(first, workspaceRoot, files).flatMap((base) => { const candidate = path.posix.join(base, spelling); return workspaceFileExists(workspaceRoot, candidate, files) ? [[candidate, offered(base, first)] as const] : []; });
   }));
-  return found.size === 1 ? [...found][0] : undefined;
+  const [[only, plain] = []] = found; return found.size === 1 && plain ? only : undefined;
 }
 
 /**
@@ -904,7 +912,7 @@ export function resolveInclude(options: { includingFile: string; workspaceRoot: 
       if (workspaceFileExists(options.workspaceRoot, candidate, options.fileIndex)) return candidate;
     }
   }
-  return options.strategy === DEFAULT_INCLUDE_STRATEGY ? onlyPlace(spellings, options.workspaceRoot, options.fileIndex) : undefined;
+  return options.strategy === DEFAULT_INCLUDE_STRATEGY ? onlyPlace(spellings, includingDirectory, options.workspaceRoot, options.fileIndex) : undefined;
 }
 
 // ---------------------------------------------------------------------------

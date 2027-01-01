@@ -42,11 +42,11 @@ The owner named the intro of a song in which one note returns between all others
 | Requests, Commons Lang | 0.8% | 0.3% | `models.py` |
 | Grape | 8.0% | 6.0% | `CHANGELOG.md` |
 
-It was lost because several changes that share one place of the calendar were told as one heap of files, each file once. Now such a file is struck again between its partners. One hears it three to ten times a minute.
+It was lost because several changes that share one place of the calendar were told as one heap of files, each file once. Now such a file is struck again between its partners. That makes three to ten such turns a minute more than chance and figures bring.
 
 ## Files that grow
 
-"Yes", the owner said to a ball and a note that grow with a file. In T3 Code 7,229 of 15,732 files once had another size than they end with. The ball has the size of that day. The note keeps its name and is a whole octave higher while the file is so small that it would lie that much higher; 16 to 24 files of a piece are heard in more than one octave.
+"Yes", the owner said to a ball and a note that grow with a file. In T3 Code 7,229 of 15,732 files once had another size than they end with. The ball has the size of that day. The note keeps its name and is whole octaves higher while the file is so small that it would lie that much higher, and lower while it was larger. 23 files of ripgrep's song are heard in more than one octave, 24 in Requests, 81 in NVDA and 133 in T3 Code.
 
 ## To do it again
 

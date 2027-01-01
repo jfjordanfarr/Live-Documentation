@@ -24,6 +24,9 @@ describe("a file that grows", () => {
     const end = heard(piece()), grows = heard(piece((file, change) => file === large ? Math.min(1, 0.02 + change / 500) : 1)); expect(end.length).toBeGreaterThan(20); expect(grows).toHaveLength(end.length);
     const over = grows.map((pitch, i) => pitch - end[i]); for (const by of over) expect(Math.abs(by - Math.round(by))).toBeLessThan(0.2); expect(Math.round(over[0])).toBeGreaterThanOrEqual(1); expect(Math.round(over.at(-1)!)).toBe(0); for (let i = 1; i < over.length; i++) expect(Math.round(over[i])).toBeLessThanOrEqual(Math.round(over[i - 1]));
   });
+  it("has its note lower for as long as it was larger than in the end, and in a project where all are of one size nothing falls to the bottom", () => {
+    const once = heard(piece((file, change) => file === 150 && change < 400 ? 2.2 : 1)), low = (from: ReturnType<typeof piece>): number[] => from.score.notes.filter(note => note.files.length === 1 && note.files[0] === 150).map(({ hertz }) => octaveOf(hertz)), was = low(piece((file, change) => file === 150 && change < 400 ? 2.2 : 1)), is = low(piece()); expect(once).toEqual(heard(piece())); expect(was[0]).toBeLessThan(is[0] - 0.8); expect(was.at(-1)).toBeCloseTo(is.at(-1)!, 1);
+  });
   it("is told of by what the map keeps of its days", () => { const sizes = slices.map((_, s) => s === 0 ? [large, 3] : s === 400 ? [large, 100] : []), grows = heard(writer(matter({ moments: often, sizes }))({ id: 0, settings: FIRST, speed: "each", retune: true }).piece), same = heard(writer(matter({ moments: often }))({ id: 0, settings: FIRST, speed: "each", retune: true }).piece); expect(grows[0]).toBeGreaterThan(same[0] + 0.8); expect(grows.at(-1)).toBeCloseTo(same.at(-1)!, 1); });
 });
 
@@ -32,6 +35,9 @@ describe("the speeds of a piece", () => {
   it("says of each how long it takes before it is written, nearly", () => {
     const said = new Map(first.lengths.map(({ speed, takes }) => [speed, takes])); expect(first.speed).toBe("months"); expect(said.size).toBeGreaterThan(2);
     for (const { speed } of first.lengths) { const { piece } = write_({ id: 2, settings: FIRST, speed, retune: false }); expect(Math.abs(piece.score.length - said.get(speed)!), speed).toBeLessThan(0.15 * piece.score.length + 2); }
+  });
+  it("gives nobody a piece that was written for other settings", () => {
+    const own = writer(matter()), at = (settings: typeof FIRST): number => own({ id: 0, settings, speed: "months", retune: false }).piece.score.notes.length; own({ id: 0, settings: FIRST, speed: "months", retune: true }); while (own.ahead()); const one = at(FIRST), other = at({ ...FIRST, form: { ...FIRST.form, full: 3 } }); expect(other).toBeGreaterThan(1.2 * one); expect(at(FIRST)).toBe(one);
   });
   it("writes the others ahead one by one while nobody waits, until there is none left, and has them then at once", () => {
     const own = writer(matter()); expect(own.ahead()).toBe(false); const { lengths } = own({ id: 1, settings: FIRST, speed: "months", retune: true }); expect(lengths.filter(({ each }) => each !== undefined).map(({ speed }) => speed)).toEqual(["months"]); let more = 0; while (own.ahead()) more++;

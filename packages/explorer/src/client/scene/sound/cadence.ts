@@ -21,7 +21,7 @@ export type Fate = "came" | "changed" | "left";
 /** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
 export type Side = readonly [east: number, south: number];
 /** What a file sounds like: its pitch in octaves, its voice by its kind, how loud, where it stands, and how much it is used, from 0 to 1. */
-export interface Tone { pitch: number; /** How many octaves that is over where it will lie in the end, while the file is smaller than it will be. */ up?: number; voice: Voice; loud: number; side: Side; used: number }
+export interface Tone { pitch: number; /** How many octaves that is over where it will lie in the end, while the file is smaller than it will be, or under it while it is larger. */ up?: number; voice: Voice; loud: number; side: Side; used: number }
 /**
  * The note a change begins on: that of its most used file, and of two that are used alike the lower. So the same files are heard
  * in the same order whenever they change together, and one knows them again. Until December 31, 2026 a run began wherever the

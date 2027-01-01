@@ -51,5 +51,5 @@ export function withTies(piece: Piece, links: readonly Link[], hertzOf: (file: n
     const strength = inItsTime(Math.min(1, (link.first ? 0.62 : 0.4) + 0.06 * Math.log2(count)), score, at), string = strungAt(hertz, link.far, LARGE), pitch = atEnd(string, at) ?? inChord(string, at) ?? string, one = { hertz: pitch, voice: "ties", loud: strength, how: "came", files: [], long, hard: 0.2, link: [link.from, link.to] } as const;
     added.push({ ...one, files: [], at, side: files.get(link.from)?.side ?? [0, 0], house: link.houses[0], way: "out" }, { ...one, files: [], at: at + 0.4 * long, side: files.get(link.to)?.side ?? [0, 0], house: link.houses[1], way: "in" });
   }
-  score.notes = [...score.notes, ...added].sort((a, b) => a.at - b.at); score.length = Math.max(score.length, ...added.map(({ at, long = 0 }) => at + long + 0.3)); return piece;
+  score.notes = [...score.notes, ...added].sort((a, b) => a.at - b.at); score.length = added.reduce((most, { at, long = 0 }) => Math.max(most, at + long + 0.3), score.length); return piece;
 }

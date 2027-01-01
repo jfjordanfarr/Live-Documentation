@@ -3,7 +3,7 @@
  * @description From where a folder is best seen when somebody goes into it. Whoever presses a folder comes to stand before it looking the
  * way they looked before, and what stands nearest may cover the rest. So the view turns on the way in, by a twelfth of a circle at most, to where
  * the most of the folder's own things can be read: that is what one goes in for. "For sure!" (the owner, January 1, 2027, asked whether it may turn by
- * up to thirty degrees). Where it gains nothing it does not turn.
+ * up to thirty degrees). Where it gains nothing it does not turn. Whoever looks up at the board from below comes in over the floor, which is a longer way.
  */
 type Spot = readonly [x: number, y: number, z: number];
 /** Something in the folder: where it is, how large, how long its name is, and whether one sees through it, as through the skin of a folder. */

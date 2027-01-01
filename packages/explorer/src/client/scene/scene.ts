@@ -459,7 +459,7 @@ const halo = new InstancedBufferAttribute(new Float32Array(files.length), 1), le
 for (const file of changed) wayOf.setW(file.index, 1);
 files.forEach((file, i) => { halo.setX(i, file.halo); where.setXYZW(i, file.at.x, file.at.y, file.at.z, file.r); const c = new Color(KINDS[file.kind] ?? KINDS.unsupported); tone.setXYZW(i, c.r, c.g, c.b, 1); });
 /** Files of which some lines could not be read, as the sign before their building says; what is known of today is shown today. */
-const inPart = new Set(data.systems.flatMap(({ marks }) => marks?.unread.first.flatMap(({ file }) => file === undefined ? [] : byPath.get(file) ?? []) ?? [])), markPartly = (): void => { if (!inPart.size) return; for (const file of inPart) notWhole.setX(file.index, isNow() ? 1 : 0); notWhole.needsUpdate = true; };
+const inPart = new Set(data.systems.flatMap(({ marks }) => marks?.unread.first.flatMap(({ file }) => file === undefined ? [] : byPath.get(file) ?? []) ?? [])), markPartly = (): void => { if (!inPart.size) return; for (const file of inPart) notWhole.setX(file.index, isNow() ? 1 : 0); notWhole.needsUpdate = true; }, partlyOf = (thing: unknown): { partly?: true } => inPart.has(thing as File) && isNow() ? { partly: true } : {};
 for (const [name, attribute] of Object.entries({ where, tone, all: allOf, one: oneOf, way: wayOf, halo, partly: notWhole })) discs.setAttribute(name, attribute); discs.instanceCount = files.length;
 const drawnFiles = [false, true].map(faint => { const balls = new Mesh(discs, ballMaterialOf(faint)); balls.frustumCulled = false; balls.renderOrder = faint ? 1 : 0; scene.add(balls); return balls; });
 /** Where a pixel is looked at in several places, a ball that stands in front fills as many of them as it covers, and the rest show what is behind it: so no rim is darker than both. */
@@ -854,7 +854,9 @@ const heedOf = new Map(parts.map(part => [part.region.name, part]));
 /** Where the names of the board's parts stand: a press on one shows all of that part. */
 let partNames: { name: string; box: [number, number, number, number] }[] = [];
 const partAt = (x: number, y: number): SceneData["regions"][number] | undefined => { const found = partNames.find(({ box }) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]); return found && data.regions.find(({ name }) => name === found.name); };
-const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: number; dx: number; dy: number; /** On which side of its ball it stands, and how far it still has to go there from the side it stood on. */ side: Side; off: [number, number] }>();
+/** How wide words are as they are written on a name. Reckoned by their number they came out a seventh too wide, and a name stood as much farther from its ball than another ball did. */
+const probe = document.createElement("canvas").getContext("2d")!, widths = new Map<string, number>(); let family = ""; function lettersOf(text: string, bold: boolean): number { const key = `${bold} ${text}`; let wide = widths.get(key); if (wide === undefined) { probe.font = `${bold ? 600 : 400} 12px ${family ||= getComputedStyle(labels).fontFamily}`; widths.set(key, wide = probe.measureText(text).width); } return wide; }
+const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: number; dx: number; dy: number; /** On which side of its ball it stands, and how far it still has to go there from the side it stood on. */ side: Side; off: [number, number]; /** Where it stands on the screen. */ box?: readonly [number, number, number, number] }>();
 /** The sides of a ball its name can stand on, in the order they are tried. A large ball has its name on it. */
 const SIDES = ["on", "below", "right", "left", "above"] as const; type Side = (typeof SIDES)[number];
 /** Where the page's own things stand over the picture; looked up again a few times a second. */
@@ -892,7 +894,7 @@ function names(dt: number): boolean {
     const p = onScreen(file.at); if (p.deep < distance * 0.4) continue;
     if (!mine && beside.some(other => other.deep < p.deep - other.file.r * 0.3 && other.file !== file && Math.hypot(other.x - p.x, other.y - p.y) < other.file.px * 0.92)) continue;
     if (flat > 0.3) continue;
-    wanted.push({ thing: file, text: file.name, x: p.x, y: p.y, ball: Math.max(2, file.px), weight: file.px * file.light * (file.folder === inner ? 2 : here ? 1 + leadOf(file) : 1) + (mine ? 2e7 : related ? 1e4 : here && freed.t < 0.5 ? 20 : 0), kind: mine ? "file held" : showsChange && changed.has(file) ? "file changed" : "file", ...(inPart.has(file) && isNow() ? { partly: true as const } : {}) });
+    wanted.push({ thing: file, text: file.name, x: p.x, y: p.y, ball: Math.max(2, file.px), weight: file.px * file.light * (file.folder === inner ? 2 : here ? 1 + leadOf(file) : 1) + (mine ? 2e7 : related ? 1e4 : here && freed.t < 0.5 ? 20 : 0), kind: mine ? "file held" : showsChange && changed.has(file) ? "file changed" : "file", ...partlyOf(file) });
   }
   if (touchedWire && !grasped?.wire) { const p = onScreen(touchedWire.at), { from, to, roads } = touchedWire.wire; wanted.push({ thing: `wire ${from.name} ${to.name}`, text: `${from.name} \u2192 ${to.name}`, ...(roads.length > 1 ? { more: String(roads.length) } : {}), x: p.x, y: p.y - 18, weight: 6e7, kind: "file held" }); }
   if (touchedMark && !grasped?.marked) { const { mesh, wide, high } = touchedMark.system.painted!, [s, c] = [Math.sin(mesh.rotation.y), Math.cos(mesh.rotation.y)], corners = [-1, 1].flatMap(a => [-1, 1].map(b => onScreen(new Vector3(a * c * wide + b * s * high, 0, b * c * high - a * s * wide).multiplyScalar(0.5).add(mesh.position)))); // Below them all, so that it covers none.
@@ -908,7 +910,7 @@ function names(dt: number): boolean {
       else if (!(who instanceof Vector3) && isFile(who)) ball = Math.max(2, who.px);
       // One that has its name in sight already keeps it where it stands: a name that goes away from the hand cannot be pressed.
       const old = wanted.findIndex(each => each.thing === who); if (old >= 0) { if (wanted[old].kind === "folder") ({ x, y } = wanted[old]); wanted.splice(old, 1); }
-      wanted.push({ thing: who instanceof Vector3 ? name : who, text: name, ...(count > 1 ? { more: String(count) } : {}), ...(ball ? { ball } : {}), x, y, weight: 3e6 + count, kind: `end ${out ? "used" : "user"}` });
+      wanted.push({ thing: who instanceof Vector3 ? name : who, text: name, ...(count > 1 ? { more: String(count) } : {}), ...(ball ? { ball } : {}), x, y, weight: 3e6 + count, kind: `end ${out ? "used" : "user"}`, ...partlyOf(who) });
     } }
   for (const name of wanted) if ((tags.get(name.thing)?.seen ?? 0) > 0.5) name.weight *= 1.7;
   // A folder's name that the hand is on its way to stays, whatever ball the hand passes over; that one's own name makes way.
@@ -917,17 +919,20 @@ function names(dt: number): boolean {
   // By day a dark name on a dark building cannot be read.
   const dark = inside || night ? [] : systems.flatMap(system => { const { x, y, deep: far } = onScreen(system.at), r = system.px * 0.86; return system.sealed && far > 0 ? [{ system, box: [x - r, y - r, x + r, y + r] as const }] : []; });
   const taken: [number, number, number, number][] = covered(), now = new Set<Thing | string>(), spots: typeof named = [], parts: typeof partNames = []; // Nothing under a panel or the dock.
+  const standing = wanted.flatMap(({ thing }) => { const one = tags.get(thing); return one?.box && one.seen > 0.5 ? [{ thing, box: one.box }] : []; });
   for (const name of wanted) {
     if (now.size >= 46) break;
     if (name.x < -80 || name.x > width + 80 || name.y < 14 || name.y > height + 20) continue;
-    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + (name.partly ? 32 : 16); let w = broad(), h = name.kind === "system" ? 36 : 22; const was = tags.get(name.thing), { x: mx, y: my, ball } = name, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2) && !((name.kind === "system" || name.kind === "part") && dark.some(({ system, box: t }) => system !== name.thing && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])); };
+    const broad = (): number => name.kind === "system" ? Math.max(8.4 * name.text.length, 5.5 * (name.more?.length ?? 0)) + 8 : name.kind === "part" ? 9.2 * name.text.length + 6 : lettersOf(name.text, name.kind.endsWith(" held")) + (name.more ? 7 + lettersOf(name.more, false) : 0) + (name.partly ? 32 : 16); let w = broad(), h = name.kind === "system" ? 36 : 22; const was = tags.get(name.thing), { x: mx, y: my, ball } = name, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2) && !((name.kind === "system" || name.kind === "part") && dark.some(({ system, box: t }) => system !== name.thing && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])); };
     const heights = name.kind === "file held" ? [name.y, name.y + 27, name.y - 27] : name.kind === "system" ? [name.y, name.y - 15, name.y + 13, name.y - 30] : [name.y]; let side: Side = "on", y = now.has(name.thing) ? undefined : ball === undefined ? heights.find(free) : undefined;
     if (ball !== undefined && !now.has(name.thing)) {
       // It stays on the side it stands on as long as there is room, so that none jumps to and fro and none goes away from the hand that is on its way to it.
-      const spot = (on: Side): [number, number] => on === "on" ? [mx, my] : on === "below" ? [mx, my + ball + 13] : on === "above" ? [mx, my - ball - 13] : [mx + (on === "right" ? 1 : -1) * (ball + 5 + w / 2), my], order = SIDES.filter(on => on !== "on" || ball > 20), kept = was?.seen && order.includes(was.side) ? was.side : undefined, sides = kept ? [kept, ...order.filter(on => on !== kept)] : order, // It is taken for the name of whatever ball it touches, so beside its own it touches no other.
-      alone = ([l, t, r, b]: [number, number, number, number]): boolean => !balls.some(other => other.file !== name.thing && Math.hypot(Math.max(l - other.x, 0, other.x - r), Math.max(t - other.y, 0, other.y - b)) < other.file.px),
+      const spot = (on: Side): [number, number] => on === "on" ? [mx, my] : on === "below" ? [mx, my + ball + 13] : on === "above" ? [mx, my - ball - 13] : [mx + (on === "right" ? 1 : -1) * (ball + 5 + w / 2), my], order = SIDES.filter(on => on !== "on" || ball > 20), kept = was?.seen && order.includes(was.side) ? was.side : undefined, sides = kept ? [kept, ...order.filter(on => on !== kept)] : order, // It is taken for the name of whatever ball is nearest, so beside its own it comes as near to no other.
+      alone = ([l, t, r, b]: [number, number, number, number]): boolean => !balls.some(other => other.file !== name.thing && Math.hypot(Math.max(l - other.x, 0, other.x - r), Math.max(t - other.y, 0, other.y - b)) < other.file.px + 5),
         fits = (on: Side): boolean => { [name.x, y] = spot(on); return free(y) && name.x - w / 2 > 2 && name.x + w / 2 < width - 2 && (on === "on" || alone(boxAt(y))); };
-      const found = sides.find(fits) ?? [order[0]].find(on => { [name.x, y] = spot(on); return free(y); }); if (found) { side = found; [name.x, y] = spot(found); } else { [name.x, name.y] = spot(order[0]); y = name.kind === "file held" ? [name.y + 27, name.y - 27].find(free) : undefined; }
+      // One that comes takes no place where another stands, if it has a choice: on the way to a name the hand passes over balls, and their names would push that one away from it.
+      const clear = (on: Side): boolean => { [name.x, y] = spot(on); const box = boxAt(y); return !standing.some(other => other.thing !== name.thing && other.box[0] < box[2] + 3 && other.box[2] > box[0] - 3 && other.box[1] < box[3] + 2 && other.box[3] > box[1] - 2); };
+      const found = (was?.seen ? undefined : sides.find(on => fits(on) && clear(on))) ?? sides.find(fits) ?? [order[0]].find(on => { [name.x, y] = spot(on); return free(y); }); if (found) { side = found; [name.x, y] = spot(found); } else { [name.x, name.y] = spot(order[0]); y = name.kind === "file held" ? [name.y + 27, name.y - 27].find(free) : undefined; }
     }
     if (y === undefined && !now.has(name.thing)) { if (name.less && !name.gold) { name.more = name.less; w = broad(); y = heights.find(free); } /* Its name alone, where there is no room for more. */ if (y === undefined && name.kind === "system" && name.more && !name.gold) { delete name.more; w = broad(); h = 20; y = [name.y + 8, name.y + 20, name.y - 6, name.y - 18].find(free); } for (const [ox, oy] of name.others ?? []) if (y === undefined) { name.x = ox; if (free(oy)) y = oy; } }
     if (y === undefined) continue; name.y = y; const box = boxAt(y);
@@ -936,7 +941,7 @@ function names(dt: number): boolean {
     const { element } = one, words = `${name.text} ${name.kind} ${name.more} ${name.gold} ${name.partly}`;
     if (element.dataset.text !== words) { element.dataset.text = words; element.className = `name ${name.kind}${name.partly ? " partly" : ""}`; element.textContent = name.text; if (name.more) { const more = document.createElement("i"); more.textContent = name.more; more.className = name.gold ? "gold" : ""; element.append(more); } }
     one.lit = name.kind === "folder" ? Math.min(1, (name.thing as Folder).light * 1.4) * (1 - smooth(0.55, 0.8, (name.thing as Folder).open)) : name.kind === "system" ? (1 - smooth(0.2, 0.5, goneInto(name.thing as System))) * mix(0.25, 1, (name.thing as System).heed) : name.kind === "part" ? mix(0.25, 1, heedOf.get(name.text)?.heed ?? 1) : 1;
-    const from = typeof name.thing === "string" ? { x: 0, y: 0 } : onScreen(name.thing.at); const dx = name.x - from.x, dy = name.y - from.y; if (one.side !== side && one.seen && !matchMedia("(prefers-reduced-motion: reduce)").matches) one.off = [one.dx + one.off[0] - dx, one.dy + one.off[1] - dy]; one.side = side; one.dx = dx; one.dy = dy;
+    const from = typeof name.thing === "string" ? { x: 0, y: 0 } : onScreen(name.thing.at); const dx = name.x - from.x, dy = name.y - from.y; if (one.side !== side && one.seen && !matchMedia("(prefers-reduced-motion: reduce)").matches) one.off = [one.dx + one.off[0] - dx, one.dy + one.off[1] - dy]; one.side = side; one.dx = dx; one.dy = dy; one.box = box;
   }
   named = flat > 0 ? [] : spots; partNames = flat > 0 ? [] : parts; let moving = false;
   for (const [thing, one] of tags) {
@@ -1568,7 +1573,7 @@ function watery(dt: number): boolean {
   rising = false; const { look: { water } } = graphics; for (const each of rooms) {
     const { system, own, bubbles } = each, inside = smooth(0.5, 1, system.open) * (1 - smooth(0, 0.4, flat)) * (1 - loosened()) * Number(water); const stirs = flight || zoom || drag?.moved ? 1 : 0; each.stir += (stirs - each.stir) * (1 - Math.exp(-dt / (stirs ? 160 : 700)));
     own.material.uniforms.uShown.value = inside * mix(0.10, 0.34, each.stir) * Math.min(1, through.value * 1.1); own.visible = inside > 0.02; if (inside > 0.02 && each.stir > 0.02) rising = true;
-    bubbles.mesh.visible = inside > 0.02; if (inside > 0.02 && !calm && bubbles.rise(Math.min(dt, 50), performance.now() - moved < 14000 && !playing, inside * Math.min(1, through.value * 1.2) * (held ? 0.4 : 1))) rising = true; else if (inside > 0.02 && !calm && (performance.now() - moved < 14000 || playing)) rising = true;
+    bubbles.mesh.visible = inside > 0.02; if (!bubbles.mesh.visible) bubbles.still(); if (inside > 0.02 && !calm && bubbles.rise(Math.min(dt, 50), performance.now() - moved < 14000 && !playing, inside * Math.min(1, through.value * 1.2) * (held ? 0.4 : 1))) rising = true; else if (inside > 0.02 && !calm && (performance.now() - moved < 14000 || playing)) rising = true;
   } return rising;
 }
 // ---- time: off until asked for. Changes are heard as notes, each from the building it was made in; and where one is carried, not where one goes oneself, there is air ----
@@ -1579,7 +1584,7 @@ const piece: Moment[] = momentsOf(data);
 const slices: number[][] = slicesOf(data, piece);
 const houseOf = (i: number): number => { const file = fileOf(i); return file ? systems.indexOf(file.folder.system) : -1; }, houseBy = Int16Array.from({ length: (data.paths ?? data.files).length }, (_, i) => houseOf(i));
 /** How long the whole may take, in seconds: every change by itself where nothing is said. */
-let speed: Speed | undefined;
+let speed: Speed | undefined, /** How fast the piece goes that is written. */ goesBy: Speed | undefined;
 let chapters: Written["chapters"] = [], written: Piece | null = null, asked = 0, waits: { id: number; done: (answered: boolean) => void } | null = null; let tuner: Worker | null = null;
 /** What somebody has asked for before the piece was written: that it plays, and that it is saved, and as what. */
 const wished: Record<"play" | "MP3" | "MIDI", boolean> = { play: false, MP3: false, MIDI: false };
@@ -1593,7 +1598,9 @@ function drawLink([i, j]: readonly [from: number, to: number], long: number): vo
 /** Who tunes and writes, beside the page. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker {
   if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(false); waits = null; } if (tuner) return tuner;
-  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); const plays = wished.play && !playing; if (plays) startPlaying(); done(!plays); for (const as of ["MP3", "MIDI"] as const) if (wished[as]) { wished[as] = false; keepSong(as); } };
+  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = goesBy = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); const plays = wished.play && !playing; if (plays) startPlaying(); done(!plays); for (const as of ["MP3", "MIDI"] as const) if (wished[as]) { wished[as] = false; keepSong(as); } };
+  // One that fails is let go, and nobody is kept waiting for it: what plays goes on as it was.
+  tuner.onerror = () => { tuner?.terminate(); tuner = null; for (const as of ["play", "MP3", "MIDI"] as const) wished[as] = false; if (!keeper.busy) bar?.kept(null); const last = waits; waits = null; if (written) speed = goesBy; last?.done(false); sayTime(); };
   tuner.postMessage({ matter: allToHear() }); return tuner;
 }
 /** Has the piece written as it is wanted now: with other notes, or only told otherwise. False where something else was wanted before it was there, or where it plays already as it is now. */
@@ -1603,12 +1610,12 @@ const kindsNow = (): string => Object.keys(VOICE_OF).filter(kind => given.kinds?
 const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") writeAnew(what === "tuning"); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); }, () => keepSong("MIDI"));
 /** Saves the whole of it as it is written now, in the voices it has, or as soon as it is written; a second press before it is done lets it go. Nothing of what plays is touched. */
 const keeper = new Keeper(share => bar?.kept(share));
-function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed) { wished[as] = as === "MIDI" || !wished[as]; if (as === "MP3") bar?.kept(wished[as] ? 0 : null); if (!waits) void tuneNow(); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
+function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed || waits) { /* Nothing is written yet, or only what was asked for before. */ wished[as] = as === "MIDI" || !wished[as]; if (as === "MP3") bar?.kept(wished[as] ? 0 : null); if (!waits) void tuneNow(); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
 /** Silences the voices of the kinds that are hidden. */
 function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
 if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
 /** A note is heard, or would be, and its file lights up and fades as it does; one that only rings along glows. */
-function strike(note: Note | Ring, whole: boolean): void { const now = performance.now(), { files: list } = note; if ("link" in note && note.link && note.way !== "in") drawLink(note.link, note.long ?? 0); if ("root" in note && note.root !== undefined && !calm) { const vent = rooms.find(({ system }) => system === systems[note.house!]); if (vent && vent.system.open > 0.5) vent.bubbles.blow(note.root, note.long ?? 1, Math.min(1, 0.3 + note.loud)); } for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
+function strike(note: Note | Ring, whole: boolean): void { const now = performance.now(), { files: list } = note; if ("link" in note && note.link && note.way !== "in") drawLink(note.link, note.long ?? 0); if ("root" in note && note.root !== undefined && !calm) { const vent = rooms.find(({ system }) => system === systems[note.house!]); if (vent?.bubbles.mesh.visible) vent.bubbles.blow(note.root, note.long ?? 1, Math.min(1, 0.3 + note.loud)); } for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
 /** How every building is heard from where one is. */
 function hearAll(): void {
   if (!sound || !player) return; const within = systems.find(system => system.open > 0.5), deepIn = Math.max(0, ...systems.map(system => system.open));
@@ -1712,6 +1719,7 @@ if (bar) {
 let today = -1, coming = false, onward = 1;
 /** Whether the day that is shown is the one that was scanned: packages, and what could not be read, are known of no other. */
 const isNow = (): boolean => !data.days || today === data.days.length - 1;
+if (!data.days) markPartly();
 /** The skins of the day before, on their way out. */
 const ghosts: { folder: Folder; mesh: Mesh<BufferGeometry, ShaderMaterial>; shown: number; t: number }[] = [];
 const wordsIn = (packed: string): Int16Array => { const text = atob(packed), bytes = new Uint8Array(text.length); for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i); return new Int16Array(bytes.buffer); };
@@ -1746,7 +1754,8 @@ function sift(): void { goToDay(today, false, true); muteHidden(); }
 function goToDay(day: number, played = false, sifted = false): void {
   if (!sifted && (!data.days || !ownPlaces || day === today)) return; aside = true; if (flat > 0 && !sifted) lay(0, 900); const { there, uses } = data.days ? thenAt(day) : allOfIt(), first = !sifted && today === -1, moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
   // Whoever is in a folder stays in it: it may stand elsewhere on this day, and be larger.
-  if (data.days && !sifted) data.paths!.forEach((_, i) => { const file = fileOf(i); if (!file) return; file.was = first || !file.there ? 0 : file.r; file.r = file.full * (then.sizes.get(i) ?? 1); if (!file.was) file.was = file.r; });
+  // Each ball goes on from the size at which it is drawn, also where the last day had not quite arrived.
+  if (data.days) data.paths!.forEach((_, i) => { const file = fileOf(i); if (!file) return; const drawn = first || !file.there ? 0 : mix(file.was, file.r, near01(onward)); file.r = file.full * (then.sizes.get(i) ?? 1); file.was = drawn || file.r; });
   const mine = first || sifted || flight || !chain.length ? null : [...chain].reverse().find(folder => folder.parent && folder.open > 0.5) ?? null, was = mine ? { at: mine.at.clone(), r: mine.r } : null;
   for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = wantsToSee(file); }
   for (const i of there) { const from = fileOf(i); if (from?.there) for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }

@@ -39,6 +39,8 @@ export class Bubbles {
   }
   /** Lets them stream out of a package for so many seconds, as it is heard. */
   blow(id: number, long: number, much: number): void { this.blown.push({ id, left: long, long, much, due: 0 }); }
+  /** Lets go of all of them, where nobody sees them: otherwise they would wait, and come all at once. */
+  still(): void { this.blown = []; this.list.length = 0; }
   /** One more, on its way from a package to one of those that use it, or a little way up where nobody does. */
   private leave({ top, users }: Vent, size: number): void {
     if (this.list.length >= BUBBLES) return; const user = users[Math.floor(Math.random() * users.length)], at = user?.at ?? top.clone().add(new Vector3((Math.random() - 0.5) * 2, HIGH, (Math.random() - 0.5) * 2)), far = top.distanceTo(at), from = top.clone().add(new Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));

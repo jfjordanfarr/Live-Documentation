@@ -7,7 +7,7 @@
 import { bandsOf, FLAT, isFlat } from "./bands";
 import { inItsTime, oneAtATime, type Fate, type Moment, type Note, type Side, type Tone, type Voice } from "./cadence";
 import { estate, type Course, type Estate, type Piece } from "./estate";
-import { figuresOf, inChords, SHADE, tellers, type Figure, type Shape, type Told } from "./figures";
+import { figuresOf, inChords, SHADE, tellers, WAYS, type Figure, type Shape, type Told } from "./figures";
 import type { Voicing } from "./instrument";
 import { isSound, type Voiced, type Voices } from "./mixer";
 import { patchOf } from "./patch";
@@ -43,7 +43,11 @@ const EARLIER: Readonly<Record<string, Voiced["sound"] | undefined>> = { Glass: 
 /** Settings that somebody kept or pasted, also from before there was all that there is now: what they do not say is as it begins. */
 export function settingsOf({ bright, ...given }: Partial<Settings> & { /** Until December 31, 2026 the high end had a slider of its own. */ bright?: number }): Settings {
   const voice = (kind: Voice): Voiced => { const base = FIRST.voices[kind], own = given.voices?.[kind], sound = own && (own.sound === "Own" || isSound(own.sound)) ? own.sound : own && EARLIER[own.sound] || base.sound, patch = own?.patch ?? base.patch; return { sound, loud: typeof own?.loud === "number" && own.loud >= 0 ? Math.min(2, own.loud) : base.loud, ...(patch ? { patch: patchOf(patch) } : {}), ...(isFlat(own?.bands) ? {} : { bands: bandsOf(own?.bands) }) }; };
-  return { ...structuredClone(FIRST), ...structuredClone(given), pulls: { ...FIRST.pulls, ...given.pulls }, range: { ...FIRST.range, ...given.range }, form: Object.fromEntries((Object.keys(FIRST.form) as (keyof Settings["form"])[]).map(key => [key, given.form?.[key] ?? FIRST.form[key]])) as unknown as Settings["form"], figures: { ...FIRST.figures, ...given.figures }, bands: bandsOf(given.bands ?? { high: typeof bright === "number" ? -24 * (1 - bright) : 0 }), distance: { ...FIRST.distance, ...given.distance }, air: { ...FIRST.air, ...given.air }, voices: Object.fromEntries((Object.keys(FIRST.voices) as Voice[]).map(kind => [kind, voice(kind)])) as Settings["voices"] };
+  // What somebody pastes may be anything: a number that is none, or that no piece can be written with, is the one it begins with.
+  const numbers = <T extends object>(base: T, own: unknown): T => Object.fromEntries(Object.entries(base).map(([key, value]: [string, unknown]) => { const one = own && typeof own === "object" ? (own as Record<string, unknown>)[key] : undefined; return [key, typeof value === "number" ? typeof one === "number" && Number.isFinite(one) ? one : value : one ?? value]; })) as T;
+  const one = <T,>(all: readonly T[], own: unknown, base: T): T => all.includes(own as T) ? own as T : base, within = (v: number, low: number, high: number): number => Math.max(low, Math.min(high, v)), steps = given.steps === null ? null : Array.isArray(given.steps) ? [...new Set((given.steps as unknown[]).filter((step): step is number => Number.isInteger(step) && (step as number) >= 0 && (step as number) < 12))].sort((a, b) => a - b) : [];
+  const own = numbers(FIRST, given), range = numbers(FIRST.range, given.range), figures = numbers(FIRST.figures, given.figures), air = numbers(FIRST.air, given.air);
+  return { ...own, by: one(["place", "file", "change", "use"], given.by, FIRST.by), loudBy: one(["use", "change", "same"], given.loudBy, FIRST.loudBy), steps: steps === null || steps.length ? steps : [...FIRST.steps!], pace: within(own.pace, 0.1, 10), middle: within(own.middle, 0, 12_000), range: { octaves: within(range.octaves, 1, 10), lowest: within(range.lowest, 15, 2000) }, pulls: numbers(FIRST.pulls, given.pulls), form: numbers(FIRST.form, given.form), figures: { ...figures, way: one(Object.keys(WAYS) as Shape["way"][], figures.way, FIRST.figures.way) }, bands: bandsOf(given.bands ?? { high: typeof bright === "number" ? -24 * (1 - bright) : 0 }), distance: numbers(FIRST.distance, given.distance), air: { ...air, kind: one(["low", "band"], air.kind, FIRST.air.kind) }, voices: Object.fromEntries((Object.keys(FIRST.voices) as Voice[]).map(kind => [kind, voice(kind)])) as Settings["voices"] };
 }
 
 /** What goes to the tuning: heights, who pulls at whom, and all changes there ever were, since a file keeps the note it found when it came. Only where the size of a change makes the pitch does it have one for each change. */
@@ -83,7 +87,7 @@ export function ask(files: ReadonlyMap<number, Heard>, moments: readonly Moment[
   const heights = Float64Array.from(items, ({ file, change }) => { const { place, size, used } = files.get(file)!; return by === "place" ? place : by === "file" ? 1 - size : by === "use" ? 1 - used : 1 - largeness(moments[change], file); }), often = new Float64Array(items.length); for (const list of heard) for (const i of list) often[i]++;
   let lies = (height: number): number => height; // In a week a file counts once, however often it is changed in it: that is about how often it is heard.
   if (whole) { const weeks = new Float64Array(items.length), last = new Int32Array(items.length).fill(-1); for (const { at: when, files: list } of touched) { const week = Math.floor(when / 6048e5); for (const i of list) if (last[i] !== week) { last[i] = week; weeks[i]++; } } lies = lying(heights, weeks, settings); heights.forEach((height, i) => { heights[i] = lies(height); }); }
-  return { heights, uses, heard, often, touched, tuned: on ?? (times.length ? [Math.min(...times), Math.max(...times)] : null), settings, items, lies };
+  return { heights, uses, heard, often, touched, tuned: on ?? (times.length ? times.reduce<[number, number]>(([from, until], at) => [Math.min(from, at), Math.max(until, at)], [Infinity, -Infinity]) : null), settings, items, lies };
 }
 /** Finds the pitches, unless they are known, and says what came of it. */
 export function answer({ heights, uses, heard, often, touched, tuned, settings: { steps, pulls, range, by } }: Question, known?: Float64Array): Answer {

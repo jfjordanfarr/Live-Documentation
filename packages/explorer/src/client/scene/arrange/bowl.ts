@@ -1,7 +1,7 @@
 /**
  * @file bowl.ts
  * @description Stands what a folder holds round a clearing that is open to where one comes from, so that whoever goes in has it all before them and
- * nothing of the neighbours in between. What is used most in it stands straight ahead, what uses one another stands side by side, and folders
+ * nothing of the neighbours in between. What is used most in it is drawn to the middle of the wall, straight ahead, what uses one another stands side by side, and folders
  * in it stand in the same wall with their own openings turned to the clearing. Every part of it says something: the wall is what the folder holds, how wide the clearing is says how
  * much that is, and the opening leads to its holder.
  *
@@ -13,8 +13,10 @@ import { GROW, skinAt, type Tie } from "./grow";
 import type { Door, Folder } from "./nest";
 
 type Spot = [x: number, y: number, z: number];
-/** From how many things on a folder is a wall round a clearing. */
-export const CLEARS = 7;
+/** From how many things on a folder is a wall round a clearing; and how many fewer or more it takes for one that stands to become the other, so that it does not change to and fro. */
+export const CLEARS = 7; const LATER = 2;
+/** How far the opening of a folder may be off from where it should look, before the folder turns: a wall that turns moves every file in it. */
+const SLACK = 20 * Math.PI / 180;
 /** How far round the wall goes to either side of straight ahead, in degrees; the rest is its opening. */
 const ROUND = 150 * Math.PI / 180, /** How much of the wall can be covered, since round things leave gaps. */ FILLED = 0.62, /** The air round a file and round a folder. */ ROOM = 7, WIDE = 12;
 /** How strongly things are drawn to what they are tied to, to the middle of the wall by how much they are used, and to the window they lead to. */
@@ -32,7 +34,7 @@ interface Stand { said: string; spots: Map<string, Spot>; r: number; clear: Spot
 
 /** Stands the files of one building, day after day: what stood the day before is where the next day begins. */
 export class Bowls {
-  private readonly had = new Map<string, Stand>();
+  private readonly had = new Map<string, Stand>(); /** Where the opening of each folder looks. */ private readonly looks = new Map<string, Spot>();
   /** Where each file stands, about the middle of the building. */
   lay(root: Folder, ties: readonly Tie[], sizes: ReadonlyMap<string, number>, doors: readonly Door[] = [], heights?: ReadonlyMap<string, number>): Map<string, Spot> {
     const at = new Map<string, Spot>(), chainOf = new Map<string, string[]>(), walk = (folder: Folder, chain: string[]): void => { const own = [...chain, folder.path]; for (const one of folder.units) if (one.folder) walk(one.folder, own); else chainOf.set(one.file!, own); }; walk(root, []);
@@ -46,16 +48,21 @@ export class Bowls {
     const stand = (folder: Folder, first: boolean): Stand => {
       const things = folder.units.map(({ file, folder: inner }): Thing => inner ? { key: inner.path, r: stand(inner, false).r, room: ROOM + GROW.air / 2 } : { key: file!, r: sizes.get(file!)!, room: ROOM }), own = within.get(folder.path) ?? new Map<string, number>(), index = new Map(things.map(({ key }, i) => [key, i])), pairs = [...own].map(([key, count]): [number, number, number] => { const [one, other] = key.split("\0"); return [index.get(one)!, index.get(other)!, Math.log2(1 + count)]; });
       const before = this.had.get(folder.path), said = `${things.map(({ key, r }) => `${key} ${Math.round(r)}`).join()}|${pairs.map(pair => pair.map(v => Math.round(4 * v)).join(" ")).join()}`; if (before?.said === said) { stands.set(folder.path, before); return before; }
-      const weight = things.map(({ key }) => much.get(`${folder.path}\0${key}`) ?? 0), made = things.length < 2 ? { spots: things.map((): Spot => [0, 0, 0]), clear: null } : things.length < CLEARS || filled(things, narrowest(things)) < (before ? before.clear ? STAYS : COMES_TO : ROUNDS) ? { spots: heap(things, pairs, before?.spots), clear: null } : wall(things, pairs, weight, before?.clear ? before : undefined, first ? turnedIn(things.map(({ key }) => toward.get(key))) : undefined);
+      const weight = things.map(({ key }) => much.get(`${folder.path}\0${key}`) ?? 0), made = things.length < 2 ? { spots: things.map((): Spot => [0, 0, 0]), clear: null } : things.length < (before ? before.clear ? CLEARS - LATER : CLEARS + LATER : CLEARS) || filled(things, narrowest(things)) < (before ? before.clear ? STAYS : COMES_TO : ROUNDS) ? { spots: heap(things, pairs, before?.spots), clear: null } : wall(things, pairs, weight, before, first ? turnedIn(things.map(({ key }) => toward.get(key))) : undefined);
       // About the middle of the ball round all of it.
       let c: Spot = made.clear ? [0, 0, -0.5 * Math.max(...made.spots.map(len))] : [0, 0, 0], reach = 0; for (let round = 0; round < 80; round++) { let far = 0; reach = 0; made.spots.forEach((p, k) => { const d = len(sub(p, c)) + things[k].r; if (d > reach) { reach = d; far = k; } }); const by = 0.5 / (round + 2), to = sub(made.spots[far], c); c = [c[0] + to[0] * by, c[1] + to[1] * by, c[2] + to[2] * by]; }
       const all: Stand = { said, spots: new Map(things.map(({ key }, k) => [key, sub(made.spots[k], c)])), r: reach + skinAt(heightOf(folder)), clear: made.clear && sub(made.clear, c) }; this.had.set(folder.path, all); stands.set(folder.path, all); return all;
     }; stand(root, true);
     // From the outermost in: each folder's opening is turned to the clearing it stands round, and it stays upright.
     const put = (folder: Folder, middle: Spot, open: Spot): void => {
-      const { spots, clear } = stands.get(folder.path)!, z = clear ? unit([open[0], Math.max(-0.5, Math.min(0.5, open[1])), open[2]]) : [0, 0, 1] as Spot, x = unit(cross([0, 1, 0], z)), y = cross(z, x), out = (p: Spot): Spot => [middle[0] + x[0] * p[0] + y[0] * p[1] + z[0] * p[2], middle[1] + x[1] * p[0] + y[1] * p[1] + z[1] * p[2], middle[2] + x[2] * p[0] + y[2] * p[1] + z[2] * p[2]], to = clear ? out(clear) : middle;
-      for (const { file, folder: inner } of folder.units) { const p = out(spots.get(inner?.path ?? file!)!); if (inner) { const way = sub(to, p); put(inner, p, len(way) > 1e-3 ? unit(way) : open); } else at.set(file!, p); }
+      const { spots, clear } = stands.get(folder.path)!, z = this.turned(folder.path, unit([open[0], Math.max(-0.5, Math.min(0.5, open[1])), open[2]])), x = unit(cross([0, 1, 0], z)), y = cross(z, x), out = (p: Spot): Spot => [middle[0] + x[0] * p[0] + y[0] * p[1] + z[0] * p[2], middle[1] + x[1] * p[0] + y[1] * p[1] + z[1] * p[2], middle[2] + x[2] * p[0] + y[2] * p[1] + z[2] * p[2]], to = clear ? out(clear) : middle;
+      for (const { file, folder: inner } of folder.units) { const p = out(spots.get(inner?.path ?? file!)!); if (inner) { const way = sub(to, p); /* Where its holder is a heap there is no clearing to look at, and it looks where its holder does: out. */ put(inner, p, clear && len(way) > 1e-3 ? unit(way) : open); } else at.set(file!, p); }
     }; put(root, [0, 0, 0], unit(COMES)); return at;
+  }
+  /** Where a folder looks that should look there: where it looked before, or as little away from that as will do. */
+  private turned(path: string, to: Spot): Spot {
+    const from = this.looks.get(path); let look = to; if (from) { const off = Math.acos(Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]))); if (off <= SLACK) look = from; else if (off < 3.1) { const a = Math.sin(off - SLACK) / Math.sin(off), b = Math.sin(SLACK) / Math.sin(off); look = unit([to[0] * a + from[0] * b, to[1] * a + from[1] * b, to[2] * a + from[2] * b]); } }
+    this.looks.set(path, look); return look;
   }
 }
 /** A direction of the board as the outermost folder sees it, whose opening is toward whoever comes. */
@@ -76,11 +83,11 @@ const ROUNDS = 0.6, STAYS = 0.45, COMES_TO = 0.8;
 /** The wall: everything at one distance from the clearing, as near as there is room for. */
 function wall(things: readonly Thing[], ties: readonly (readonly [number, number, number])[], weight: readonly number[], before: Stand | undefined, out: readonly (Spot | undefined)[] = []): { spots: Spot[]; clear: Spot } {
   const n = things.length, most = Math.max(1, ...weight); let R = narrowest(things); while (filled(things, R) > 1) R *= 1.04;
-  // Who was there stays where they were; who is new comes beside what they are tied to, or, where nobody was there, by how much they are used.
-  const known = things.map(({ key }) => before?.spots.get(key)), old = known.map((p): Spot | undefined => p && before!.clear ? unit(sub(p, before!.clear)) : undefined), fresh = old.filter(one => !one).length, order = things.map((_, k) => k).sort((a, b) => weight[b] - weight[a] || (things[a].key < things[b].key ? -1 : 1)), dir: Spot[] = new Array<Spot>(n); order.forEach((k, rank) => { dir[k] = old[k] ?? onWall(spiral(rank, n)); });
+  // Who was there stays where they were, seen from the clearing or, where there was none, from before the heap; who is new comes beside what they are tied to, or, where nobody was there, by how much they are used.
+  const known = things.map(({ key }) => before?.spots.get(key)), old = known.map((p): Spot | undefined => p && onWall(unit(sub(p, before!.clear ?? [0, 0, before!.r])))), fresh = old.filter(one => !one).length, order = things.map((_, k) => k).sort((a, b) => weight[b] - weight[a] || (things[a].key < things[b].key ? -1 : 1)), dir: Spot[] = new Array<Spot>(n); order.forEach((k, rank) => { dir[k] = old[k] ?? onWall(spiral(rank, n)); });
   if (before && fresh < n) for (const k of order) if (!old[k]) { const beside = ties.flatMap(([a, b]) => a === k && old[b] ? [old[b]] : b === k && old[a] ? [old[a]] : []); if (beside.length) dir[k] = onWall(unit([beside.reduce((s, p) => s + p[0], 0.02 * (k % 7)), beside.reduce((s, p) => s + p[1], 0.02 * (k % 5)), beside.reduce((s, p) => s + p[2], 0)])); }
   if (before?.clear) { const was = Math.min(...things.flatMap(({ key, r }) => { const p = before.spots.get(key); return p ? [len(sub(p, before.clear!)) - r] : []; })); /* A clearing that is a little too wide stays as wide as it is. */ if (was > R && was < 1.18 * R) R = was; }
-  const warm = before !== undefined && fresh < 0.3 * n, heat0 = !warm ? 1 : fresh ? 0.2 : 0.05, far = things.map(({ r }) => R + r), steps = Math.min(warm ? AGAIN : STEPS, Math.max(6, Math.floor(WORK / (n * n)))), mx = new Float64Array(n), my = new Float64Array(n), mz = new Float64Array(n), hits = new Int32Array(n), close: number[] = [];
+  const warm = Boolean(before?.clear) && fresh < 0.3 * n, heat0 = !warm ? 1 : fresh ? 0.2 : 0.05, far = things.map(({ r }) => R + r), steps = Math.min(warm ? AGAIN : STEPS, Math.max(6, Math.floor(WORK / (n * n)))), mx = new Float64Array(n), my = new Float64Array(n), mz = new Float64Array(n), hits = new Int32Array(n), close: number[] = [];
   let worst = 1; for (let attempt = 0; attempt < 14 && worst > 0.05; attempt++) {
     if (attempt) { R *= 1.05; things.forEach(({ r }, k) => { far[k] = R + r; }); } const rounds = attempt ? Math.min(60, steps) : steps;
     for (let s = 0; s < rounds; s++) {
