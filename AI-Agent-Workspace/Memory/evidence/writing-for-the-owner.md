@@ -76,6 +76,15 @@ Of a README written by this guide the same morning, the owner said the style was
 
 There was hardly a reason in it: 1.1 words such as "because", "so" or "which" in a hundred, where the owner explaining something has 3.0 and ripgrep's README 2.1. The sentences went in even steps, ten words each, and half of them began with "The", "It", "Each" or "This": "Each building is a program or a database. Each ball inside it is a file. Each dashed line is a call". In ripgrep's README 8 in 100 begin so. Things came in threes, paragraphs closed on a neat line, headings were questions, points had a bold word in front, and captions told what the film beside them showed. And nobody seemed to be speaking, since nothing was compared with anything outside and no opinion was given.
 
+**What two other model families heard in the README of that evening** ([GPT-6.3 Astra](../../AgentSessionHistory/2027/01/2027-01-01/Research/readmes/gpt-6.3-astra.md#6-what-to-distrust-in-the-writing-of-these-models-including-mine), [Gemini 4 Neon](../../AgentSessionHistory/2027/01/2027-01-01/Research/readmes/gemini-4-neon.md#6-cross-family-prose-diagnosis-claudes-habits-vs-my-own), January 1, each alone):
+
+- **Artificial simplicity.** "The vocabulary is small, the syntax often elaborate, the quantities spelled out and ordinary technical nouns replaced with relative clauses." Examples: "Left of it stand the files it needs", "After some minutes it lies in", "the past" for the git history, "somebody" and "whoever" nine times on one page. Use the ordinary word: search, path, history, repository, export, function. Use ordinary word order.
+- **A conspicuous narrator** in an application that is meant to be quiet. Cut sentences in which the project passes its own verdict. "Let the software supply the nouns and the reader supply the question."
+- **Quoting ourselves.** The page quoted four file headers as evidence, and the same model had written all four that month. Link to the implementation instead.
+- **Neat endings that leave something out.** A path between files was told as the fate of a password; two of its five links were only types. A pause of half a year got one cause.
+
+This applies to guides, comments, records and replies as well as to READMEs.
+
 Counting only shows where to look. Say it to one person, keep the reason in the same sentence, and compare it with something they know. [How others do it](../../AgentSessionHistory/2026/12/2026-12-31/Research/readmes/README.md)
 
 ## Before you send it
@@ -95,7 +104,9 @@ Counting only shows where to look. Say it to one person, keep the reason in the 
 - Leave out what only we know: "Nobody cares about MDMD except for us!" ([Dec 14, 2025](../../AgentSessionHistory/2025/12/2025-12-14/2025-12-14.1.md#L783))
 - Show how to check a promise. They would rather not "have folks simply take my word for it based on the readme" ([Dec 15, 2025](../../AgentSessionHistory/2025/12/2025-12-15/2025-12-15.2.md#L711)).
 
-**Sources of what the READMEs say as the owner.** A new sentence in the first person needs one too.
+**Nobody writes "I" for them.** Until January 1, 2027 this guide allowed it where there was a source, and the README said "I've told people" and "I'm making it". The owner: "The README.md has been written in the first person even though I didn't write it. Iiiiii don't love that; that doesn't align with my values as a human being personally; I did not write those lines" ([Jan 1](../../AgentSessionHistory/2027/01/2027-01-01/2027-01-01.1.md)). So nothing that is published speaks as them: no "I", no "my", no "we" that means them. Their own words may stand there as a quotation with its date.
+
+**Where the thoughts in the READMEs come from:**
 
 | In the README | They said |
 | --- | --- |

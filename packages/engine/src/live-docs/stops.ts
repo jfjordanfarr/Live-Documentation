@@ -101,6 +101,7 @@ export const READER_REASON_ENTRIES: ReadonlyArray<readonly [string, StopReasonCo
   ["imports of a path where the scan finds no file, left unread and labelled as written", "unanswered"],
   ["re-exports of everything a path offers where the scan finds no file, their names unknown", "unanswered"],
   ["paths no file in the workspace holds, left unlinked", "unanswered"],
+  ["paths of a page that a tool made, to what it made beside it and is not kept here, left unlinked", "unanswered"],
   ["loads whose path the text fixes but no file of the workspace holds, left unlinked", "unanswered"],
   ["Entity Framework models no .edmx file in reach answers, left unlinked", "unanswered"],
   ["ASMX services whose code-behind declares no class of the name, left without a door", "unanswered"],

@@ -13,7 +13,9 @@
     "packages/explorer/src/client/styles.css",
     "packages/explorer/src/client/styles/scanner.css",
     "packages/explorer/src/client/views/localView/layout-worker-entry.ts",
-    "scripts/live-documentation/bin.ts"
+    "scripts/live-documentation/bin.ts",
+    "scripts/motion-sheet/hand.mjs",
+    "scripts/motion-sheet/look.mjs"
   ],
   "exclude": [
     "AI-Agent-Workspace/**"

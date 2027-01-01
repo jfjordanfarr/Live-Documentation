@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-22. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2027-01-01. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -15,26 +15,54 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **TypeScript / JavaScript** | `tsFileFacts.ts`, `dependencies.ts`, `tsConfig.ts`, `heuristics/routes.ts`, `heuristics/dom.ts`, `heuristics/writtenText.ts` | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | TypeScript compiler API, JSDoc, imports, re-exports, literal `import()`, script HTTP route calls, DOM links |
 | **C#** | `csharp.ts`, `csharp.dependencies.ts`, `csharp.minimalApis.ts`, `csharp.xmldoc.ts` | `.cs` | `web-tree-sitter`; compiler-order type/inheritance/alias resolution, XML docs & compiler-verified `cref` doc references, config/WCF/reflection/Hangfire links, Web API / MVC / Minimal API / SignalR endpoints, LINQ to SQL & EF attributes, SQL string & bare stored-procedure bindings |
 | **ASP.NET Markup & Services** | `aspnet.ts` | `.aspx`, `.ascx`, `.master`, `.cshtml`, `.razor`, `.asmx`, `.svc` | Code-behind (`CodeBehind` / `CodeFile`), `<script src>` (`~/` from project root or ASP.NET Core `wwwroot`), element IDs, ASMX `[WebService]` bindings, `.svc` `Service=` / `Factory=` WCF host resolution, comment stripping |
-| **.NET Config** | `dotnetConfig.ts` | `.config` | `appSettings` keys, connection strings, EF `.edmx` metadata links, WCF service/client endpoints (including IIS empty-address bindings), `packages.config` |
+| **.NET Config** | `dotnetConfig.ts` | `.config` | `appSettings` keys, connection strings, EF `.edmx` metadata links, WCF service/client endpoints (including IIS empty-address bindings), the classes that providers, modules, handlers and section readers name through `type` (since 2027-01-01), `packages.config` |
 | **.NET Designers** | `designers.ts` | `.xsd`, `.dbml`, `.edmx` | Typed DataSets (`IsDataSet`), LINQ to SQL models, and Entity Framework storage models wired to SQL tables/views/procedures/functions |
 | **.NET Projects & Solutions** | `project.ts`, `solution.ts`, `dotnetProjects.ts`, `dotnetSolutions.ts` | `.csproj`, `.vbproj`, `.fsproj`, `.sln`, `.slnx` | Project kind (`library`/`program`/`web`), project/package/assembly references, solution-to-project scoping |
 | **SQL (T-SQL, SQLite, PL/SQL)** | `sql.ts`, `sqlDatabases.ts` | `.sql`, `.sqlproj` | Procedures, tables, views, functions, types, sequences (`CREATE [OR ALTER]`, `IF NOT EXISTS`), T-SQL schema binding order, `.sqlproj` database scoping, linked-server contracts |
 | **PowerShell** | `powershell.ts`, `powershell.builtins.ts` | `.ps1`, `.psm1`, `.psd1` | `web-tree-sitter` (patched grammar in `packages/engine/grammars/powershell`); functions/filters/workflows/classes/enums, comment-based help, `Export-ModuleMember`, dot-sources, `Import-Module`, `#requires`, loaded-else-unique function calls, SQL strings & `CommandType.StoredProcedure`, module manifests |
 | **Python** | `python.ts`, `python.docstring.ts` | `.py` | `web-tree-sitter`; classes/functions/members, NumPy/Google/reST docstrings, package & `__init__.py` re-export resolution, `TYPE_CHECKING` |
 | **Java** | `java.ts`, `java.javadoc.ts` | `.java` | `web-tree-sitter`; types/nested types/members, Javadoc (`@param`, `@return`, `@throws`, `@see`, `{@link}`), javac-order package/import resolution |
-| **Go** | `go.ts` | `.go` | `web-tree-sitter`; exported declarations/methods/fields, doc comments, `go.mod` module resolution, same-package file sharing |
-| **Rust** | `rust.ts`, `rust.rustdoc.ts` | `.rs` | `web-tree-sitter`; public items/impls/traits/variants, rustdoc (`# Arguments`, `# Returns`, `# Errors`, `# Panics`), Cargo crate-root module tree from the targets a manifest names (`[[bin]]`, `[[test]]`, `[lib]`) and the conventional ones, `use` re-exports, and a `use` of the 2015 edition from the crate root |
+| **Go** | `go.ts` | `.go` | `web-tree-sitter`; exported declarations/methods/fields, doc comments, `go.mod` module resolution into the file's own module and into a required module the workspace holds (by `replace`, or by the path its own `go.mod` gives; since 2027-01-01), same-package file sharing |
+| **Rust** | `rust.ts`, `rust.rustdoc.ts` | `.rs` | `web-tree-sitter`; public items/impls/traits/variants, rustdoc (`# Arguments`, `# Returns`, `# Errors`, `# Panics`), Cargo crate-root module tree from the targets a manifest names (`[[bin]]`, `[[test]]`, `[lib]`) and the conventional ones, `use` re-exports, `extern crate` under the name it is given (since 2027-01-01), and a `use` of the 2015 edition from the crate root |
 | **C / C++** | `c.ts` | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.inl` | `web-tree-sitter` (C++ grammar); non-`static` file-scope declarations, class members, Doxygen, measured `#include` resolution (`include/` and `src/` ancestors) |
 | **Ruby** | `ruby.ts` | `.rb` | Hand-written scanner; classes/modules/methods, `require` / `require_relative` (comment-guarded) |
 | **HTML / CSS / JSON** | `html.ts`, `css.ts`, `webPaths.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, each address read as a browser reads it and found without regard to case or escapes, JSON key paths (`:`), `package.json` manifest & entries |
 | **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
+| **reStructuredText** | `restructuredText.ts`, `restructuredText.inline.ts` | `.rst` | Hand-written, block by block and mark by mark as docutils reads them; titles as symbols at the level their marks came in, docutils' ids as their addresses, the first settled paragraph as file description, and the files that its directives, `:doc:`, `:download:` and relative addresses name. A `toctree` entry and `:doc:` name a document without its ending, looked for as `.rst`, `.md`, `.txt`, `.markdown`, `.ipynb`; `:glob:` takes `.rst` alone. A path from `/` is read from the folder with `conf.py`. |
+| **AsciiDoc** | `asciidoc.ts` | `.adoc`, `.asciidoc` | Hand-written, line by line as Asciidoctor reads them; titles of one line and of two, attributes the document sets, `include::` even inside a listing (it is how AsciiDoc shows a file of code), pictures under `imagesdir`, and the addresses of a module of Antora |
+| **Plain-Text Documents** | `plainText.ts` | `README`, `LICENSE`, `COPYING`, `NOTICE`, `CHANGELOG`, `AUTHORS`, `CONTRIBUTING`, with no extension or `.txt`, and with a suffix (`LICENSE-MIT`) | The first paragraph that says something; no symbols and no links |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
+
+What the readers of documents share, what a title becomes, where a path leads and when a file is said to be missing, is in [`documents.ts`](../../packages/engine/src/live-docs/adapters/documents.ts).
+
+## What does a document name?
+
+A guide in reStructuredText names files in more ways than a link, and the scan follows those the text settles by itself. Requests' `docs/api.rst` holds `.. autoclass:: requests.adapters.HTTPAdapter`, and a line leads from there to the class in `src/requests/adapters.py`: the Python reader is asked where an import of that name would lead, from each folder above the document and its `src`, the nearest first ([`pythonOriginOf`](../../packages/engine/src/live-docs/adapters/python.ts)). A module that is not found there is somebody else's, and nothing is said of it.
+
+Not followed, and so no line: a label that another document defines (`:ref:`, `<<place>>`), a name that Sphinx looks up among what documents describe (`:class:`, `:c:func:`), what `autosummary` lists, what stands in a directive that only a project's own extension knows, and an address with a substitution or an attribute that the document does not set. A paragraph with such a substitution in it is no description either, since what it says is not in the text.
+
+Held to docutils and Sphinx, and to Asciidoctor, by [`documents.oracle.test.ts`](../../tests/integration/live-docs/documents.oracle.test.ts) over the [documents kept for it](../../tests/integration/fixtures/documents/SOURCES.md), and by `npm run oracle:documents` over any folder. On January 1, 2027 it was run over the documents of seven projects (`automodule` left out, which Sphinx answers only by running the code):
+
+| Documents | Files | Titles | Links | Differences |
+| --- | --- | --- | --- | --- |
+| Requests, libuv, bedtools | 110 | 741 | 245 | 0 |
+| Flask | 78 | 462 | 193 | 0 |
+| Python 3.14 | 525 | 5,143 | 630 | 0 |
+| Sphinx 9.1 | 154 | 1,143 | 248 | 1: a title inside what a directive describes |
+| docutils | 60 | 1,384 | 86 | 0 |
+| Git 2.51 (AsciiDoc) | 920 | 3,864 | 264 | titles of 4 documents, no link: one stands under a condition, one behind an include that the comparison leaves empty, and two documents are in an older AsciiDoc, which Asciidoctor itself reads otherwise than it was meant |
 
 ## Script imports
 
 For a bare import such as `@app/model`, the scanner asks TypeScript to resolve the name if the nearest visible `tsconfig.json` supplies `paths` or `baseUrl`. TypeScript follows `extends` and chooses between exact names, wildcards and ordered alternatives. The same reader supplies compiler options to the package manifest adapter. Only files kept in the scan can answer these queries. A later scan resolves imports again even when it reuses a source file's cached syntax.
 
 The scanner does not infer aliases from common folder names or run bundler configuration. A project selected only through a custom build command may differ from the nearest visible configuration. Relative imports still use the scanner's filename and index-file rules.
+
+An import by the name of another package of the same workspace is followed through that package's `package.json`, and from the built file it names back to the source ([nodePackages.ts](../../packages/engine/src/live-docs/nodePackages.ts)). Since 2027-01-01 that includes packages built once for each kind of module (`dist/esm`, `dist/cjs`). Where only a build writes the file, as with a parser generated from a grammar, the import leads to the `package.json` itself. Before, such an import was listed as a package from elsewhere, and a repository's own packages could look unrelated.
+
+## Do the packages that name each other have a line between their files?
+
+A manifest says which packages of a repository use which. The readers of the code find the same uses on their own, so each checks the other. On January 1, 2027 the comparison found four gaps in five repositories: ripgrep's library `grep`, which consists of six `extern crate` lines, was connected to none of the six crates it joins. [The comparison and what it mended](../../AI-Agent-Workspace/AgentSessionHistory/2027/01/2027-01-01/Research/packages/README.md) has the script and the counts.
 
 ## Which page does a script read?
 
@@ -57,6 +85,7 @@ A reader that looks for a file by its path and finds none says so ([`missingFile
 - **It says it of** a relative address in a page, a style sheet or a document whose last part has a file's ending (`css/gone.css`), a script's relative import, a project that a project or a solution names, a page directive's path, and a PowerShell load from the script's own folder.
 - **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, an ASP.NET handler (`WebResource.axd`), a C or C++ `#include` (the compiler's search path is not in the text), or a package.
 - **An address from the top of a site** (`/vendor/jquery.js`) is looked for in each folder above the page and in the usual roots (`public`, `wwwroot`). Where it is not found it counts as a value known at runtime, since no file here says where the top is.
+- **A document named without its ending** (`toctree`, `:doc:`) is said to be missing by the path Sphinx looks for first, `guide/gone.rst`. In reStructuredText and AsciiDoc a page (`api.html`) that is not there is one of the site made from the documents, and is not said to be missing; nor is a picture of an AsciiDoc document that does not say where its pictures lie (`imagesdir`).
 - **Case and escapes.** `Images/Logo.PNG` finds `images/logo.png` where one file matches, and `my%20logo.png` finds `my logo.png`. Where two files differ by case alone, neither is linked.
 - **A path that the leave-out list leaves out** is counted and never named, as everywhere.
 
@@ -103,6 +132,7 @@ A row's address is its file and its name, and where another row of the file has 
 | PowerShell | the enclosing named functions | none |
 | Go, Rust, Python | the receiver, the enclosing scope or the class | none yet |
 | Markdown | the enclosing headings' stateless GitHub slugs, joined by `.` (non-positional) | none |
+| reStructuredText and AsciiDoc | the enclosing titles' addresses as docutils and Asciidoctor make them, joined by `.` (non-positional) | none |
 | SQL and the other readers | none | none |
 
 Parameter types are kept reduced, never as written: type names and their shape (array, generic arguments, optional, pointer or reference), the last segment of a qualified name, a literal as its base type, an inline object as `{}`, a function type as `function`. A dot stands only as the three of a variable tail (`String...`); a list holding any other dot is not kept, so no reader can hand on a qualified name or a module path by mistake. No parameter name, default, attribute, comment or module path is kept, and a list is never cut short or stood for by a hash; [row-facts.test.ts](../../packages/engine/src/live-docs/adapters/row-facts.test.ts) holds each reader to it and [the left-out fixture](../../tests/integration/live-docs/left-out-fixture.ts) plants an overload typed by an import of a left-out file.

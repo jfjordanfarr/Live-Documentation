@@ -4743,7 +4743,7 @@ export async function resolveWorkspaceTypes(
   fileIndex: WorkspaceFileIndex | undefined,
   qualifiedName: string,
   fromFile: string,
-  role: "contract" | "service" = "contract"
+  role: "contract" | "service" | "type" = "contract"
 ): Promise<{ targets: ResolvedTypeTarget[]; reason?: string }> {
   beginRun(fileIndex);
   const table   = await typeTable(workspaceRoot, fileIndex);
@@ -4752,12 +4752,14 @@ export async function resolveWorkspaceTypes(
 }
 
 /** The declarations a type named as text in a file of another kind stands for ({@link resolveWorkspaceTypes}), as records of the table. */
-function textTypeRecords(table: TypeTable, qualifiedName: string, fromFile: string, role: "contract" | "service"): { records: TypeRecord[]; reason?: string } {
+function textTypeRecords(table: TypeTable, qualifiedName: string, fromFile: string, role: "contract" | "service" | "type"): { records: TypeRecord[]; reason?: string } {
   const { name, arity, assembly } = textTypeName(qualifiedName);
   // WCF loads a configuration's service and contract types from the program's own assemblies, those its output holds;
   // a contract that writes `[ServiceContract(ConfigurationName = "…")]` is named by that for `<endpoint contract>`,
   // while `<service name>` still names the service class by its CLR type name.
   const byType = (table.byQualifiedName.get(name) ?? []).filter((record) => record.type.arity === arity);
+  // The `type` of a provider, a module or a handler is its CLR name and nothing else.
+  if (role === "type") return nearestFor(fromFile, table.reach, assembly, true)(byType);
   // A partial type whose `[ServiceContract(ConfigurationName)]` or `[ServiceBehavior(ConfigurationName)]` sits on one
   // half overrides the CLR name for every half in the same project.
   const keyOf = (record: TypeRecord): string => `${table.reach.projectOf(record.file) ?? ""}\u0000${record.type.qualifiedName}`;

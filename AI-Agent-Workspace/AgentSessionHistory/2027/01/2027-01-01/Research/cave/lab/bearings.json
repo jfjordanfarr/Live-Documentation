@@ -1,0 +1,200 @@
+[
+ {
+  "page": "grape",
+  "folder": "lib/grape",
+  "things": 39,
+  "real": [
+   27,
+   26
+  ],
+  "model": [
+   26,
+   31
+  ],
+  "turned": 30,
+  "lift": [
+   0.56,
+   0.35
+  ]
+ },
+ {
+  "page": "grape",
+  "folder": "lib/grape/exceptions",
+  "things": 30,
+  "real": [
+   15,
+   19
+  ],
+  "model": [
+   18,
+   21
+  ],
+  "turned": 15,
+  "lift": [
+   0.56,
+   0.12
+  ]
+ },
+ {
+  "page": "grape",
+  "folder": "lib/grape/util",
+  "things": 19,
+  "real": [
+   12,
+   13
+  ],
+  "model": [
+   13,
+   13
+  ],
+  "turned": 15,
+  "lift": [
+   0.56,
+   0.56
+  ]
+ },
+ {
+  "page": "nvda",
+  "folder": "nvdaHelper/remote",
+  "things": 40,
+  "real": [
+   18,
+   22
+  ],
+  "model": [
+   23,
+   27
+  ],
+  "turned": -15,
+  "lift": [
+   0.56,
+   0.12
+  ]
+ },
+ {
+  "page": "nvda",
+  "folder": "nvdaHelper/local",
+  "things": 23,
+  "real": [
+   10,
+   9
+  ],
+  "model": [
+   13,
+   13
+  ],
+  "turned": 0,
+  "lift": [
+   0.56,
+   0.75
+  ]
+ },
+ {
+  "page": "bugnet",
+  "folder": "src/BugNET_WAP/UserControls",
+  "things": 60,
+  "real": [
+   18,
+   19
+  ],
+  "model": [
+   20,
+   22
+  ],
+  "turned": 0,
+  "lift": [
+   0.56,
+   0.12
+  ]
+ },
+ {
+  "page": "bugnet",
+  "folder": "src/BugNET_WAP/Templates/Html",
+  "things": 52,
+  "real": [
+   12,
+   18
+  ],
+  "model": [
+   17,
+   20
+  ],
+  "turned": 30,
+  "lift": [
+   0.56,
+   0.75
+  ]
+ },
+ {
+  "page": "bugnet",
+  "folder": "src/BugNET_WAP/Templates/Text",
+  "things": 52,
+  "real": [
+   23,
+   28
+  ],
+  "model": [
+   26,
+   32
+  ],
+  "turned": 0,
+  "lift": [
+   0.56,
+   0.12
+  ]
+ },
+ {
+  "page": "t3code",
+  "folder": "packages/provider-cursor/src/server",
+  "things": 43,
+  "real": [
+   0,
+   0
+  ],
+  "model": [
+   26,
+   30
+  ],
+  "turned": -30,
+  "lift": [
+   0.56,
+   0.75
+  ]
+ },
+ {
+  "page": "t3code",
+  "folder": "packages/provider-opencode/src/server",
+  "things": 33,
+  "real": [
+   0,
+   0
+  ],
+  "model": [
+   20,
+   19
+  ],
+  "turned": -30,
+  "lift": [
+   0.56,
+   0.56
+  ]
+ },
+ {
+  "page": "t3code",
+  "folder": "packages/provider-acp-registry/src/server",
+  "things": 30,
+  "real": [
+   1,
+   0
+  ],
+  "model": [
+   14,
+   18
+  ],
+  "turned": 30,
+  "lift": [
+   0.56,
+   0.75
+  ]
+ }
+]

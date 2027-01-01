@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { landmarkStory, stirsOf } from "./landmarks";
+import { landmarkStory, largestOf, sizeOf, stirsOf } from "./landmarks";
 import type { SceneData, SlimWhen } from "./payload";
 import { stopOf } from "./place";
 
@@ -12,6 +12,15 @@ const data = {
   systems: [{ name: "shop", nest: { p: "shop" } }, { name: "bank", nest: { p: "bank" } }],
   moments: [{ at: june(4) + 5, words: "Add a line", came: [], changed: [3], left: [], lines: [2] }, { at: june(5) - 9, words: "Pay at a bank", came: [3, 4], changed: [], left: [], lines: [200, 100] }, { at: june(9) - 9, words: "Write the cart anew", came: [], changed: [0, 1], left: [], lines: [300, 200] }]
 } as unknown as SceneData;
+
+describe("the change that a day is told by", () => {
+  const large = { came: [0], changed: [1, 2], left: [], lines: [200, 30, 4] }, small = { came: [], changed: [2, 3], left: [], lines: [9, 1] }, bare = { came: [4], changed: [], left: [5] };
+  it("is its largest, and for a file that is held the one that touched that file most", () => {
+    expect(largestOf([0, 1, 2], [large, small, bare])).toBe(0); expect(largestOf([1, 2], [large, small, bare], file => file === 2)).toBe(1); expect(largestOf([0, 1], [large, small], file => file === 2)).toBe(1); expect(largestOf([0, 1], [large, small], file => file === 1)).toBe(0);
+    expect(largestOf([0, 1, 2], [large, small, bare], file => file === 9)).toBe(-1); expect(largestOf([], [large])).toBe(-1); expect(Math.round(sizeOf(large))).toBe(234); expect(sizeOf(bare)).toBe(2);
+  });
+  it("counts a file whose lines are not known to have changed, such as a picture", () => { expect(largestOf([0], [{ came: [], changed: [7], left: [], lines: [0] }], file => file === 7)).toBe(0); });
+});
 
 describe("the story of a history that nobody wrote", () => {
   const story = landmarkStory(data)!, steps = story.steps.map(({ when, held, words }) => [when, held, words]);

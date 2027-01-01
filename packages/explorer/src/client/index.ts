@@ -27,6 +27,7 @@ import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/boar
 import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { commitAt, commitCount, timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
+import { filesWithGaps, notReadWords } from "@live-documentation/engine/live-docs/pathfind";
 import type { StopReasonCode } from "@live-documentation/engine/live-docs/stops";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -52,13 +53,12 @@ import { momentGround, todayGround, type PathGround } from "./history/moment-pat
 import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources";
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
-import { renderMarkdown } from "./markdown";
 import { missingOnMap, withMissing } from "./missing-files";
 import { activePalette, whenPaletteChanges } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
-import { CHANGED_ICON, CONNECTIONS_ICON, FLOW_ICON, FROM_ABOVE_ICON, iconButton, SHARE_ICON, SOUND_ICON, STRUCTURE_ICON, TELL_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "./panels/icon-button";
+import { CHANGED_ICON, CONNECTIONS_ICON, FLOW_ICON, FROM_ABOVE_ICON, iconButton, MOON_ICON, SHARE_ICON, SOUND_ICON, STRUCTURE_ICON, TELL_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { isEditableKeyboardTarget, localMapHelpHtml, sceneHelpHtml } from "./panels/map-help";
 import { createNameLine, type Named, type NameLine } from "./panels/name-line";
@@ -111,11 +111,14 @@ import { createOwnSettings, sharedDisplayChanges } from "./persistence/own-setti
 import { placeOf } from "./persistence/place";
 import { readPlainAddress } from "./persistence/plain-address";
 import { beyondCode, extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
+import { renderDocumentText } from "./reader-document";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { readSceneAddress } from "./scene/address";
+import { graphicsPanel } from "./scene/graphics-panel";
 import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
 import { sceneLegendRows } from "./scene/legend";
+import type { Asked } from "./scene/page";
 import type { SceneData } from "./scene/payload";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
@@ -522,7 +525,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!hasBundledDoc(docPath)) return undefined;
     let cached = docSectionCache.get(docPath);
     if (!cached) {
-      const html = renderMarkdown(bundledMarkdown![docPath]);
+      const html = renderDocumentText(docPath, bundledMarkdown![docPath], files[docPath]);
       const ids = new Set<string>();
       for (const match of html.matchAll(/<h[1-6]\s+id="([^"]+)">/gu)) {
         ids.add(match[1].replace(/&amp;/gu, "&").replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'"));
@@ -2050,10 +2053,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     cleanups.push(() => addFolderLot.dispose());
   }
   /** The way between the board and the insides of its buildings: the plan in 2D and the room in 3D (views/passageStage.ts). */
+  /** Until when the bars turn from light to dark or back. */
+  let lightTurns = 0;
   /** While the scene has the 2D map laid out for a file one is on the way to. */
   let leadsDown = false;
   /** Whether one stands out on the light board in the scene. */
-  let outdoors = false;
   /** The subject the scene has last been led to, or was asked to pass over: drawing anew leads nobody back there. */
   let ledTo: string | undefined;
   /** Brings a file or a folder to the eye in the one scene, where that is what one sees; says whether it did. */
@@ -2135,8 +2139,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         renderCurrentView("change");
       } finally {
         leadsDown = false;
-        // The map is laid out out of sight: the bars stay as light as what one sees meanwhile.
-        document.body.classList.toggle("world-active", outdoors);
       }
     },
     subject: () => state.selectedNode?.id,
@@ -2162,7 +2164,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view === "map" && state.perspective === "2d") requestAnimationFrame(() => requestAnimationFrame(() => localView.restand()));
     },
     // The page's bars are as light as what one sees, as they are on the World Map and in the maps there are.
-    outside: yes => { outdoors = yes; document.body.classList.toggle("world-active", yes); },
+    outside: yes => {
+      if (document.body.classList.contains("world-active") === yes) return;
+      document.body.classList.add("light-turns"); clearTimeout(lightTurns); lightTurns = window.setTimeout(() => document.body.classList.remove("light-turns"), 480);
+      document.body.classList.toggle("world-active", yes);
+    },
     changed: () => persistExploration(),
     front: live => {
       document.body.classList.toggle("scene-flat", live);
@@ -2647,6 +2653,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
   // What only the scene has: a look from another side, what a change touched, and sound (scene/page.ts).
   const turnLeftButton = iconButton("Turn left", TURN_LEFT_ICON), turnRightButton = iconButton("Turn right", TURN_RIGHT_ICON), fromAboveButton = iconButton("Look straight down", FROM_ABOVE_ICON);
+  const skyButton = iconButton("Dark board", MOON_ICON); skyButton.title = "Dark board (D)"; skyButton.addEventListener("click", () => { worldMapView.toggleTheme(); syncPerspectiveControls(); });
   const changedButton = iconButton("What changed", CHANGED_ICON), soundButton = iconButton("Sound", SOUND_ICON);
   turnLeftButton.title = "Turn left (Q)"; turnRightButton.title = "Turn right (E)"; fromAboveButton.title = "Look straight down, or back (T)";
   soundButton.classList.add("sound-button");
@@ -2655,24 +2662,24 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   fromAboveButton.addEventListener("click", () => scene?.ask?.above());
   changedButton.addEventListener("click", () => scene?.ask?.changed(!scene.shown?.changed));
   soundButton.addEventListener("click", () => scene?.ask?.sound(!scene.shown?.sound));
-  const wishSelect = requireElement<HTMLSelectElement>("scene-wish"), belowSwitch = requireElement<HTMLButtonElement>("scene-below");
-  wishSelect.addEventListener("change", () => scene?.draw(wishSelect.value as Parameters<InExplorer["draw"]>[0]));
+  const belowSwitch = requireElement<HTMLButtonElement>("scene-below"), graphics = graphicsPanel(requireElement("scene-graphics"), () => scene?.going ?? null, wish => scene?.draw(wish));
   belowSwitch.addEventListener("click", () => scene?.ask?.below(!scene.shown?.below));
   /** The dock while the scene is shown: the same buttons in the same places, with only those that have something to do where one is. */
   function syncSceneDock(): void {
     const shown = scene?.on ? scene.shown : null, front = inScene();
     perspectiveControls.setAttribute("aria-label", shown ? "The map" : "Local Map layout and representation");
     for (const button of [turnLeftButton, turnRightButton, fromAboveButton]) button.hidden = !front || !shown || shown.inside;
+    skyButton.hidden = !front || !shown;
+    skyButton.setAttribute("aria-pressed", String(worldMapView.theme() === "dark"));
     soundButton.hidden = !shown;
     changedButton.hidden = !shown || shown.changed === null;
-    for (const id of ["scene-wish-row", "scene-below-row"]) requireElement(id).hidden = !shown;
+    requireElement("scene-below-row").hidden = !shown; graphics.sync();
     requireElement("scene-legend").hidden = !front;
     for (const id of ["local-legend", "spatial-legend"]) requireElement(id).classList.toggle("scene-hidden", front);
     if (!shown || !scene) return;
     soundButton.setAttribute("aria-pressed", String(shown.sound));
     soundButton.title = shown.sound ? "Sound off (M)" : "Sound: hear what changes, and how one moves (M)";
     changedButton.setAttribute("aria-pressed", String(shown.changed === true));
-    wishSelect.value = scene.wish;
     belowSwitch.setAttribute("aria-checked", String(shown.below));
     historyButton.hidden = shown.time === null;
     historyButton.setAttribute("aria-pressed", String(shown.time === true));
@@ -2710,7 +2717,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     element.append(...buttons);
     return element;
   };
-  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(turnLeftButton, turnRightButton, fromAboveButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
+  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(turnLeftButton, turnRightButton, fromAboveButton, skyButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
     group(spatialStructureButton, spatialFlowButton), group(showConnectionsButton, changedButton), group(historyButton, soundButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
@@ -2722,12 +2729,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     crumbView: () => (state.view === "sources" ? viewBehindSources : state.view),
     subject: frameSubject,
     counts: () => fullStatsText,
-    worldTheme: bundle.board
-      ? {
-          isDark: () => worldMapView.theme() === "dark",
-          toggle: () => worldMapView.toggleTheme()
-        }
-      : undefined,
     onWorld: () => {
       closeKnowledgeCenter(false, { navigate: false });
       throughRoom(left => {
@@ -2827,6 +2828,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // Where somebody stood in the scene is said beside the code. A code that says nothing of it was made on the maps there were.
     const stood = scene ? readSceneAddress(`?${beyondCode(typed)}`) : null;
     if (scene && stood) {
+      // Whoever sends what they see sends its light with it, and whether every connection is drawn. Nothing of that becomes the reader's own.
+      const { board: light, connections } = reading.payload.look ?? {};
+      if (light && bundle.board) worldMapView.showTheme(light);
+      if (connections?.world !== undefined) { worldMapView.showConnections(connections.world); if (scene.on) scene.ask?.lines(connections.world); }
       scene.stand(stood);
       if (!scene.on) scene.turn(true);
       announce("Opened shared view");
@@ -2861,8 +2866,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const snapshotCode = packLink(pendingCompareFallback ? pendingCompareFallback(resolved) : pageLink(resolved));
     const link = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
       s: snapshotCode, view: null, mode: null, layout: null, node: null, dir: null
-    }) : null, shareLink = link && (scene?.address(link) ?? link);
-    return { snapshotCode, ...(inScene() ? { beyond: new URL(scene!.address("https://live-docs.invalid/")).search.slice(1) } : {}), shareLink, absentNames: collectArrivalAbsentNames() };
+    }) : null, shareLink = link && (scene?.shared(link) ?? link);
+    return { snapshotCode, ...(inScene() ? { beyond: new URL(scene!.shared("https://live-docs.invalid/")).search.slice(1) } : {}), shareLink, absentNames: collectArrivalAbsentNames() };
   };
   const shareButton = iconButton("Share view", SHARE_ICON);
   shareButton.id = "share-view-btn";
@@ -2929,7 +2934,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       more.append(button);
     } else actionsUtilsEl.insertBefore(button, appearanceTrigger?.parentElement === actionsUtilsEl ? appearanceTrigger : null);
     // Whoever was in it last, or came by a link to it, is in it once the page has drawn what it opened with.
-    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin ? 0 : 300);
+    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin || scene.coming ? 0 : 300);
   }
   if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
     actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
@@ -4319,7 +4324,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /** Once a plan and the hand over it have both been still for a while its room is made ready, so that the way through it waits for nothing. */
   function makeRoomSoon(): void {
     window.clearTimeout(roomTimer);
-    if (state.view !== "map" || state.perspective !== "2d" || !roomsLead()) return;
+    // In the one scene nobody goes from a plan into that room.
+    if (scene?.on || state.view !== "map" || state.perspective !== "2d" || !roomsLead()) return;
     roomTimer = window.setTimeout(() => {
       if (performance.now() - handMoved < STILL_HAND_MS) { makeRoomSoon(); return; }
       whenIdle(() => { if (state.view === "map" && state.perspective === "2d" && !document.hidden) makeRoom("", false); }, 2_000);
@@ -4675,7 +4681,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       // shortest connection, and its tooltip what it is not; the wording is the owner's to settle.
       const from = carriesQuestion() && !isReference(origin) && origin.kind === "folder" ? thingOfFolder(origin.path) : undefined;
       const to = from && !isReference(target) && target.kind === "folder" ? thingOfFolder(target.path) : undefined;
-      const found = from && to ? `One shortest connection between ${from} and ${to}: ${drawn.length} files` : `Path found: ${drawn.length} files`;
+      // Where several paths are equally short the first is drawn, and the report says how many there are.
+      const many = result.shortestPaths > 1 ? result.shortestPaths.toLocaleString("en-US") : "";
+      const ways = many ? ` · one of ${many} equally short` : "";
+      const found = from && to ? `One ${many ? `of ${many} shortest connections` : "shortest connection"} between ${from} and ${to}: ${drawn.length} files` : `Path found: ${drawn.length} files${ways}`;
       const limited = result.unproved.length > 0 || (!!pathReference && !!shownMoment);
       const reason = shownMoment ? "History omits reference rows"
         : result.unproved.length > 1 ? "The scan can’t confirm this pair of rows"
@@ -4716,13 +4725,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // Nothing drawn: a path shown before leaves, and the status says why
     clearPathResult(draw);
 
-    searchBar.setStatus(
-      result.maxDepthReached
-        ? `No path found within ${Math.max(0, ground.nodesById.size - 1)} hops either way (searched ${result.searchedNodes} files)`
-        : `No path found either way (searched ${result.searchedNodes} files)`,
+    // No path is no proof that nothing connects: where something went unread on the way, the report says on how many
+    // files, and its tooltip what it was, in the command line's own words.
+    const { notRead } = result.route, gaps = notRead ? filesWithGaps(notRead).size : 0;
+    const searched = `(searched ${result.searchedNodes} files${gaps ? `, ${gaps} with something unread` : ""})`;
+    const said = searchBar.setStatus(
+      result.maxDepthReached ? `No path found within ${Math.max(0, ground.nodesById.size - 1)} hops either way ${searched}` : `No path found either way ${searched}`,
       "error",
       reportAt()
     );
+    if (notRead && gaps) said.title = notReadWords(notRead, "a path could pass through").join("\n");
     if (draw) renderCurrentView("show");
   };
 
@@ -4866,7 +4878,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   if (webglKnown() === false) withholdThreeDLayout(WEBGL_REFUSED);
   threeDControlsBuilt = true;
   // A page that arrived in 2D asks once it is idle after its first picture, or within three seconds whatever happens.
-  if (webglKnown() === undefined) whenIdle(() => { threeDOffered(); }, 3_000);
+  if (webglKnown() === undefined && !scene?.asked) whenIdle(() => { threeDOffered(); }, 3_000);
 
   tellStory(storyOf(initialResolved?.story), initialResolved?.held.length ?? 0);
   // Record the actual initial subject and reader before arming history, including plain and remembered entry links.
@@ -5928,7 +5940,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     passage.follow();
     if (state.view === "world") {
       clearRowComparisonOverlay();
-      worldMapView.render();
+      // Where the page opens on the one scene no other map stands there before it.
+      if (!scene?.coming) worldMapView.render();
       return;
     }
     if (graphData.nodes.length === 0) {
@@ -6056,17 +6069,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   // Lazy Gamepad API support: zero polling when no controller is connected; activates on `gamepadconnected`.
+  // In the one scene one walks with the left stick and looks with the right one; its 2D map answers as it does elsewhere.
+  const room = (): Asked | null => scene?.on && !scene.flat ? scene.ask : null, onMap2d = (): boolean => scene?.on ? scene.flat : state.perspective === "2d";
   const gamepad = createGamepadController({
-    isActive: () => state.view === "map",
+    isActive: () => scene?.on === true || state.view === "map",
+    onEnter: () => room()?.act(true),
     onLeftStick: (x, y, dtSec) => {
-      if (state.perspective === "2d") {
+      const own = room(); if (own) { own.push(x * 0.9 * dtSec, y * 0.9 * dtSec); return; }
+      if (onMap2d()) {
         localView.panBy(-x * 780 * dtSec, -y * 780 * dtSec);
       } else if (state.perspective === "3d") {
         forceGraphView.orbitBy(x * 2.1 * dtSec, y * 1.6 * dtSec);
       }
     },
     onRightStick: (x, y, dtSec) => {
-      if (state.perspective === "2d") {
+      const own = room(); if (own) { if (x) own.orbit(-x * 1.9 * dtSec, 0); if (y) own.near(Math.exp(y * 1.5 * dtSec)); return; }
+      if (onMap2d()) {
         if (Math.abs(y) > 0) localView.zoomByFactor(Math.exp(-y * 1.4 * dtSec));
         if (Math.abs(x) > 0) localView.panBy(-x * 420 * dtSec, 0);
       } else if (state.perspective === "3d") {
@@ -6075,7 +6093,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     },
     onStepShoulder: delta => {
-      if (activePathHops.length > 0) {
+      if (scene?.on && activePathHops.length === 0) scene.ask?.step(delta);
+      else if (activePathHops.length > 0) {
         stepActivePath(delta);
       } else if (historyControl.isOpen()) {
         const btn = document.querySelector<HTMLButtonElement>(
@@ -6085,16 +6104,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     },
     onDpad: (dx, dy) => {
-      if (activePathHops.length > 0 && dx !== 0) {
+      const own = room(); if (own) own.walk(dx, dy);
+      else if (activePathHops.length > 0 && dx !== 0) {
         stepActivePath(dx > 0 ? 1 : -1);
-      } else if (state.perspective === "2d") {
+      } else if (onMap2d()) {
         if (!localView.walk(dx, dy)) localView.panBy(-dx * 160, -dy * 160);
       } else if (state.perspective === "3d") {
         forceGraphView.orbitBy(dx * 0.2, dy * 0.2);
       }
     },
     onPrimary: () => {
-      const focused = document.activeElement;
+      const focused = document.activeElement, own = room();
+      if (own && (!focused || focused === document.body || focused.shadowRoot)) { own.act(false); return; }
       if (focused instanceof SVGElement) {
         focused.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
         return;
@@ -6116,7 +6137,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       (document.activeElement ?? window).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     },
     onFit: () => {
-      if (state.perspective === "2d") localView.fitWhole();
+      const own = room(); if (own) own.fit(); else if (onMap2d()) localView.fitWhole();
       else if (state.perspective === "3d") forceGraphView.fit();
     }
   });

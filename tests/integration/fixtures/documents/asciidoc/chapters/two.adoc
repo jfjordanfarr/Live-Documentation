@@ -1,0 +1,7 @@
+== Another way
+
+See xref:one.adoc[the first] and xref:gone.adoc[one that is gone].
+
+ifdef::book[]
+== For the book
+endif::[]

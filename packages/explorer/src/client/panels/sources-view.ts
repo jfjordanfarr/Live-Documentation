@@ -379,7 +379,13 @@ export function renderHistoryRow(
   const { head } = history;
   const window = head.window ? (head.window.rule === "last" ? `, last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
   const truncated = head.source.shallow ? "; shallow clone" : "";
-  return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
+  return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(stepsOf(head))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
+}
+
+/** How many steps a history has, and of what: read once a month it does not hold every commit, and the number says so. */
+export function stepsOf({ commits, source: { sampling } }: { commits: number; source: { sampling: { rule: string; n?: number } } }): string {
+  if (sampling.rule === "daily" || sampling.rule === "weekly" || sampling.rule === "monthly") return plural(commits, `${sampling.rule} sample`);
+  return sampling.rule === "tags" ? plural(commits, "tagged commit") : sampling.rule === "every-nth" && sampling.n ? `${plural(commits, "commit")}, one in ${sampling.n}` : plural(commits, "commit");
 }
 
 /** Format Knowledge Center facts inside the shared untrusted quoted-data envelope for AI agents. */
@@ -723,16 +729,29 @@ function renderGroups(config: SourcesViewConfig): string {
     </section>`;
 }
 
-function renderSymbolFile(entry: SymbolsOfFile): string {
-  return `
-    <details class="sources-group" data-file="${escapeHtml(entry.path)}">
-      <summary>${fileButton(entry.path)}<span class="sources-count">${entry.symbols.length.toLocaleString()}</span></summary>
-      <ul class="sources-symbols">${entry.symbols.map(symbol => `<li><code>${escapeHtml(symbol.name)}</code><span class="sources-kind">${escapeHtml(symbol.kind)}</span></li>`).join("")}</ul>
-    </details>`;
+/** What stands in lists that are still closed, each written once somebody opens it. */
+type Later = Map<string, () => string>;
+/**
+ * From so many names on a closed list is written when it is opened. In a system of 12,000 files they were 767,000 elements, for
+ * which the page stood still for four seconds and stayed slow ever after (measured January 1, 2027). Below that all of it is
+ * there at once, so that the browser's own search finds it: this repository's 29,000 elements cost a quarter of a second.
+ */
+const LATER_FROM = 10_000;
+/** A list that opens: with what is in it, or with a sign where that is to be written later. */
+function openable(attributes: string, summary: string, inside: () => string, later: Later | null): string {
+  if (!later) return `<details ${attributes}><summary>${summary}</summary>${inside()}</details>`;
+  const key = String(later.size);
+  later.set(key, inside);
+  return `<details ${attributes} data-later="${key}"><summary>${summary}</summary></details>`;
+}
+
+function renderSymbolFile(entry: SymbolsOfFile, later: Later | null): string {
+  return openable(`class="sources-group" data-file="${escapeHtml(entry.path)}"`, `${fileButton(entry.path)}<span class="sources-count">${entry.symbols.length.toLocaleString()}</span>`,
+    () => `<ul class="sources-symbols">${entry.symbols.map(symbol => `<li><code>${escapeHtml(symbol.name)}</code><span class="sources-kind">${escapeHtml(symbol.kind)}</span></li>`).join("")}</ul>`, later);
 }
 
 /** The files of a class under their first directory, so that a bundle of hundreds of files is a few groups at rest. */
-function renderSymbolClass(classes: readonly SymbolsOfFile[], rootName: string): string {
+function renderSymbolClass(classes: readonly SymbolsOfFile[], rootName: string, later: Later | null): string {
   if (classes.length === 0) return '<p class="sources-empty">0</p>';
   const byDirectory = new Map<string, SymbolsOfFile[]>();
   for (const entry of classes) {
@@ -741,14 +760,12 @@ function renderSymbolClass(classes: readonly SymbolsOfFile[], rootName: string):
     group.push(entry);
     byDirectory.set(directory, group);
   }
-  return [...byDirectory.entries()].map(([directory, group]) => `
-    <details class="sources-group sources-group--directory" data-directory="${escapeHtml(directory)}">
-      <summary><span class="sources-directory-name">${escapeHtml(displayDirectoryName(directory, rootName))}</span><span class="sources-count">${symbolCount(group).toLocaleString()} · ${plural(group.length, "file")}</span></summary>
-      ${group.map(renderSymbolFile).join("")}
-    </details>`).join("");
+  return [...byDirectory.entries()].map(([directory, group]) => openable(`class="sources-group sources-group--directory" data-directory="${escapeHtml(directory)}"`,
+    `<span class="sources-directory-name">${escapeHtml(displayDirectoryName(directory, rootName))}</span><span class="sources-count">${symbolCount(group).toLocaleString()} · ${plural(group.length, "file")}</span>`,
+    () => group.map(entry => renderSymbolFile(entry, later)).join(""), later)).join("");
 }
 
-function renderSymbols(facts: SourcesFacts, rootName: string): string {
+function renderSymbols(facts: SourcesFacts, rootName: string, later: Later | null): string {
   const unreferenced = symbolCount(facts.symbolsUnreferenced);
   const testsOnly = symbolCount(facts.symbolsTestsOnly);
   return `
@@ -756,11 +773,11 @@ function renderSymbols(facts: SourcesFacts, rootName: string): string {
       <h2><span class="sources-title">Unreferenced symbols</span><span class="sources-count">${unreferenced.toLocaleString()} · ${plural(facts.symbolsUnreferenced.length, "file")}</span></h2>
       <details class="sources-group" data-list="unreferenced-symbols">
         <summary><span class="sources-group-name">By folder</span><span class="sources-count">${unreferenced.toLocaleString()}</span></summary>
-        ${renderSymbolClass(facts.symbolsUnreferenced, rootName)}
+        ${renderSymbolClass(facts.symbolsUnreferenced, rootName, later)}
       </details>
       <details class="sources-group" data-list="tests-only-symbols">
         <summary><span class="sources-group-name">Tests-only symbols</span><span class="sources-count">${testsOnly.toLocaleString()} · ${plural(facts.symbolsTestsOnly.length, "file")}</span></summary>
-        ${renderSymbolClass(facts.symbolsTestsOnly, rootName)}
+        ${renderSymbolClass(facts.symbolsTestsOnly, rootName, later)}
       </details>
     </section>`;
 }
@@ -886,6 +903,8 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   let selectedStop: StopReasonCode | null = config.activeStopReason ?? null;
   let stopShownLimit = STOP_PAGE_SIZE;
 
+  const later: Later | null = symbolCount(facts.symbolsUnreferenced) + symbolCount(facts.symbolsTestsOnly) > LATER_FROM ? new Map() : null;
+
   const wireFileButtons = (root: ParentNode): void => {
     root.querySelectorAll<HTMLButtonElement>(".sources-file").forEach(button => {
       button.addEventListener("click", event => {
@@ -980,7 +999,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
       ${renderEntries(config, rootName)}
       ${renderUnreachable(config, rootName)}
       ${renderGroups(config)}
-      ${renderSymbols(facts, rootName)}
+      ${renderSymbols(facts, rootName, later)}
       ${renderRelated(bundledDocs)}
       ${renderExport(facts, bundledDocs)}
     </div>
@@ -990,6 +1009,14 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     config.onClose?.();
   });
   wireOverlayScrollFade(container);
+  for (const list of later ? container.querySelectorAll<HTMLElement>('[data-section="symbols"]') : []) list.addEventListener("toggle", ({ target }) => {
+    if (!(target instanceof HTMLDetailsElement) || !target.open || target.dataset.later === undefined) return;
+    const inside = later!.get(target.dataset.later), part = document.createElement("template");
+    delete target.dataset.later;
+    part.innerHTML = inside?.() ?? "";
+    wireFileButtons(part.content);
+    target.append(part.content);
+  }, { capture: true });
 
   const stopsSection = container.querySelector<HTMLElement>('[data-section="stops"]');
   if (stopsSection) wireStopsSection(stopsSection);

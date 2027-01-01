@@ -343,11 +343,12 @@ describe("dependencies", () => {
     ]);
   });
 
-  it("says which scripts it loads from its own folder that are not there, and nothing of one elsewhere or of two that differ by case", async () => {
+  it("says which scripts it loads from its own folder that are not there, and that the text does not fix a path reckoned from where somebody stands", async () => {
     const files = Object.assign(new Set(["tools/lib/here.ps1", "tools/twins/Same.ps1", "tools/twins/same.ps1"]), { readingOf: async () => decodeSourceText(new Uint8Array()) });
     const content = [". $PSScriptRoot/lib/here.ps1", ". \"$PSScriptRoot/lib/gone.ps1\"", ". ./lost.ps1", ". ./twins/SAME.ps1", ". ../../away.ps1", ". $env:HOME/profile.ps1", "Import-Module Pester"].join("\n");
     const analysis = await analyzePowerShellSource({ content, absolutePath: path.join(workspaceRoot, "tools/run.ps1"), workspaceRoot, fileIndex: files });
-    expect(analysis.notices?.filter(notice => /no file of the workspace holds/.test(notice.reason)).map(notice => notice.subject)).toEqual(["$PSScriptRoot/lib/gone.ps1", "./lost.ps1"]);
+    expect(analysis.notices?.filter(notice => /no file of the workspace holds/.test(notice.reason)).map(notice => notice.subject)).toEqual(["$PSScriptRoot/lib/gone.ps1"]);
+    expect(analysis.notices?.filter(notice => /does not fix/.test(notice.reason)).map(notice => notice.subject)).toContain("./lost.ps1");
   });
 
   it("resolves nothing without the workspace's files to resolve against", async () => {

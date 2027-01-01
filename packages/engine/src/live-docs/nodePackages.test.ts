@@ -61,6 +61,24 @@ describe("an import by the name of a package of the same repository", () => {
     }
   });
 
+  it("finds the source of a package that is built once for each kind of module, and leads to the manifest of one whose files only a build writes", async () => {
+    const ask = repository({
+      "package.json": manifest({ workspaces: ["module/*"] }), "index.js": "",
+      "module/mode/package.json": manifest({ name: "@x/mode", main: "dist/cjs/index.js", module: "dist/esm/index.js" }),
+      "module/mode/tsconfig.json": manifest({ compilerOptions: { outDir: "dist", rootDir: "src" } }),
+      "module/mode/src/index.ts": "", "module/mode/src/complete/index.ts": "", "module/mode/src/parser.ts": "",
+      "module/grammar/package.json": manifest({ name: "@x/grammar", main: "dist/index.cjs", exports: { ".": { import: "./dist/index.es.js", require: "./dist/index.cjs" }, "./none": null } }),
+      "module/grammar/src/promql.grammar": "",
+      "module/bare/package.json": manifest({ name: "bare" })
+    });
+    expect(await ask("@x/mode", "index.js")).toBe("module/mode/src/index.ts");
+    expect(await ask("@x/mode/dist/esm/complete", "index.js")).toBe("module/mode/src/complete/index.ts");
+    expect(await ask("@x/mode/dist/cjs/parser.js", "index.js")).toBe("module/mode/src/parser.ts");
+    expect(await ask("@x/grammar", "index.js")).toBe("module/grammar/package.json");
+    // What it says it does not offer, and a package that says nothing of what it offers.
+    for (const name of ["@x/grammar/none", "@x/grammar/other", "bare"]) expect(await ask(name, "index.js"), name).toBeUndefined();
+  });
+
   it("follows a folder a manifest names by its path, a package's own name and its private names, with no workspace at all", async () => {
     const ask = repository({
       "app/package.json": manifest({ name: "app", dependencies: { shared: "file:../shared", other: "^1.0.0" }, exports: "./main.ts", imports: { "#db": "./db.ts", "#in/*": "./in/*.ts" } }),

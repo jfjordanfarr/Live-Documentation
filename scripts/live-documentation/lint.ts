@@ -103,7 +103,7 @@ function usage(): string {
     "Options:",
     "  --workspace <path>         The folder whose scan to check (default: the nearest folder, from the current",
     "                             directory up, that holds a .live-documentation.config.json; else the current directory).",
-    "  --from-stored-form <file>  Check an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.",
+    "  --from-stored-form <file>  Check an explicit scan file (.fpk), or the scan inside a saved map (.html), instead of <root>/scan.fpk.",
     "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
     "                             when it has one, else the shipped defaults).",
     "  --root <path>              In place of the configuration's root.",

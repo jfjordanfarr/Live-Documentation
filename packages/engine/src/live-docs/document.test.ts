@@ -7,6 +7,7 @@ import {
   documentationReferenceLine,
   encodeLinkPath,
   everyLineUnread,
+  mostLinesUnread,
   parseLiveDoc,
   readDocumentationReference,
   renderLiveDoc,
@@ -341,6 +342,9 @@ describe("the Live Doc grammar", () => {
     expect(everyLineUnread("a\rb\nc", [{ from: 1, to: 2 }])).toBe(true);
     expect(everyLineUnread("", [{ from: 1, to: 1 }])).toBe(false);
     expect(everyLineUnread("a\n", [])).toBe(false);
+    expect(mostLinesUnread("a\nb\n\nc\nd\n", [{ from: 1, to: 2 }])).toBe(false);
+    expect(mostLinesUnread("a\nb\n\nc\nd\n", [{ from: 1, to: 4 }])).toBe(true);
+    expect(mostLinesUnread("", [{ from: 1, to: 1 }])).toBe(false);
   });
 
   it("refuses Unread Lines that are not runs of lines in order and apart, each written in its one form", () => {

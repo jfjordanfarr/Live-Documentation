@@ -11,7 +11,9 @@
  * `package` clause names, together with the other files of its directory that
  * name the same package, and uses their declarations without qualification; a
  * name declared inside the function shadows them. An import names a package by
- * path, resolved through the nearest `go.mod` to a directory of the workspace,
+ * path, resolved through the nearest `go.mod` to a directory of the workspace
+ * (its own module's, or another module's that it requires and the workspace
+ * holds, where a `replace` says or under the path its own `go.mod` gives),
  * and `pkg.Name` depends on the file of that package that declares `Name`. A
  * dot import brings the package's exported names into scope; a blank import
  * depends on the whole package. A path that resolves to no directory is
@@ -33,6 +35,7 @@ import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDo
 import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
 import { paragraph, withReferences } from "../symbolParts";
 import { shapeOfType, signatureParts, type NamesInType } from "./go.parts";
+import { isFolder, readGoMod, replacementOf, type GoModFile } from "./gomod";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
@@ -588,28 +591,83 @@ interface GoModule {
   path: string;
   /** Workspace-relative directory of the `go.mod`. */
   root: string;
+  says: GoModFile;
+}
+
+/** What one generation has read of the workspace's `go.mod` files: each by its directory, and the directories by the module each names. */
+interface GoModules {
+  at:     Map<string, GoModule | undefined>;
+  named?: Map<string, string[]>;
+}
+
+const modulesCache = new WeakMap<object, GoModules>();
+
+/** The module a directory's own `go.mod` makes, if it has one. */
+async function moduleIn(directory: string, workspaceRoot: string, reads: (SourceReads & ListedFiles) | undefined, modules: GoModules): Promise<GoModule | undefined> {
+  const root = normalizeWorkspacePath(path.relative(workspaceRoot, directory)) || ".";
+  if (modules.at.has(root)) return modules.at.get(root);
+  let found: GoModule | undefined;
+  // Asked of the listing before it is read, so that a folder with no `go.mod` asks the host nothing (2026-11-22; before,
+  // each Go file read its way up, and a failed read is kept by no one, so the host was asked again for every file).
+  const goMod = path.join(directory, "go.mod");
+  if (pathKind(goMod, reads) === "file") try {
+    const says = readGoMod(await readSourceText(goMod, reads));
+    if (says.module) found = { path: says.module, root, says };
+  } catch (error) {
+    throwIfMachineFailure(error);
+    // no go.mod here after all; look one level up
+  }
+  modules.at.set(root, found);
+  return found;
 }
 
 /** The module the file belongs to: the nearest `go.mod` above it, inside the workspace. */
-async function moduleOf(absolutePath: string, workspaceRoot: string, reads: (SourceReads & ListedFiles) | undefined): Promise<GoModule | undefined> {
+async function moduleOf(absolutePath: string, workspaceRoot: string, reads: (SourceReads & ListedFiles) | undefined, modules: GoModules): Promise<GoModule | undefined> {
   let directory = path.dirname(absolutePath);
   while (isWithinWorkspace(directory, workspaceRoot)) {
-    // Asked of the listing before it is read, so that a folder with no `go.mod` asks the host nothing (2026-11-22; before,
-    // each Go file read its way up, and a failed read is kept by no one, so the host was asked again for every file).
-    const goMod = path.join(directory, "go.mod");
-    if (pathKind(goMod, reads) === "file") try {
-      const content = await readSourceText(goMod, reads);
-      const match   = /^module\s+(\S+)/mu.exec(content);
-      if (match) return { path: match[1], root: normalizeWorkspacePath(path.relative(workspaceRoot, directory)) || "." };
-    } catch (error) {
-      throwIfMachineFailure(error);
-      // no go.mod here after all; look one level up
-    }
+    const found = await moduleIn(directory, workspaceRoot, reads, modules);
+    if (found) return found;
     const parent = path.dirname(directory);
     if (parent === directory) break;
     directory = parent;
   }
   return undefined;
+}
+
+/** The directories of the workspace whose `go.mod` names a module, by its path; none for a run without a listing. */
+async function modulesByPath(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, modules: GoModules): Promise<Map<string, string[]>> {
+  if (modules.named) return modules.named;
+  const named = new Map<string, string[]>();
+  for (const file of fileIndex ?? []) {
+    if (path.posix.basename(file) !== "go.mod") continue;
+    const module = await moduleIn(path.dirname(path.join(workspaceRoot, file)), workspaceRoot, fileIndex, modules);
+    if (module) named.set(module.path, [...(named.get(module.path) ?? []), module.root]);
+  }
+  modules.named = named;
+  return named;
+}
+
+const holds = (module: string, importPath: string): boolean => importPath === module || importPath.startsWith(`${module}/`);
+
+/**
+ * The workspace directory of an imported package, as the go command finds it: in the module with the longest path that
+ * begins the import, among the file's own and those its `go.mod` requires. A required module is where a `replace` with a
+ * folder puts it. Without one it is the workspace's module of that path, as a `go.work` makes it and as `gomod.ts`
+ * links the requirement, unless several have the path.
+ */
+async function packageDirectory(importPath: string, module: GoModule, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, modules: GoModules): Promise<string | undefined> {
+  const { says } = module;
+  const required = says.requires.filter((each) => holds(each.path, importPath)).sort((left, right) => right.path.length - left.path.length)[0];
+  const inside = (root: string, owner: string): string => normalizeWorkspacePath(path.posix.join(root, importPath.slice(owner.length).replace(/^\//u, ""))) || ".";
+  if (holds(module.path, importPath) && (!required || required.path.length <= module.path.length)) return inside(module.root, module.path);
+  if (!required) return undefined;
+  const replacement = replacementOf(says, required.path, required.version);
+  if (replacement && isFolder(replacement.target)) {
+    const root = path.posix.join(module.root, replacement.target.replace(/\\/gu, "/"));
+    return path.isAbsolute(replacement.target) || root.startsWith("..") ? undefined : inside(root, required.path);
+  }
+  const roots = (await modulesByPath(workspaceRoot, fileIndex, modules)).get(replacement?.target ?? required.path) ?? [];
+  return roots.length === 1 ? inside(roots[0], required.path) : undefined;
 }
 
 function isTestFile(file: string): boolean {
@@ -681,16 +739,14 @@ function isStandardLibrary(importPath: string): boolean {
   return !importPath.split("/")[0].includes(".");
 }
 
-async function reachOf(facts: FileFacts, thisFile: string, absolutePath: string, workspaceRoot: string, table: PackageTable, reads: (SourceReads & ListedFiles) | undefined): Promise<Reach> {
-  const module = await moduleOf(absolutePath, workspaceRoot, reads);
+async function reachOf(facts: FileFacts, thisFile: string, absolutePath: string, workspaceRoot: string, table: PackageTable, fileIndex: WorkspaceFileIndex | undefined): Promise<Reach> {
+  const modules = (fileIndex && modulesCache.get(fileIndex)) ?? { at: new Map() };
+  if (fileIndex) modulesCache.set(fileIndex, modules);
+  const module = await moduleOf(absolutePath, workspaceRoot, fileIndex, modules);
   const reach: Reach = { packages: new Map(), dotImports: [], blank: [], siblings: [], external: [] };
   for (const entry of facts.imports) {
-    let files: PackageFile[] = [];
-    if (module && (entry.path === module.path || entry.path.startsWith(`${module.path}/`))) {
-      const relative  = entry.path.slice(module.path.length).replace(/^\//, "");
-      const directory = normalizeWorkspacePath(path.posix.join(module.root, relative)) || ".";
-      files = importableFiles(table, directory);
-    }
+    const directory = module && await packageDirectory(entry.path, module, workspaceRoot, fileIndex, modules);
+    const files = directory === undefined ? [] : importableFiles(table, directory);
     if (files.length === 0) {
       if (!isStandardLibrary(entry.path)) reach.external.push({ specifier: entry.path, symbols: [], kind: "import" });
     } else if (entry.blank) {

@@ -4,7 +4,7 @@
  * binary-content sniff and glob matcher that classification relies on.
  *
  * Precedence is strict: explicit `archetypeOverrides` win first, then binary
- * content (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,
+ * content (`asset`, treating UTF-16/UTF-32 as text), documents (`document`,
  * even inside `tests/`), unread or partly-read files (`unsupported`), and
  * finally per-language test rules (`TEST_RULES` plus reader facts for .NET test
  * projects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated
@@ -13,6 +13,7 @@
 
 import {
   DOCUMENT_ARCHETYPE,
+  isDocumentPath,
   noReaderHandles,
   SQL_SCRIPT_EXTENSIONS,
   UNSUPPORTED_ARCHETYPE,
@@ -176,15 +177,6 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
   }
 }
 
-/** True for a Markdown document by its extension, without regard to case. */
-function isMarkdownPath(sourcePath: string): boolean {
-  const name = sourcePath.slice(sourcePath.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  if (dot <= 0) return false;
-  const extension = name.slice(dot).toLowerCase();
-  return extension === ".md" || extension === ".markdown";
-}
-
 /**
  * Determines which Live Documentation archetype applies to a given source file.
  *
@@ -192,20 +184,21 @@ function isMarkdownPath(sourcePath: string): boolean {
  * Explicit `archetypeOverrides` from the configuration take precedence. Then a
  * binary file is an asset, wherever it lies (`binary` is the caller's reading of
  * the content, {@link isBinaryContent}); the asset extensions of discovery say
- * which files are found, and the content says what they are. Then a Markdown
- * file (`.md` or `.markdown`, regardless of folder) is a prose document
+ * which files are found, and the content says what they are. Then a document by
+ * its name ({@link isDocumentPath}: Markdown, reStructuredText, AsciiDoc, a
+ * licence, regardless of folder) is a prose document
  * ({@link DOCUMENT_ARCHETYPE}), so a README inside `tests/` is never classified
  * as a test. Then a file no reader read whole is unsupported
  * ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no reader handles
  * ({@link noReaderHandles}), one its kind's reader found is none of its files,
- * or one whose reader hit parse errors (`unreadLines`) and could not read some
- * or all of its lines (`unsupported`, the caller's answer from analysis),
- * before the rules of tests, so that a test folder's YAML or a test file with
- * unread lines is marked unsupported before it is a test (the cards' builder's
- * proposal of 2026-12-03, extended to partly-read and whole-file parse-failed
- * files on 2026-12-08: "the engine's `resolveArchetype` says it after the
+ * or one of which its reader could not read most of the lines
+ * (`unsupported`, the caller's answer from analysis),
+ * before the rules of tests, so that a test folder's YAML is marked
+ * unsupported before it is a test (the cards' builder's
+ * proposal of 2026-12-03: "the engine's `resolveArchetype` says it after the
  * overrides and the binary rule and before the test rules; the doc carries
- * it"). An override still decides, since it is a person's own word for the
+ * it"). A file with a few lines unread is the kind of file it is, and its doc
+ * says which lines those are. An override still decides, since it is a person's own word for the
  * file. Then the rule of tests of the file's own language decides
  * ({@link TEST_RULES}), with the facts the readers report (`tests`), and within
  * a sample root it reads the path inside the sample, so that a sample's own
@@ -220,7 +213,7 @@ function isMarkdownPath(sourcePath: string): boolean {
  * @param config - Live Documentation configuration containing archetype overrides.
  * @param binary - Whether the file's content is binary; false when not known.
  * @param tests - The readers' facts of which files exist for the tests, from the first pass; absent, none is known.
- * @param unsupported - Whether the reader declined the file or could not read some or all of its lines (`unreadLines`); false when not known.
+ * @param unsupported - Whether the reader declined the file or could not read most of its lines (`unreadLines`); false when not known.
  *
  * @returns The archetype that should be reflected in the generated markdown metadata.
  *
@@ -248,7 +241,7 @@ export function resolveArchetype(
     return "asset";
   }
 
-  if (isMarkdownPath(sourcePath)) {
+  if (isDocumentPath(sourcePath)) {
     return DOCUMENT_ARCHETYPE;
   }
 
@@ -324,6 +317,9 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
   return sanitized.length > 0;
 }
 
+/** Each pattern read so far. There are as many as configurations name, and a scan asks each of every path it meets. */
+const readPatterns = new Map<string, RegExp>();
+
 /**
  * True when a workspace-relative path matches a configuration pattern: a path
  * exactly, or a glob in which `*` stands for anything within one segment and
@@ -332,7 +328,10 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
  * git ignores case in the repository (`ignoreCase`).
  */
 export function matchesPathPattern(sourcePath: string, pattern: string, ignoreCase = false): boolean {
-  return new RegExp(globPatternToRegExp(pattern), ignoreCase ? "i" : "").test(sourcePath);
+  const key = `${ignoreCase ? "i" : "c"}${pattern}`;
+  let read = readPatterns.get(key);
+  if (!read) readPatterns.set(key, read = new RegExp(globPatternToRegExp(pattern), ignoreCase ? "i" : ""));
+  return read.test(sourcePath);
 }
 
 // ============================================================================

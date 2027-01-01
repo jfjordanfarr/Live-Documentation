@@ -1,0 +1,9 @@
+[[boiling]]
+== Boiling
+
+include::kettle.c[lines=1..3]
+
+[[lid]]
+=== The lid
+
+image::../pictures/icon.png[]

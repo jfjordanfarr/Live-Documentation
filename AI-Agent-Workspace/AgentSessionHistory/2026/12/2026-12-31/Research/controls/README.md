@@ -107,7 +107,7 @@ Of the 24 things they liked, the scene keeps 4 (three of them its own), keeps 8 
 | [Oct 13](../../../../10/2026-10-13/2026-10-13.1.record.md#L1069) | “It's been a joy to go back and forth from 2D and 3D and relaxed to compact.” | good | “a joy” | [their own screenshot](../../../../10/2026-10-13/2026-10-13.1.images/turn-7-01-relaxed.png) | **partly.** The wheel does it; the button does not |
 | [Dec 27](../../../2026-12-27/2026-12-27.1.md#L246) | “the first thing my hand instinctively tried to do was mash on the scroll wheel to zoom out” | bad | The hand scrolls out, and nothing came | [kept](../../../2026-12-27/Research/one-floor/plan-to-board.jpg), row “This morning” | **yes.** The wheel leads all the way out |
 | [Dec 28](../../../2026-12-28/2026-12-28.1.md#L125) | “Scrolling in and out of the world map feels quite good!” | good | “the idea is solid”, though it stutters | Sheet [2](judged-2.jpg), kept, the evening before | **yes.** It is this |
-| [Dec 31](../../2026-12-31.1.md#L148) | “the walkthrough was PHENOMENAL” | good | “a blast”; going down to functions should be optional | [the page, opened again](../../../../../../../dist/December-31/Plant-a-building.html), made anew six hours later | **yes.** Its own |
+| [Dec 31](../../2026-12-31.1.md#L148) | “the walkthrough was PHENOMENAL” | good | “a blast”; going down to functions should be optional | the page, opened again, made anew six hours later and not kept | **yes.** Its own |
 | [Dec 31](../../2026-12-31.1.md#L152) | “Precisely as I imagined it, visually.” | good | As imagined | Sheet [2](judged-2.jpg), the page, opened again | **yes.** Its own |
 
 **Size, sharpness, settings, speed**

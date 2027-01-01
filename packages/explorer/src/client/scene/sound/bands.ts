@@ -17,7 +17,7 @@ export function bandsOf(given: unknown): Bands {
   return { low: number(one.low, 0, -24, 18), middle: number(one.middle, 0, -24, 18), at: number(one.at, FLAT.at, 40, 16000), high: number(one.high, 0, -24, 18) };
 }
 /** One band as the five numbers of a filter that looks back over two samples (Robert Bristow-Johnson's formulas, which browsers use as well). */
-function filterOf(rate: number, kind: "low" | "bell" | "high", hertz: number, decibels: number): readonly [number, number, number, number, number] {
+export function filterOf(rate: number, kind: "low" | "bell" | "high", hertz: number, decibels: number): readonly [number, number, number, number, number] {
   const A = 10 ** (decibels / 40), turn = 2 * Math.PI * Math.min(hertz, rate * 0.45) / rate, c = Math.cos(turn), s = Math.sin(turn); let b0: number, b1: number, b2: number, a0: number, a1: number, a2: number;
   if (kind === "bell") { const x = s / (2 * WIDE); b0 = 1 + x * A; b1 = a1 = -2 * c; b2 = 1 - x * A; a0 = 1 + x / A; a2 = 1 - x / A; } else { const x = Math.sqrt(2 * A) * s, d = kind === "low" ? 1 : -1; b0 = A * (A + 1 - d * (A - 1) * c + x); b1 = 2 * d * A * (A - 1 - d * (A + 1) * c); b2 = A * (A + 1 - d * (A - 1) * c - x); a0 = A + 1 + d * (A - 1) * c + x; a1 = -2 * d * (A - 1 + d * (A + 1) * c); a2 = A + 1 + d * (A - 1) * c - x; }
   return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];

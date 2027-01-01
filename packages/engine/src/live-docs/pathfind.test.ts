@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphEdge, GraphFile, LiveDocGraph } from "./graph";
-import { components, fileGroups, getNeighbors, isEntry, notReadOn, pathTo, reachFrom, reachability, routeBetween, searchGraph, stepAddress, symbolReach, under, walk, walkBetween, type Step, type WalkEnd } from "./pathfind";
+import { components, fileGroups, getNeighbors, isEntry, notReadOn, pathTo, reachFrom, reachability, routeBetween, searchGraph, shortestPaths, stepAddress, symbolReach, under, walk, walkBetween, type Step, type WalkEnd } from "./pathfind";
 
 /** A graph from the files each file depends on, and the dependencies of each that resolved to no file. */
 function graphOf(dependencies: Record<string, string[]>, unresolved: Record<string, string[]> = {}): LiveDocGraph {
@@ -399,6 +399,33 @@ describe("continuous evidence between named rows", () => {
     const c = at(graph, "c#two");
     expect(routeBetween(graph, at(graph, "b#one"), c).match).toBe("symbols");
     expect(spelled(routeBetween(graph, c, { kind: "folder", path: "", files: ["a", "b"] }).steps)).toEqual(["c#two", "a"]);
+  });
+
+  it("counts the paths as short as the one it returns, through files and through rows", () => {
+    // a reaches z in three steps through b or c and then d or e, but c knows only e; the long way round is no rival.
+    const files = graphOf({ a: ["b", "c", "x"], b: ["d", "e"], c: ["e"], d: ["z"], e: ["z"], x: ["y"], y: ["w"], w: ["z"], z: [] });
+    const count = (graph: LiveDocGraph, from: WalkEnd, to: WalkEnd) => shortestPaths(graph, from, to, routeBetween(graph, from, to));
+    expect(routeBetween(files, whole("a"), whole("z")).steps).toHaveLength(4);
+    expect(count(files, whole("a"), whole("z"))).toBe(3);
+    expect(count(files, whole("z"), whole("a"))).toBe(3);
+    expect(count(files, whole("a"), whole("e"))).toBe(2);
+    expect(count(files, whole("a"), whole("b"))).toBe(1);
+    expect(count(files, whole("x"), whole("b"))).toBe(0);
+    // A folder is any of its files, and the files two ends share belong to one of them only.
+    expect(count(files, { kind: "folder", path: "", files: ["b", "c"] }, whole("z"))).toBe(3);
+
+    // Two references between the same two rows are one path. Another row of the last file is another path where a row
+    // was asked for, and the same path where the file was.
+    const rows = connectedBy(
+      ["a", "one", "b", "one"], ["a", "one", "b", "one"], ["a", "one", "b", "two"], ["a", "one", "d", "one"],
+      ["b", "one", "c", "one"], ["b", "one", "c", "two"], ["d", "one", "c", "two"]
+    );
+    const one = at(rows, "a#one");
+    expect(count(rows, one, at(rows, "c#two"))).toBe(2);
+    expect(count(rows, at(rows, "c#two"), one)).toBe(2);
+    expect(count(rows, one, at(rows, "c#one"))).toBe(1);
+    expect(count(rows, one, whole("c"))).toBe(2);
+    expect(count(rows, one, whole("b"))).toBe(1);
   });
 
   it("never matches a name itself: a row the caller could not resolve is asked as a row and answered by files", () => {

@@ -19,7 +19,7 @@ import { isDocumentArchetype } from "../config/liveDocumentationConfig";
 import { doorLandedOn, safeBoardLinks, symbolDoors, type Board, type BoardIssue, type BoardLink, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
-import { MANIFEST_KINDS } from "./openings";
+import { namedIn, PackagesUnder } from "./packageNames";
 import { under } from "./pathfind";
 import { resolveStories, type ToldStory } from "./story";
 
@@ -107,7 +107,7 @@ export interface ServedDoor extends Door {
 export interface BoardEvidence {
   /** The doors the docs say the thing serves, each with its file, including the board declarations on the exterior. */
   doors: ServedDoor[];
-  /** What its manifests name that nothing in the workspace answers to, without repeats. */
+  /** The packages its files name, wherever the manifest lies that asks for them, and those its own manifests ask for and no file names (`PackagesUnder`). */
   standsOn: StandsOn[];
   /** What its files name under a basis that nothing on the board serves, one ghost per name and basis. */
   ghosts: Ghost[];
@@ -201,9 +201,21 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
     Object.assign(entry, evidence(outside, graph, entry.thing.serves));
     if (inside.length) {
       const found = evidence(inside, graph);
-      if (found.doors.length || found.ghosts.length || found.standsOn.length) entry.incidental = found;
+      if (found.doors.length || found.ghosts.length) entry.incidental = found;
     }
   }
+
+  const numbers = new Map(things.map((entry, i) => [entry, i])), packages = new PackagesUnder((codePath) => {
+    const owner = ownerOf.get(codePath);
+    return owner && `${numbers.get(owner)!} ${incidental.has(codePath) ? "aside" : "own"}`;
+  });
+  packages.turn(Object.entries(graph.files).map(([codePath, file]) => [codePath, namedIn(file)]));
+  things.forEach((entry, i) => {
+    const asked = (which: "own" | "aside"): StandsOn[] => [...packages.under(`${i} ${which}`).values()].map(({ label, manifest }) => ({ label, manifest }));
+    entry.standsOn = asked("own");
+    const aside = asked("aside");
+    if (aside.length) entry.incidental = { doors: [], ghosts: [], ...entry.incidental, standsOn: aside };
+  });
 
   const wires = new Map<string, Wire>();
   for (const entry of things) {
@@ -273,7 +285,6 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
 /** The same scan evidence can describe a system or its examples. Only the former supplies its outside face. */
 function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: readonly Door[]): BoardEvidence {
   const doors: ServedDoor[] = [];
-  const standsOn: StandsOn[] = [];
   /** Distinct code-backed doors by `(kind, name, file)` so multiple files serving the same route are all preserved. */
   const seenCodeDoors = new Set<string>();
   /** `(kind, name)` pairs already backed by at least one code file or declaration, preventing duplicate declared-only rows. */
@@ -294,14 +305,12 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
       doors.push({ ...door });
     }
   };
-  const seenLabels = new Set<string>();
   const ghosts = new Map<string, Ghost>();
   for (const codePath of files) {
     const file = graph.files[codePath];
     for (const door of doorsOf(file)) {
       addCodeDoor(door, codePath);
     }
-    const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
     for (const edge of file.edges) {
       if (edge.to !== undefined || edge.leftOut || (edge.kind !== "import" && edge.kind !== "re-export")) {
         continue;
@@ -313,15 +322,12 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
           ghost.files.push(codePath);
         }
         ghosts.set(key, ghost);
-      } else if (manifest && !edge.unresolved && !seenLabels.has(edge.label)) {
-        seenLabels.add(edge.label);
-        standsOn.push({ label: edge.label, manifest: codePath });
       }
     }
   }
   for (const door of declarations ?? []) addDeclaredDoor(door);
   const sorted = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
-  return { doors, standsOn, ghosts: sorted };
+  return { doors, standsOn: [], ghosts: sorted };
 }
 
 /**

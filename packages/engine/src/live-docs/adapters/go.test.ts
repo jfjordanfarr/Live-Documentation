@@ -131,6 +131,36 @@ describe("goAdapter", () => {
     ]);
   });
 
+  it("follows an import into another module of the workspace that its go.mod requires, where a replace says or under the path that module gives itself", async () => {
+    await write({
+      "go.mod": "module example.com/depot\n",
+      "wire/wire.go": "package wire\n\ntype Frame struct{}\n",
+      "samples/bridge/go.mod": "module example.com/depot/samples/bridge\n\nrequire (\n\texample.com/depot v0.0.0\n\texample.com/ledger v1.2.0\n\texample.com/twice v1.0.0\n\texample.com/gone v1.0.0\n)\n\nreplace example.com/depot => ../..\nreplace example.com/gone => ../../../gone\n",
+      "samples/bridge/main.go": [
+        "package main", "", "import (", "\t\"example.com/depot/samples/bridge/inner\"", "\t\"example.com/depot/wire\"", "\t\"example.com/gone\"", "\t\"example.com/ledger/book\"", "\t\"example.com/twice\"", "\t\"example.com/unasked\"", ")", "",
+        "func main() { _ = wire.Frame{}; _ = inner.One; _ = book.Entry{}; gone.Go(); twice.Do(); unasked.Do() }", ""
+      ].join("\n"),
+      "samples/bridge/inner/inner.go": "package inner\n\nconst One = 1\n",
+      "ledger/go.mod": "module example.com/ledger\n",
+      "ledger/book/book.go": "package book\n\ntype Entry struct{}\n",
+      "a/go.mod": "module example.com/twice\n", "a/a.go": "package twice\n\nfunc Do() {}\n",
+      "b/go.mod": "module example.com/twice\n", "b/b.go": "package twice\n\nfunc Do() {}\n",
+      "unasked/go.mod": "module example.com/unasked\n", "unasked/unasked.go": "package unasked\n\nfunc Do() {}\n"
+    });
+    const files = (await fs.readdir(workspaceRoot, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile())
+      .map((entry) => path.relative(workspaceRoot, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+    const result = await goAdapter.analyze({ absolutePath: path.join(workspaceRoot, "samples/bridge/main.go"), workspaceRoot, fileIndex: new Set(files) });
+    expect(edges(result!.dependencies)).toEqual([
+      ["ledger/book/book.go", ["Entry"]],
+      ["samples/bridge/inner/inner.go", ["One"]],
+      ["wire/wire.go", ["Frame"]],
+      // A folder outside the workspace, a module two go.mod files claim, and one the go.mod does not require stay names.
+      ["example.com/gone", []],
+      ["example.com/twice", []],
+      ["example.com/unasked", []]
+    ]);
+  });
+
   it("brings a dot import's exported names into scope and depends on a blank import's whole package", async () => {
     await write({
       "go.mod": GO_MOD,

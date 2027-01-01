@@ -1,0 +1,78 @@
+// link:chapters/one.adoc[A comment] is no link
+= The Kettle: `kettle` 2
+Nobody <nobody@example.com>
+v2.0, 2026-12-31
+:imagesdir: pictures
+:chapters: chapters
+:code: link:chapters/kettle.c
+:unset-here!:
+ifdef::env-github[]
+:chapters: https://example.com/chapters
+endif::[]
+
+.The plan
+image::plan.png[The plan]
+
+The kettle boils water, and _only_ water; see xref:{chapters}/one.adoc#boiling[how it boils] or <<chapters/two.adoc#,the other way>>.
+Its code is {code}[here], and its image:icon.png[icon] is small.
+
+////
+== A Title In A Comment
+
+include::chapters/one.adoc[]
+////
+
+include::{chapters}/two.adoc[leveloffset=+1]
+
+[#first-steps]
+== First steps ==
+
+----
+== Not a title
+link:chapters/one.adoc[not a link]
+include::chapters/kettle.c[]
+----
+
+ link:chapters/two.adoc[indented], and so as it is written
+
+[source,asciidoc]
+xref:chapters/two.adoc[a paragraph of code]
+== Still code
+
+* One item, with link:chapters/kettle.c[a link]
++
+====
+An example, where no title stands.
+
+== Not a title
+
+image::icon.png[]
+====
+
+|===
+| Part | Where
+
+| The lid | <<chapters/one.adoc#lid>>
+|===
+
+=== Going on
+
+`+link:chapters/gone.adoc[literal]+` and \link:chapters/gone.adoc[escaped] are no links.
+Nor is link:{unset-here}/one.adoc[this], whose folder nobody sets, nor <<first-steps>>, which is here.
+
+[discrete]
+== Set apart
+
+Two lines make one
+------------------
+
+*Strong* words, `code` and #marked# ones.
+
+[NOTE]
+====
+See link:chapters/one.html[the page it becomes].
+====
+
+== Last [[last]]
+
+See https://example.com/chapters/one.adoc[elsewhere] and mailto:nobody@example.com[Nobody].

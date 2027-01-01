@@ -38,6 +38,8 @@ Also seen: the map stands still for 0.35 to 0.8 s after **Next** and for 0.9 to 
 
 ## Doing it again
 
+_Since January 1, 2027 `hand.mjs` and `look.mjs` live on in `scripts/motion-sheet/`, and one command does both: [`npm run motion:watch`](../../../../../../../docs/internal-tooling.md#one-picture-for-every-few-percent-of-change). What stands here is as it was that day._
+
 Three small programs, which need nothing but Playwright.
 
 ```bash

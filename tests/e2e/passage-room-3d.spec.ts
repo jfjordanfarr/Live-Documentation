@@ -231,8 +231,9 @@ test("a group pressed among all the others comes near where it is, and a second 
   await page.goto(`/?s=${linkCode({ start: "room", room: "flow" })}`);
   const rests = (): Promise<void> => expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await rests();
-  // A body named for one file stands for a group that nothing outside it uses.
-  const wrapped = await page.locator(".force-graph-label[data-node-id]:visible").evaluateAll(labels => labels.filter(label => / · \d\d/u.test(label.textContent!) && !/^(?:sub)?community:|^shell:/u.test((label as HTMLElement).dataset.nodeId!)).map(label => (label as HTMLElement).dataset.nodeId!));
+  // A body named for one file stands for a group that nothing outside it uses. The largest of them is pressed: how much is left
+  // in the window after that hangs on how many it is joined to, and of a small one that may be next to nothing.
+  const wrapped = await page.locator(".force-graph-label[data-node-id]:visible").evaluateAll(labels => labels.filter(label => / · \d\d/u.test(label.textContent!) && !/^(?:sub)?community:|^shell:/u.test((label as HTMLElement).dataset.nodeId!)).sort((a, b) => Number(/ · (\d+)/u.exec(b.textContent!)![1]) - Number(/ · (\d+)/u.exec(a.textContent!)![1])).map(label => (label as HTMLElement).dataset.nodeId!));
   expect(wrapped.length).toBeGreaterThan(0);
   const all = await renderedNodes(page), group = all.find(({ id }) => id === wrapped[0])!;
   const across = (nodes: readonly { x: number; y: number }[]): number => Math.hypot(...(["x", "y"] as const).map(axis => Math.max(...nodes.map(node => node[axis])) - Math.min(...nodes.map(node => node[axis]))));

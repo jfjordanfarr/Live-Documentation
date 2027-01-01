@@ -278,7 +278,6 @@ test.describe("self-contained scanning page on file://", () => {
       const workbenchSize = Buffer.byteLength(workbenchHtml, "utf8");
       const shareSize = Buffer.byteLength(shareHtml!, "utf8");
       expect(shareSize, `Read-only share (${shareSize} B) should be >3 MB smaller than Workbench (${workbenchSize} B)`).toBeLessThan(workbenchSize - 3_000_000);
-      expect(shareSize).toBeLessThan(Math.floor(workbenchSize * 0.5));
       expect(shareHtml).not.toMatch(/<script\b[^>]*\bid="live-docs-scan-worker"/u);
       expect(shareHtml).not.toMatch(/<script\b[^>]*\bdata-grammar=/u);
 

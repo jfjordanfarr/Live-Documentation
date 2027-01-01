@@ -345,8 +345,9 @@ export function parseBoard(text: string): Board {
   reader.expectBlank();
   reader.expectLine("### Things");
   const things = parseThings(reader);
-  reader.expectLine("### Connections");
-  const connections = parseListSection(reader, NO_CONNECTIONS, parseConnection);
+  // A board may end after its last thing, as one does that somebody has just begun by hand.
+  if (!reader.atEnd()) reader.expectLine("### Connections");
+  const connections = reader.atEnd() ? [] : parseListSection(reader, NO_CONNECTIONS, parseConnection);
 
   const board: Board = { title, layer, authored: authored.join("\n"), things, connections, legend: [], layout: [] };
   if (reader.atEnd()) {
@@ -404,15 +405,15 @@ function parseStories(reader: Reader): Story[] {
   return stories;
 }
 
-/** The `Things` section: each thing a heading and its detail lines, separated by blank lines, up to the Connections heading. */
+/** The `Things` section: each thing a heading and its detail lines, separated by blank lines, up to the Connections heading or the end. */
 function parseThings(reader: Reader): Thing[] {
   const things: Thing[] = [];
   if (reader.peek(0) === NO_THINGS) {
     reader.expectLine(NO_THINGS);
-    reader.expectBlank();
+    if (!reader.atEnd()) reader.expectBlank();
     return things;
   }
-  while (reader.peek(0) !== "### Connections") {
+  while (!reader.atEnd() && reader.peek(0) !== "### Connections") {
     reader.expectBlank();
     if (reader.peek(0) === "### Connections") {
       break;
@@ -461,7 +462,7 @@ function parseThings(reader: Reader): Thing[] {
     if (links.length > 0) {
       thing.links = links;
     }
-    if (reader.peek(0) !== "") {
+    if (!reader.atEnd() && reader.peek(0) !== "") {
       reader.fail(`unexpected line ${JSON.stringify(reader.peek(0))} under ${thing.name}`);
     }
     things.push(thing);

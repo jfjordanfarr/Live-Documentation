@@ -39,4 +39,16 @@ describe("an Oracle script", () => {
     const files = { "a.sql": "CREATE PROCEDURE dbo.A AS EXEC dbo.B;\nGO\n", "b.sql": "CREATE PROCEDURE dbo.B AS SELECT 1 FROM package;\nGO\n" };
     expect((await read(files, "a.sql")).dependencies.map(({ specifier }) => specifier)).toEqual(["dbo.B"]);
   });
+
+  it("keeps no name open that is its own variable's, its other half's, its parent's or Oracle's, and keeps one that nobody answers", async () => {
+    const files = {
+      "base.tps": "create or replace type base as object (owner varchar2(30), member procedure go)\n/\n", "one.tps": "create or replace type one under base (lines lines_t, member procedure run)\n/\n",
+      "one.tpb": "create or replace type body one as\n  member procedure run(a_list names_t) is\n    l_data anydata;\n    cursor c_all is select * from all_objects;\n  begin\n    self.go(); owner.trim(1); lines.extend(2); a_list.delete(1); l_data.gettype(x); dbms_output.put_line('x'); sys.utl_raw.cast_to_raw('a');\n    for rec in c_all loop rec.name.first(1); end loop;\n    elsewhere.call_me(1);\n    select 1 into x from dual;\n    select 1 into x from &&other_owner..gone_table;\n  end;\nend;\n/\n"
+    };
+    expect((await read(files, "one.tpb")).dependencies.filter(({ resolvedPath }) => !resolvedPath).map(({ specifier }) => specifier)).toEqual(["elsewhere.call_me", "gone_table"]);
+  });
+  it("is known by what it says, also where it creates nothing", async () => {
+    expect((await read({ "a.sql": "set serveroutput on\nselect table_name from user_tables;\nselect * from my_table;\n" }, "a.sql")).dependencies.map(({ specifier }) => specifier)).toEqual(["my_table"]);
+    expect((await read({ "a.sql": "SELECT * FROM user_tables;\n" }, "a.sql")).dependencies.map(({ specifier }) => specifier), "such a name may be anybody's elsewhere").toEqual(["user_tables"]);
+  });
 });

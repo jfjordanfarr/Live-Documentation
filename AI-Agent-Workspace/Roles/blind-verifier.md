@@ -20,7 +20,7 @@ Disposable, fresh-context visual critic, mouse-only operator, or cold-start onbo
 ## Media budget & blind spots
 
 - **Visual-sheet vs. live-operator split:** keep **visual-sheet critics** (static stills, contact sheets, cropped frames) separate from **live mouse-only operators** (interactive browser motor tasks). On harnesses with a cumulative inline media cap (e.g., Antigravity's `24 MiB`), keep visual-sheet sessions at **`<= 10–12 MB`** total; split larger reviews across separate fresh verifiers.
-- **Low-fps video blind spot:** video samplers (e.g. `~1 fps`) miss fast pops, flickers, and `< 40 ms` transient flips. Inspect paired stepped contact sheets and zoomed lossless crops rather than relying on `.webm` playback alone.
+- **Low-fps video blind spot:** video samplers (e.g. `~1 fps`) miss fast pops, flickers, and `< 40 ms` transient flips. Inspect a picture for every 5% of change (`npm run motion:watch`, [how](../../docs/internal-tooling.md#one-picture-for-every-few-percent-of-change)) and zoomed lossless crops rather than relying on `.webm` playback alone.
 
 ## Output contract
 

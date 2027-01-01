@@ -12,6 +12,7 @@
 
 import {
   hasReader,
+  isMarkdownDocument,
   LIVE_DOCUMENTATION_CONFIG_FILENAME,
   LIVE_DOCUMENTATION_LOG_PREFIX,
   type LiveDocumentationConfig,
@@ -52,6 +53,7 @@ import {
   DEFAULT_AUTHORED_BLOCK,
   UNSUPPORTED_AUTHORED_BLOCK,
   everyLineUnread,
+  mostLinesUnread,
   type LineSpan
 } from "@live-documentation/engine/live-docs/document";
 import {
@@ -63,7 +65,7 @@ import {
   type ModulePathContext
 } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
-import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
+import { citingDocuments, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
 import path from "@live-documentation/engine/tooling/enginePath";
 import {
@@ -75,7 +77,7 @@ import {
   type SerializedExtractionCache
 } from "@live-documentation/engine/tooling/extractionCache";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
-import { walkLeftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
+import { lockFilesRecord, walkLeftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
 import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
 import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import {
@@ -105,7 +107,8 @@ export interface StoredFormOutputOptions {
   /**
    * What the scan left out, as counts, recorded in the stored-form head. Given by whoever scans with a leave-out list
    * (`leftOutRecord`). Left absent, the head records what the scan's own walk left out by git's ignore rules and the
-   * configuration's `exclude` (`walkLeftOutRecord`); an empty list given here records nothing.
+   * configuration's `exclude` (`walkLeftOutRecord`); an empty list given here records nothing of that. The lock files
+   * the scan met are recorded after it either way (`lockFilesRecord`).
    */
   leftOut?: LeftOut[];
   /** Optional streaming callback handed each framed chunk of stored-form bytes as the writer emits it. */
@@ -177,7 +180,10 @@ export interface LiveDocGeneratorLogger {
 export interface LiveDocGeneratorResult {
   processed: number;
   written: number;
+  /** Files the run took up and did not map. What it never took up is in `leftOut`. */
   skipped: number;
+  /** What the scan left out, as its head records it: counts by rule, never a name. */
+  leftOut: LeftOut[];
   files: LiveDocWriteRecord[];
   /**
    * The files the run could not map, by source path, with the reason and the error itself, whose stack the command
@@ -315,7 +321,7 @@ export async function runLiveDocs(
     logger.warn(`A scan lies inside this folder at ${inner}. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.`);
   }
 
-  const { files: workspaceFiles, isLeftOut, leftOut: walkLeftOut, nestedRepositories } = await discoverWorkspaceTargetFilesWithHost({
+  const { files: workspaceFiles, isLeftOut, leftOut: walkLeftOut, lockFiles, nestedRepositories } = await discoverWorkspaceTargetFilesWithHost({
     workspaceRoot,
     config: normalizedConfig,
     include: new Set(),
@@ -398,14 +404,17 @@ export async function runLiveDocs(
   let written = 0;
   let skipped = 0;
 
+  // What was left out, counted: the record whoever asked for the scan gives (a leave-out list's, counted with the
+  // list), and otherwise what this scan's own walk left out by git's ignore rules and the configuration's `exclude`;
+  // and in either case the lock files, which the scan leaves out whoever decides the rest.
+  const leftOut = [...(options.storedForm?.leftOut ?? (walkLeftOut ? walkLeftOutRecord(walkLeftOut) : [])), ...lockFilesRecord(lockFiles)];
+
   // The stored form is told every path this run will hand it, so that it writes each file's facts as soon as the files
   // before it in its order have come, rather than holding every file's facts to the end (2026-12-04, `storedFormSink.ts`).
   const collector = createStoredFormCollector({
     root: normalizeConfigRoot(normalizedConfig.root),
     scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
-    // What was left out, counted: the record whoever asked for the scan gives (a leave-out list's, counted with the
-    // list), and otherwise what this scan's own walk left out by git's ignore rules and the configuration's `exclude`.
-    leftOut: options.storedForm?.leftOut ?? (walkLeftOut ? walkLeftOutRecord(walkLeftOut) : []),
+    leftOut,
     ...(nestedRepositories && nestedRepositories.length > 0 ? { nestedRepositories } : {})
   }, {
     paths: targetFiles.flatMap((absolute) => {
@@ -473,11 +482,10 @@ export async function runLiveDocs(
         fileContexts.set(normalizedSourcePath, modulePathContextOf(rawReading.symbols, normalizedSourcePath));
       }
       // A file its kind's reader found is none of the files it reads is unsupported, and nothing of the reading is drawn
-      // or said. A file whose reader hit parse errors (`unreadLines`, whether partly read or unread whole) also takes the
-      // `unsupported` archetype so maps and filters surface it honestly, while keeping every validly parsed fact from the
-      // lines the reader did read (2026-12-08).
-      const hasUnreadLines = reading.unreadLines !== undefined && reading.unreadLines.length > 0;
-      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
+      // or said. So is one of which the reader read less than half. One with a few lines unread keeps its kind, and says
+      // which lines those are; from 2026-12-08 to January 1, 2027 it was unsupported as well.
+      const mostlyUnread = reading.unreadLines !== undefined && mostLinesUnread(await readSourceText(absoluteSourcePath, fileIndex), reading.unreadLines);
+      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || mostlyUnread);
       const analysis: SourceAnalysisResult = reading.unsupported === true || binary ? { symbols: [], dependencies: [] } : reading;
       const fileBytes = cachedMeta ? cachedMeta.fileBytes : await reads.sizeOf?.(absoluteSourcePath);
       const noReader = reading.unsupported === true || noReaderHandles(normalizedSourcePath);
@@ -580,6 +588,7 @@ export async function runLiveDocs(
     processed: targetFiles.length,
     written,
     skipped,
+    leftOut,
     files: results,
     failed,
     readings,

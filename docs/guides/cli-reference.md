@@ -23,6 +23,7 @@ Paths are relative to where you run the command. Without `--workspace` a workspa
 | `live-documentation link` | `npm run live-documentation:link` | Print an Explorer URL (link format version 4) (`/?s=` / `file://...#s=`) or offline `ld:` view code |
 | `live-documentation pack` | `npm run live-documentation:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`); pass `--blank` or `pack scanner` (`live-documentation:scanner`) for the zero-CLI blank browser scanner |
 | `live-documentation export` | `npm run live-documentation:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
+| `live-documentation export song` | none | Save the history that a map carries as a song (MP3) or as its notes (MIDI) |
 | *(checkout shorthand)* | `npm run live-documentation` | Run `live-documentation:generate` followed by `live-documentation:lint` |
 
 ---
@@ -52,7 +53,7 @@ live-documentation scan --workspace <folder> --leave-out .live-documentation-lea
 | `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-documentation.config.json`, else current directory) |
 | `--config <file>` | Configuration file (default: `<workspace>/.live-documentation.config.json` when present) |
 | `--root <path>` | Override configured `root` (controls `<root>/scan.fpk` and `<root>/cache/`) |
-| `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same) |
+| `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same, and a folder such as `.` or `src` means all there is in it) |
 | `--include <pattern>` | Include only matching files while keeping full workspace resolution context (repeatable) |
 | `--leave-out <file>` | Read a one-list leave-out file (`.gitignore` syntax), bypassing Git ignore discovery |
 | `--ignore-case` | Match `--leave-out` pattern names case-insensitively (default on Windows, matching `scan leave-out`) |
@@ -75,6 +76,8 @@ A partial scan (`--changed`, `--include`, or a narrow `--glob`) replaces the sav
 - Outside Git, discovery reads `.gitignore` files throughout the tree and applies configured `exclude` rules.
 - **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
 - Links leaving the folder are skipped and counted. A linked output directory stops the scan.
+- Lock files (`package-lock.json`, `Cargo.lock`, `uv.lock` and the like) are never on the map, since a tool writes them from a manifest that is.
+- What was left out is counted in one line (`Left out: git ignore 12; lock files 2.`), which the scan keeps and the Knowledge Center shows. `skipped` counts something else: files the run took up and could not map.
 - For `--changed` and history, the CLI reads the files itself and [limits what it asks Git](../../SECURITY.md#the-scanned-folder-is-read-never-run).
 - `<root>/cache/extraction-v1.json` stores local per-file facts. Every scan resolves cross-file references afresh. A tool fingerprint, file stats, a two-second guard for recent changes and content hashes govern reuse. The cache ignores itself in Git. `--dry-run` and `--check` leave it alone on disk. `--no-cache` bypasses it. See [what the cache retains](../../SECURITY.md#local-scans-and-sharing).
 
@@ -107,7 +110,7 @@ live-documentation export scan.fpk --output ./exported-docs --extension .doc.md 
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Explicit `.fpk` stored-form scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
+| `--from-stored-form <file>` | The `.fpk` scan file, or the saved `.html` map of one folder, to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
 | `--workspace <path>` | Workspace root used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--config <file>` | Configuration file used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--file <path>` | Export a single scanned file (exact code path or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
@@ -115,6 +118,29 @@ live-documentation export scan.fpk --output ./exported-docs --extension .doc.md 
 | `--extension <suffix>` | File suffix appended to each exported Markdown file (default: `.md`) |
 | `--json` | Emit structured JSON (`{ kind: "export-markdown", mode: "file", codePath, docPath, markdown }` or `{ kind: "export-markdown", mode: "directory", storedForm, outputDir, filesWritten, location }`) |
 | `-v, --version` | Print the generator's version |
+
+---
+
+### `live-documentation export song`
+
+Saves the history of a map as a song, as the button beside the speed does on the page: the same map gives the same file, byte for byte. It reads a page or the folder of a site that was made with `pack --scene --history all`, and asks neither Git nor a browser.
+
+```bash
+# The whole history at the speed that comes nearest to three minutes
+live-documentation export song my-project.html
+
+# A week to a beat, under a name of your own
+live-documentation export song my-project.html --speed months --output my-project.mp3
+
+# The notes, for a music program
+live-documentation export song dist/explorer --output my-project.mid
+```
+
+| Flag | Description |
+| --- | --- |
+| `--speed <years\|months\|weeks\|days\|each>` | How fast the calendar goes by. Without it, whichever comes nearest to three minutes. The command says which speeds a history can have |
+| `--settings <file>` | How it is tuned and what plays: the text that **Copy** gives at the map’s sound desk, in a file. A voice at 0 is silent, as a hidden kind of file is on the page |
+| `-o, --output <file>` | Where to write it. A name that ends in `.mid` has the notes, any other the sound. Without it, a file in this folder, named for the project, its span and the speed |
 
 ---
 
@@ -163,7 +189,7 @@ live-documentation scan lint --from-stored-form scan.fpk
 | Flag | Description |
 | --- | --- |
 | `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-documentation scan`) |
-| `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
+| `--from-stored-form <file>` | Check an explicit `.fpk` scan file, or the scan inside a saved `.html` map, instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
 - **Enforced (exits `1`):** the `.fpk` scan exists and passes canonical `readScan` verification (which enforces canonical relative workspace paths on every target).
@@ -209,13 +235,14 @@ live-documentation inspect --follow Contracts/PaymentRequest.cs#PaymentRequest/A
 # Decode a shared Format 4 link or ld: view code against this scan (or pipe directly from `link --view-code`)
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
-# Query directly from an explicit .fpk stored-form scan file
+# Query directly from an explicit .fpk scan file, or a map that somebody sent you
 live-documentation inspect --from-stored-form scan.fpk --reachable --json
+live-documentation inspect --from-stored-form map.html --from src/app.ts --to src/db.ts
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
+| `--from-stored-form <file>` | Read an explicit `.fpk` scan file instead of `<root>/scan.fpk`, or a saved `.html` map: the scans inside it are read as data and nothing of the page runs. A map of several folders is read as its page shows it, joined. Cannot be combined with `--at`, `--between`, or `--root` |
 | `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol`; requires `--to`). Alone, the path of a file that is not there answers with the files that name it (`{ kind: "missing", path, namedBy }` with `--json`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
@@ -247,6 +274,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
   - `4` — No path found (walk completed with no route; `3` stays reserved for `history --stop-after`). With an explicit single `--direction`, prints the reverse command when a route runs the other way.
   - `1` — Could not ask (unknown or ambiguous name, invalid flags, unreadable scan, or both ends are the same files).
 - **Named endpoints** accept row addresses (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), unique displayed names or stored anchors. Both `inspect` and `link` list candidates for ambiguous names. Quote spaces and escape `#` as `%23`, `'` as `%27` and `%` as `%25`. Use `--held internals:<file>` for references the scan cannot assign to a named row.
+- Where several paths are equally short, the answer shows the first one found and says how many there are (`shortestPaths` in JSON).
 - Symbol paths need evidence at each end and continuity through intermediate rows. All permitted directions are tried before falling back to files. JSON includes `{ address, kind, path }` for each end, `hops[].references` and a `verdict` of `found-rows`, `found-files` or `no-path`. `--verbose` adds row descriptors. A file-only fallback gives `found: false`, `filePath` and `unconfirmed` (`from`, `to` or `through`). See [worked examples](tracing-impact.md#symbol-level-pathfinding).
 - When a path falls short, check the reported reading gaps. For a pipeline rule forbidding a path, require exit 4 and zero counts throughout `notRead`. Terminal text escapes control and bidi override characters.
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
@@ -362,7 +390,7 @@ With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--boar
 **What a site build reads beside the scan:**
 
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
-- A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
+- A workspace build gathers the full text of scanned documents (Markdown, reStructuredText, AsciiDoc, and plain-text ones such as `LICENSE` and `AUTHORS`) and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
 - **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. A supplied list also applies to names of deleted files in history. `scan history` does not take a leave-out list. Use `--history none` when sharing if those exclusions matter.
 - **A prepared scene (`--scene`).** Made from what the build carries. Where it carries a history, git is also asked when each change was made, in what words, and how many lines of which files it touched. Only files that the scan or the carried history names are named. A part of a history says nothing of the time before it.
 
@@ -382,7 +410,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
+| `--from-stored-form <file>` | Read an explicit `.fpk` scan file, or a saved `.html` map, instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
 | `--pin <path[#symbol]>` | Pin a file, an exposed symbol (`path#Symbol`), or file internals (`internals:path`); repeatable (last given is newest pin). Cannot pin both a file and its own symbol or internals |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
@@ -403,7 +431,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |
-| `--docs <shown\|hidden>` | Show or hide related/citing Markdown documents in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
+| `--docs <shown\|hidden>` | Show or hide documents of every format in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
 | `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
 | `--base <address>` | Base URL (`http://`, `https://`, or `file://`) or site path without query/fragment (default: none, outputting `/?s=…`; `file://` uses `#s=…`; cannot combine with `--view-code`) |
 | `--view-code` | Emit a portable `ld:…` view code instead of a URL (cannot combine with `--base`) |

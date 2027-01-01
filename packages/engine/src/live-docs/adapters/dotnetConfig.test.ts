@@ -64,6 +64,39 @@ describe("dotnetConfigAdapter", () => {
     ]);
   });
 
+  it("links the classes that providers, modules, handlers and section readers are named by", async () => {
+    const write = async (file: string, text: string): Promise<void> => {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, file)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, file), text, "utf8");
+    };
+    await write("Site/Providers/SqlProvider.cs", "namespace Shop.Providers { public class SqlProvider { } }\n");
+    await write("Site/Web/Download.cs", "namespace Shop.Web { public class Download { public class Cache { } } }\n");
+    await write("Site/Web/Store.cs", "namespace Shop.Web { public class Store<T> { } }\n");
+    await write("Site/Web/Text.cs", "public class Text { }\n");
+    const config = path.join(workspaceRoot, "Site", "Web.config");
+    await fs.writeFile(config, [
+      "<configuration>",
+      "  <configSections><section name=\"shop\" type=\"Shop.Web.Download+Cache\" /></configSections>",
+      "  <shop><providers><add name=\"sql\" type=\"Shop.Providers.SqlProvider\" kind=\"Shop.Web.Nothing\" /><add name=\"note\" type=\"Text\" /></providers></shop>",
+      "  <system.webServer><handlers>",
+      "    <add name=\"get\" path=\"Get.axd\" verb=\"*\" type=\"Shop.Web.Download\" />",
+      "    <add name=\"many\" type=\"Shop.Web.Store`1[[System.String, mscorlib]]\" />",
+      "    <add name=\"theirs\" type=\"System.Web.Handlers.TraceHandler, System.Web\" />",
+      "    <!-- <add name=\"old\" type=\"Shop.Web.Old\" /> -->",
+      "  </handlers></system.webServer>",
+      "</configuration>"
+    ].join("\n"), "utf8");
+
+    const result = await dotnetConfigAdapter.analyze({ absolutePath: config, workspaceRoot });
+
+    expect(result?.dependencies).toEqual([
+      { specifier: "Site/Providers/SqlProvider.cs", resolvedPath: "Site/Providers/SqlProvider.cs", symbols: ["SqlProvider"], kind: "import" },
+      { specifier: "Site/Web/Download.cs", resolvedPath: "Site/Web/Download.cs", symbols: ["Cache", "Download"], kind: "import" },
+      { specifier: "Site/Web/Store.cs", resolvedPath: "Site/Web/Store.cs", symbols: ["Store"], kind: "import" }
+    ]);
+    expect(result?.notices).toBeUndefined();
+  });
+
   it("links a client endpoint to the configuration that listens on its address, observed from configuration", async () => {
     await fs.mkdir(path.join(workspaceRoot, "Hub"), { recursive: true });
     const configPath = path.join(workspaceRoot, "Hub", "App.config");
@@ -80,6 +113,18 @@ describe("dotnetConfigAdapter", () => {
       { specifier: "PaymentService/App.config", resolvedPath: "PaymentService/App.config", symbols: ["net.tcp://payments:8732/PaymentService"], kind: "import", basis: "configuration",
         fromSymbol: { kind: "endpoint", name: "PaymentService.Consumer.Production" }, opening: "address" }
     ]);
+  });
+
+  it("keeps no password and no key that stands in an address", async () => {
+    const configPath = path.join(workspaceRoot, "Web.config");
+    await fs.writeFile(configPath, [
+      "<configuration><system.serviceModel><client>",
+      "  <endpoint name=\"Hub\" address=\"https://caller:secret-one@hub.example.test/Hub.svc?code=secret-two#secret-three\" contract=\"IHub\" />",
+      "</client><services><service name=\"Own\"><host><baseAddresses><add baseAddress=\"http://own:secret-four@own.example.test:8080/\" /></baseAddresses></host>",
+      "  <endpoint address=\"Own.svc\" binding=\"basicHttpBinding\" contract=\"IOwn\" /></service></services></system.serviceModel></configuration>"
+    ].join("\n"), "utf8");
+    const all = JSON.stringify(await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot }));
+    expect(all).not.toContain("secret"); expect(all).toContain("https://hub.example.test/Hub.svc"); expect(all).toContain("http://own.example.test:8080/Own.svc");
   });
 
   it("joins a relative service address to the host's base address", async () => {
@@ -159,13 +204,13 @@ describe("dotnetConfigAdapter", () => {
       "    <x:add key=\"Prefixed\" value=\"1\" />",
       "  </appSettings>",
       "  <system.serviceModel><client>",
-      "    <endpoint name=\"Search\" address=\"http://search.example/find?a=1&amp;b=2\" contract=\"ISearch\" />",
+      "    <endpoint name=\"Search\" address=\"http://search.example/find/a&amp;b\" contract=\"ISearch\" />",
       "  </client></system.serviceModel>",
       "</configuration>"
     ].join("\n"), "utf8");
     const result = await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot });
     expect(result?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["setting Rule", "setting After.Rule", "setting Script", "endpoint Search"]);
-    expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find?a=1&b=2"]);
+    expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find/a&b"]);
   });
 
   // Microsoft's WCF samples: each sample's configuration names `Microsoft.ServiceModel.Samples.ICalculator`, which 24

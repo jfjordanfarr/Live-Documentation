@@ -8,9 +8,9 @@ import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 
 const template = readFileSync(path.resolve(__dirname, "../../shared/template.html"), "utf8");
 
-/** The tuning controls the template declares: every range input and select whose id begins `tuning-`, and how finely the one scene is drawn. */
+/** The tuning controls the template declares: every range input and select whose id begins `tuning-`. */
 const templateControlIds = (): string[] =>
-  [...template.matchAll(/<(?:input type="range"|select)[^>]*\bid="(tuning-[^"]+|scene-wish)"/g)].map(match => match[1]);
+  [...template.matchAll(/<(?:input type="range"|select)[^>]*\bid="(tuning-[^"]+)"/g)].map(match => match[1]);
 
 describe("tuning help", () => {
   it("covers every tuning control in the template, and names no control the template lacks", () => {
@@ -50,8 +50,9 @@ describe("tuning help", () => {
     // Frame left on 2026-12-16 when the single-frame shell retired the sidebar (70).
     // Arrival, Arrival Waits, Arrival Rest, Framing and Pin That Many Use left on 2026-12-22, when a held file came to draw
     // only what it touches: nothing folds, and the camera keeps the frame a person chose; Slot Lines left with the
-    // descriptions under each name (64). How finely the one scene is drawn joined on 2026-12-31 (70).
-    expect(ids.length).toBe(70);
+    // descriptions under each name (64). How finely the one scene is drawn joined on 2026-12-31,
+    // and left on 2027-01-01 for levels of its own in the key (69).
+    expect(ids.length).toBe(69);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -107,7 +108,7 @@ describe("the template's initial tuning values", () => {
   // and in the markup itself; on 2026-10-30 Row Levelness read 0.25 and Axis "By step" against defaults of 2 and by date.
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
-    const ids = templateControlIds().filter(id => id !== "scene-wish"); // The scene keeps that one for itself.
+    const ids = templateControlIds();
     expect(ids.length).toBe(69);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);

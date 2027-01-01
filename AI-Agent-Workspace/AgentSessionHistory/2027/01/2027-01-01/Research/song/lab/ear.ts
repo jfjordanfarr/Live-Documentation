@@ -1,0 +1,24 @@
+// The scene's hearAll as a function of where the eye stands: what every building's `Behind` is there.
+import type { Behind } from "../repo/packages/explorer/src/client/scene/sound/instrument"; import { FILLS } from "../repo/packages/explorer/src/client/scene/light";
+export interface Eye { at: [number, number, number]; span: number; turn: number; lift: number }
+export interface Sys { name: string; at: number[]; size: number[]; root: number; glass: number }
+const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const lens = (span: number): number => mix(46, 9, smooth(Math.log(60), Math.log(700), Math.log(span)));
+export const systemsOf = (data: any): Sys[] => data.systems.map((s: any) => { const [x, z, w, d, h, floor] = s.box; return { name: s.name, at: [x, floor + h / 2, z], size: [w, h, d], root: s.nest ? FILLS * Math.min(w, h, d) : 0, glass: (s.windows ?? []).reduce((sum: number, { wide, high }: any) => sum + 4 * wide * high, 0) / (2 * h * (w + d)) }; });
+export function camera({ at, span, turn, lift }: Eye, height: number) {
+  const angle = lens(span) * Math.PI / 180, distance = span / 2 / Math.tan(angle / 2), forward = [-Math.cos(lift) * Math.sin(turn), -Math.sin(lift), -Math.cos(lift) * Math.cos(turn)], right = [Math.cos(turn), 0, -Math.sin(turn)], perUnit = height / 2 / Math.tan(angle / 2); return { distance, forward, right, perUnit, place: at.map((v, i) => v - forward[i] * distance) };
+}
+export function hearing(eye: Eye, systems: readonly Sys[], width = 1600, height = 900): (Behind | undefined)[] {
+  const { forward, right, perUnit, place } = camera(eye, height), dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const open = systems.map(s => { if (!s.root) return 0; const deep = dot(s.at.map((v, i) => v - place[i]), forward), px = 0.5 * s.size[1] * perUnit / Math.max(1e-3, deep), off = 2 * Math.max(...[0, 1, 2].map(i => Math.abs(eye.at[i] - s.at[i]) / s.size[i])); return smooth(0.17, 0.42, px / height) * (1 - smooth(1.05, 1.9, off)); }), within = open.findIndex(o => o > 0.5), deepIn = Math.max(0, ...open);
+  return systems.map((s, i) => { if (!s.root) return undefined; const d = s.at.map((v, k) => v - place[k]), deep = dot(d, forward), k = perUnit / Math.max(1e-4, deep), x = dot(d, right) * k, large = Math.min(1, 0.5 * s.size[1] * perUnit / Math.max(1, Math.hypot(...d)) / height / 0.24) * (deep > 0 ? 1 : 0.8);
+    return { open: open[i], glazed: Math.min(1, s.glass * 4), near: large, side: 1.4 * x / width, right: [right[0], right[2]], off: ((eye.at[0] - s.at[0]) * right[0] + (eye.at[2] - s.at[2]) * right[2]) / (0.5 * s.size[0]), away: within === i ? 0 : deepIn }; });
+}
+/** The opening view: the scene's own `framing` over regions and buildings. */
+export function home(data: any, systems: readonly Sys[], width = 1600, height = 900, turn = Math.PI / 4, lift = 0.56, dock = 150, some?: (i: number) => boolean): Eye {
+  const all = [...some ? [] : data.regions.map(({ rect: { x, y, w, d } }: any) => ({ x: x - 10, y: y - 10, w: w + 20, d: d + 20, high: 0 })), ...systems.filter((_, i) => !some || some(i)).map(({ at, size }) => ({ x: at[0] - size[0] / 2, y: at[2] - size[2] / 2, w: size[0], d: size[2], high: at[1] + size[1] / 2 }))];
+  const right = [Math.cos(turn), 0, -Math.sin(turn)], rise = [-Math.sin(lift) * Math.sin(turn), Math.cos(lift), -Math.sin(lift) * Math.cos(turn)], ahead = [-Math.cos(lift) * Math.sin(turn), -Math.sin(lift), -Math.cos(lift) * Math.cos(turn)], dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const corners = all.flatMap(({ x, y, w, d, high }) => [x, x + w].flatMap(cx => [y, y + d].flatMap(cz => [0, high].map(cy => [cx, cy, cz])))); let at = [0, 1, 2].map(i => corners.reduce((s, c) => s + c[i], 0) / corners.length), span = 1000; const top = 66, foot = Math.max(150, dock), edge = 24, tall = Math.max(120, height - top - foot), broad = Math.max(160, width - 2 * edge);
+  for (let round = 0; round < 12; round++) { const angle = lens(span) * Math.PI / 180, far = span / 2 / Math.tan(angle / 2), per = height / 2 / Math.tan(angle / 2), eyeAt = at.map((v, i) => v - ahead[i] * far); let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity; for (const c of corners) { const p = c.map((v, i) => v - eyeAt[i]), k = per / Math.max(1, dot(p, ahead)), x = dot(p, right) * k, y = -dot(p, rise) * k; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } const unit = span / height; at = at.map((v, i) => v + right[i] * (l + r) / 2 * unit - rise[i] * ((t + b) / 2 - (top - foot) / 2) * unit); span *= Math.max((r - l) / broad, (b - t) / tall); }
+  return { at: at as [number, number, number], span, turn, lift };
+}

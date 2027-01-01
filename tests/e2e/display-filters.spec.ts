@@ -18,7 +18,7 @@ import { localMapStill } from "./still-picture";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const UNSUPPORTED_ROOT = ".gitattributes";
-const UNSUPPORTED_OTHER = "LICENSE";
+const UNSUPPORTED_OTHER = ".nvmrc";
 
 async function settled3D(page: Page, label: string): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", /true|false/, { timeout: 60_000 });

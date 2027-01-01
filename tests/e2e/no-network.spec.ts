@@ -134,6 +134,27 @@ test("the history sample's bundle asks nothing of another site, its history open
   await expectNothingAsked(watched);
 });
 
+// The maps that are published open on the scene, and until January 1, 2027 no test here opened it.
+test("the one scene asks nothing of another site: the board, a building, its history, its sound and its song", async ({ page }) => {
+  test.setTimeout(120_000);
+  const watched = await watch(page);
+  await page.goto("/samples/estate/index.html?scene=/");
+  const ready = () => page.waitForFunction(() => "__scene" in window && document.body.classList.contains("scene-on"), undefined, { timeout: 20_000 });
+  await ready();
+  await page.goto("/samples/estate/index.html?scene=Portal/Services/GatewayClient.cs");
+  await ready();
+  await expect(page.locator("#view-scene #view-map .node-card").first()).toBeVisible({ timeout: 20_000 });
+  await expectNothingAsked(watched);
+  await page.goto("/samples/history/index.html?scene=/");
+  await ready();
+  await page.locator(".perspective-controls").getByRole("button", { name: "Sound", exact: true }).click();
+  await page.locator(".scene-time").getByRole("button", { name: "Play" }).click();
+  const song = page.waitForEvent("download", { timeout: 60_000 });
+  await page.locator(".scene-time .scene-keep").click();
+  await song;
+  await expectNothingAsked(watched);
+});
+
 /** Raw HTML, an outside image and links, as a doc from an unvetted repository might carry them. */
 const HOSTILE = [
   `Raw <img src="https://example.com/raw.png" onerror="window.hostile = 'img'"> and <script>window.hostile = "script"</script>.`,

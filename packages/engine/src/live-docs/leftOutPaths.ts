@@ -27,7 +27,7 @@
  */
 import { isLeftOutDependency, LEFT_OUT_QUALIFIER } from "@live-documentation/stored-form";
 
-import { LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
+import { DOCUMENT_EXTENSIONS, LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
 import { cSyntax } from "../languages/c";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS, TYPESCRIPT_SOURCES_FOR } from "./coreConstants";
@@ -41,17 +41,15 @@ export { LEFT_OUT_QUALIFIER };
 /** The notice the command line counts such dependencies by, a line with its count, never with their paths. */
 export const LEFT_OUT_NOTICE = "connections to files the scan left out, counted and not named";
 
-/** Document extensions never appended by code readers to extensionless specifiers. */
-const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown"]);
-
 /**
  * The extensions a reader may add to a path written without one, or put in place of the one written: every code
- * reader's own, and the assets'. Not a document's (`.md`, `.markdown`): no code reader adds one to an extensionless
- * import, and while discovery leaves documents out a broken extensionless reference given `.md` would be falsely
- * taken for a path left out. Explicit `.md` / `.markdown` specifiers still match via `base` itself.
+ * reader's own, and the assets'. Not a document's (`.md`, `.rst`): no code reader adds one to an extensionless import,
+ * so a broken import beside a left-out document of its name would be falsely taken for a path left out. A path written
+ * with its ending still matches via `base` itself, and a reader of documents that looks for a name with several endings
+ * hands on every path it looked for (`documents.ts`).
  */
 const EXTENSIONS: readonly string[] = [...new Set([
-  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.filter((extension) => !DOCUMENT_EXTENSIONS.has(extension)),
+  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.filter((extension) => !DOCUMENT_EXTENSIONS.includes(extension)),
   ...LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   ".d.ts", ".vb", ".resx", ".xml", ".yml", ".yaml", ".toml"
 ])];
@@ -67,12 +65,15 @@ const DRIVE = /^[a-z]:[\\/]/iu;
 /** A leading variable a reader reads as a folder: `$PSScriptRoot`, `${PSScriptRoot}`, `$(ProjectDir)`, `%~dp0`. */
 const LEADING_VARIABLE = /^(?:\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_][A-Za-z0-9_:]*|%[^%/\\]+%|%~dp0)/u;
 
-/** File suffixes probed for a slash-less module or namespace name, by source file extension. */
+const PYTHON_MODULE_SUFFIXES: readonly string[] = [".py", ".pyw", "/__init__.py", "/__init__.pyw"];
+
+/** File suffixes probed for a slash-less module or namespace name, by source file extension. A guide in reStructuredText names Python's modules (`automodule`). */
 const DOTTED_MODULE_SUFFIXES: ReadonlyMap<string, readonly string[]> = new Map([
   [".cs", [".cs"]],
   [".java", [".java"]],
-  [".py", [".py", ".pyw", "/__init__.py", "/__init__.pyw"]],
-  [".pyw", [".py", ".pyw", "/__init__.py", "/__init__.pyw"]]
+  [".py", PYTHON_MODULE_SUFFIXES],
+  [".pyw", PYTHON_MODULE_SUFFIXES],
+  [".rst", PYTHON_MODULE_SUFFIXES]
 ]);
 
 /** File suffixes probed for a `::`-separated module or namespace name, by source file extension. */
@@ -169,7 +170,7 @@ function joinWithinWorkspace(folder: string, relative: string): string | undefin
  * `written` should be read as a plain filesystem path instead.
  *
  * Always emits `${base}/index` (plus the language's file suffixes) rather than bare `${base}` so extensionless
- * module names such as `License` or `Notice` never trip `isNeverDocumented`'s plain-text document rule.
+ * module names such as `License` or `Notice` are never taken for a left-out document of that name.
  */
 function moduleCandidatePaths(written: string, sourcePath: string, sourceExt: string, context?: ModulePathContext): string[] | undefined {
   if (context?.asFilePath) return undefined;
@@ -241,6 +242,12 @@ function moduleCandidatePaths(written: string, sourcePath: string, sourceExt: st
     return [...candidates];
   }
 
+  if (sourceExt === ".rst") {
+    // Where the reader looks for such a name: under each folder above the document, and the `src` of each.
+    for (const folder of folderAncestors(sourceFolder)) for (const root of [folder, folder === "" ? "src" : `${folder}/src`]) emit(root, segments, true);
+    return [...candidates];
+  }
+
   if (sourceExt === ".rs") {
     let start = 0;
     let supers = 0;
@@ -300,6 +307,15 @@ export function mightNameLeftOut(
  * index; any path specifier also as a folder, by a path beneath it.
  */
 export function candidatePaths(specifier: string, sourcePath: string, context?: ModulePathContext): string[] {
+  const read = readingsOf(specifier, sourcePath, context);
+  return Array.isArray(read) ? read : [...new Set(read.bases.flatMap((base) => pathsFrom(base, read.shape)))];
+}
+
+/** How a base path is tried: as it is, as a C file's include, or with every reader's extensions. */
+type PathShape = "plain" | "include" | "path";
+
+/** What a specifier might mean: the whole paths of a module name, or base paths still to be tried by their shape. */
+function readingsOf(specifier: string, sourcePath: string, context?: ModulePathContext): string[] | { bases: string[]; shape: PathShape } {
   let written = specifier.trim().replace(/^["'`]+|["'`]+$/gu, "");
   if (written === "" || SCHEME.test(written) || DRIVE.test(written) || written.startsWith("//") || written.startsWith("\\\\")) return [];
   const sourceExt = path.posix.extname(sourcePath).toLowerCase();
@@ -336,24 +352,35 @@ export function candidatePaths(specifier: string, sourcePath: string, context?: 
       from("", each);
     }
   }
-  const candidates = new Set<string>();
-  for (const base of bases) {
-    candidates.add(base);
-    candidates.add(`${base}/index`);
-    if (!pathShaped) continue;
-    // An include names its file whole; only one without an ending is tried with a header's.
-    if (C_EXTENSIONS.has(sourceExt)) { if (!path.posix.extname(base)) candidates.add(`${base}.h`); continue; }
-    for (const each of EXTENSIONS) {
-      candidates.add(`${base}${each}`);
-      candidates.add(`${base}/index${each}`);
-    }
-    // The one reader that puts an extension in place of the one written: TypeScript's `./widget.js` names `widget.ts`.
-    const extension = path.posix.extname(base).toLowerCase();
-    for (const each of Object.hasOwn(TYPESCRIPT_SOURCES_FOR, extension) ? TYPESCRIPT_SOURCES_FOR[extension] : []) {
-      candidates.add(`${base.slice(0, -extension.length)}${each}`);
-    }
+  return { bases: [...bases], shape: !pathShaped ? "plain" : C_EXTENSIONS.has(sourceExt) ? "include" : "path" };
+}
+
+/** The paths a base path is tried as. */
+function pathsFrom(base: string, shape: PathShape): string[] {
+  const candidates = [base, `${base}/index`];
+  if (shape === "plain") return candidates;
+  const extension = path.posix.extname(base).toLowerCase();
+  // An include names its file whole; only one without an ending is tried with a header's.
+  if (shape === "include") return extension ? candidates : [...candidates, `${base}.h`];
+  for (const each of EXTENSIONS) candidates.push(`${base}${each}`, `${base}/index${each}`);
+  // The one reader that puts an extension in place of the one written: TypeScript's `./widget.js` names `widget.ts`.
+  for (const each of Object.hasOwn(TYPESCRIPT_SOURCES_FOR, extension) ? TYPESCRIPT_SOURCES_FOR[extension] : []) {
+    candidates.push(`${base.slice(0, -extension.length)}${each}`);
   }
-  return [...candidates];
+  return candidates;
+}
+
+/** What one run's rules have answered of a base path by its shape: whether any path it is tried as is kept, and whether any is left out. */
+const answered = new WeakMap<(relativePath: string) => boolean, Map<string, boolean>>();
+
+/** `some` of the paths a base is tried as, asked of the rules once in a run: the files of one folder name the same paths over and over. */
+function anyPath(base: string, shape: PathShape, rule: (relativePath: string) => boolean): boolean {
+  let known = answered.get(rule);
+  if (!known) answered.set(rule, known = new Map<string, boolean>());
+  const key = `${shape}\u0000${base}`;
+  let answer = known.get(key);
+  if (answer === undefined) known.set(key, answer = pathsFrom(base, shape).some(rule));
+  return answer;
 }
 
 /** Whether a qualified type reference (`Zzleftout::Base`, `pkg.zzleftout.Type`) carries a prefix naming a left-out path. */
@@ -539,9 +566,10 @@ export function factsMightNameLeftOut(
     if (seen.has(key)) return false;
     seen.add(key);
     const opts = mode === "file" ? fileContext : mode === "single" ? singleModuleContext : moduleContext;
-    const candidates = candidatePaths(specifier, sourcePath, opts);
-    if (mode === "file" && isKept && !INTERIOR_PARENT.test(specifier) && candidates.some(isKept)) return false;
-    return candidates.some(isLeftOut);
+    const read = readingsOf(specifier, sourcePath, opts);
+    const some = (rule: (relativePath: string) => boolean): boolean => Array.isArray(read) ? read.some(rule) : read.bases.some((base) => anyPath(base, read.shape, rule));
+    if (mode === "file" && isKept && !INTERIOR_PARENT.test(specifier) && some(isKept)) return false;
+    return some(isLeftOut);
   };
 
   const stack: Array<{ value: unknown; key?: string }> = [];

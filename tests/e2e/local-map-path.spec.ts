@@ -550,7 +550,7 @@ test.describe("Local Map path mode", () => {
     await page.waitForSelector("#view-map.has-path");
     await page.waitForTimeout(800);
     await expect(page.locator("#pathfind-status a")).toHaveCount(0);
-    const found = (await page.locator("#pathfind-status").textContent())!.match(/^Path found: (\d+) files$/u)!;
+    const found = (await page.locator("#pathfind-status").textContent())!.match(/^Path found: (\d+) files/u)!;
     const hops = Number(found[1]);
     expect(hops, "the nearest file of the directory is nearer than IPaymentHub.cs").toBeLessThan(4);
     expect(linkOf(page).to).toEqual("Contracts/");

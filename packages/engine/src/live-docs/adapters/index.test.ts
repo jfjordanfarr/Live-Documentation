@@ -24,7 +24,7 @@ describe("the adapter registry", () => {
 
   it("declares every extension lowercase with its dot, as the registry matches them, and every adapter reads some file", () => {
     for (const adapter of LANGUAGE_ADAPTERS) {
-      expect(adapter.extensions.length + (adapter.fileNames?.length ?? 0), adapter.id).toBeGreaterThan(0);
+      expect(adapter.extensions.length + (adapter.fileNames?.length ?? 0) + (adapter.readsName ? 1 : 0), adapter.id).toBeGreaterThan(0);
       for (const extension of adapter.extensions) {
         expect(extension, adapter.id).toMatch(/^\.[a-z0-9]+$/u);
       }

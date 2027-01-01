@@ -29,7 +29,7 @@ Describe the board text: what a person declares about an estate in one small mar
 | Layout | `` - `name` at x, y `` | Two board-unit coordinates. Omitted when empty. |
 | Stories | `### Title`, then `` 1. `subject`: words `` or `` 2. `a` to `b.door`: words `` | An ordered account in the author's words, one step a line. `#### That night` before a list says when its steps happen. Omitted when empty. |
 
-Empty `Things` or `Connections` sections read `_No things declared_` or `_No connections declared_`.
+Empty `Things` or `Connections` sections read `_No things declared_` or `_No connections declared_`. A board may also end after its last thing.
 
 ## Stories
 

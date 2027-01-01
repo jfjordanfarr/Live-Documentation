@@ -1,0 +1,8 @@
+Second round. In the first one GPT-6.3 Astra and Gemini 4 Neon each read the history of Live Documentation (public repository at /workspaces/Live-Documentation; read it, change nothing in it) and wrote an audit and two new READMEs, without seeing each other. Both answers are beside you: by-gpt.md and by-neon.md, with the material they were given in material/. You wrote one of the two. The brief was: nobody speaks as the owner; the reader has never heard of this and may not write software; no longer than today's pages; honest about what is so.
+
+Now read the other one's answer whole and be a hard, fair editor of both. Write answer.md, at most 1,800 words plus the two texts:
+
+1. What did the other find that you missed or got wrong? What did it get wrong? Check against the repository whatever the two of you state differently (file counts, hops, which film shows what, what each link opens), and say what is so, with the file and line or the command that shows it.
+2. Sentence by sentence where it matters: whose opening, whose demonstration, whose sharing, whose limits serve the stranger best, and why? Do not split the difference for the sake of peace; where one is better, take it whole.
+3. The one README for the project and the one for the examples that you would put before the owner now, complete, in plain modern English, made from the best of both. Keep ?s=VIEW where a saved view is meant, and after the text list, in order, which saved view each of them is (which file is held, or which path from where to where).
+4. Name three things in your own final text that a third reader should distrust.

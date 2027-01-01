@@ -20,7 +20,8 @@ export const PATH_REASONS = {
   several:   "paths several projects hold, left unlinked",
   none:      "paths no file in the workspace holds, left unlinked",
   caseTwins: "paths two files match without regard to case, left unlinked",
-  siteRoot:  "paths from the site's root, left unlinked"
+  siteRoot:  "paths from the site's root, left unlinked",
+  generated: "paths of a page that a tool made, to what it made beside it and is not kept here, left unlinked"
 } as const;
 
 /** An address with a scheme of its own (`https:`, `data:`, `mailto:`), or one that borrows the page's (`//cdn…`). */

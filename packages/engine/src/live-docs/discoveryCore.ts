@@ -14,7 +14,7 @@
 
 import { comparePaths, type NestedRepository } from "@live-documentation/stored-form";
 
-import { STORED_FORM_FILENAME, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
+import { isDocumentPath, STORED_FORM_FILENAME, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { fromGitignores, leaveOut, type IgnoreFileText, type LeaveOut, type LeaveOutInput } from "../tooling/leaveOut";
 import type { WalkLeftOut } from "../tooling/leaveOutModel";
@@ -90,6 +90,11 @@ export interface DiscoveredTargets {
    * (`leftOutRecord`), by whoever gave it.
    */
   leftOut?: WalkLeftOut;
+  /**
+   * How many lock files the walk met that no other rule leaves out. They are never on the map, by this product's own
+   * rule and whoever decided the rest, so that a scan counts them beside whatever else it left out.
+   */
+  lockFiles: number;
   /** Non-ignored nested repositories and submodules in strict `comparePaths` order; omitted when empty. */
   nestedRepositories?: NestedRepository[];
 }
@@ -354,8 +359,8 @@ function buildNestedRepositories(args: {
 
 /**
  * Dependency resolution files written by package and environment managers,
- * by name. Discovery keeps lock files outside the documented source set,
- * whatever the globs or an include name.
+ * by name. Discovery keeps lock files off the map, whatever the globs or an
+ * include name, and counts them: a tool writes them from a manifest that is on it.
  */
 const LOCK_FILE_NAMES: ReadonlySet<string> = new Set([
   "package-lock.json",
@@ -380,38 +385,9 @@ const LOCK_FILE_NAMES: ReadonlySet<string> = new Set([
   "go.sum"
 ]);
 
-/** Prose document suffixes not parsed as first-class Markdown files: reStructuredText and AsciiDoc. */
-const NON_MARKDOWN_DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".rst", ".adoc", ".asciidoc"]);
-
-/** The suffixes of documents, prose written for people to read: markdown, reStructuredText and AsciiDoc. */
-const DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".md", ".markdown", ...NON_MARKDOWN_DOCUMENT_SUFFIXES]);
-
-/**
- * The plain-text documents a repository conventionally holds, by name, with
- * no extension or `.txt`: a readme, a licence and its kin (`LICENSE-MIT`,
- * `COPYING`, `NOTICE`), a changelog, the authors, how to contribute. Anything
- * with another extension (`license.ts`, `readme-generator.ts`) is not one of them.
- */
-const DOCUMENT_NAME = /^(?:readme|licen[cs]e|unlicense|copying|notice|changelog|authors|contributing)(?:[-_][a-z0-9-]+(?:\.[0-9]+)*)?(?:\.txt)?$/iu;
-
-/**
- * True for a non-Markdown document: reStructuredText, AsciiDoc ({@link NON_MARKDOWN_DOCUMENT_SUFFIXES}),
- * or a plain-text document by its conventional name ({@link DOCUMENT_NAME}). Markdown files (`.md`, `.markdown`)
- * are first-class scanned files under the `document` archetype.
- */
-function isNonMarkdownDocument(name: string): boolean {
-  const dot = name.lastIndexOf(".");
-  return (dot > 0 && NON_MARKDOWN_DOCUMENT_SUFFIXES.has(name.slice(dot).toLowerCase())) || DOCUMENT_NAME.test(name);
-}
-
-/**
- * True for a document: a file whose suffix says it is prose for people
- * ({@link DOCUMENT_SUFFIXES}), or a plain-text document by its conventional
- * name ({@link DOCUMENT_NAME}).
- */
-function isDocument(name: string): boolean {
-  const dot = name.lastIndexOf(".");
-  return (dot > 0 && DOCUMENT_SUFFIXES.has(name.slice(dot).toLowerCase())) || DOCUMENT_NAME.test(name);
+/** True for a lock file, by its name ({@link LOCK_FILE_NAMES}). */
+function isLockFile(relativePath: string): boolean {
+  return LOCK_FILE_NAMES.has(relativePath.slice(relativePath.lastIndexOf("/") + 1));
 }
 
 /** Generated output paths inside the configured docs root that discovery never scans. */
@@ -439,35 +415,37 @@ function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConf
   };
 }
 
+/** True when one of the path's folders, or its file, has this name. It is asked of every path a walk meets, so it does not split them. */
+function hasSegment(relativePath: string, name: string): boolean {
+  for (let start = relativePath.indexOf(name); start !== -1; start = relativePath.indexOf(name, start + 1)) {
+    const end = start + name.length;
+    if ((start === 0 || relativePath[start - 1] === "/") && (end === relativePath.length || relativePath[end] === "/")) return true;
+  }
+  return false;
+}
+
 /**
- * True for a file no configuration can have documented. These are product
- * rules, applied to every match whether a configured glob or an include named
- * it, and nothing switches them off:
+ * True for a path whose files discovery never lists. These are product rules,
+ * applied to every match whether a configured glob or an include named it, and
+ * nothing switches them off:
  *
  * - `.git` at any depth: the repository's own store.
  * - `node_modules` at any depth: installed packages, not the project's source.
  * - Derived Live Documentation outputs inside the configured docs root: the stored scan
  *   (`<root>/scan.fpk`), the extraction cache (`<root>/cache`), and the history store
  *   (`<root>/history`). Any tracked files elsewhere under `<root>` are discovered normally.
- * - Lock files, by name: {@link LOCK_FILE_NAMES}.
- * - Non-Markdown prose documents ({@link isNonMarkdownDocument}): `.rst`, `.adoc`, `.asciidoc`, and
- *   conventional plain-text documents (`LICENSE`, `COPYING`, `NOTICE`, `CHANGELOG`, `AUTHORS`,
- *   `CONTRIBUTING`, extensionless `README`). Markdown files (`.md`, `.markdown`) are scanned as
- *   first-class `document` files.
+ *
+ * Documents are files of the map like any other, Markdown since December 2026 and the other formats
+ * and the plain-text ones (`isDocumentPath`) since January 1, 2027.
  *
  * @param relativePath - Workspace-relative path with forward slashes.
  * @param outputs - Derived output folders and files inside the configured docs root.
  */
-function isNeverDocumented(relativePath: string, outputs: GeneratedOutputs): boolean {
-  const segments = relativePath.split("/");
-  if (segments.includes(".git") || segments.includes("node_modules")) {
-    return true;
-  }
-  const name = segments[segments.length - 1];
-  if (LOCK_FILE_NAMES.has(name) || isNonMarkdownDocument(name)) {
-    return true;
-  }
-  return outputs.folders.some((folder) => withinFolder(relativePath, folder)) || outputs.files.includes(relativePath);
+function isNeverListed(relativePath: string, outputs: GeneratedOutputs): boolean {
+  return hasSegment(relativePath, ".git")
+    || hasSegment(relativePath, "node_modules")
+    || outputs.folders.some((folder) => withinFolder(relativePath, folder))
+    || outputs.files.includes(relativePath);
 }
 
 /**
@@ -492,12 +470,12 @@ export function docsRootWithin(workspaceRoot: string, config: Pick<LiveDocumenta
 export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWithHostOptions): Promise<DiscoveredTargets> {
   const patterns = options.include.size > 0 ? Array.from(options.include) : options.config.glob;
   const outputs = generatedOutputsOf(options.workspaceRoot, options.config);
-  const { kept, isLeftOut, leftOut, nestedRepositories } = await walkedAndKept({
+  const { kept: keptWithLocks, isLeftOut, leftOut, nestedRepositories } = await walkedAndKept({
     workspaceRoot: options.workspaceRoot,
     patterns,
     neverWalkedFolders: outputs.folders,
-    considers: (entry) => !isNeverDocumented(entry.relative, outputs),
-    neverDocumented: (relative) => isNeverDocumented(relative, outputs),
+    considers: (entry) => !isNeverListed(entry.relative, outputs),
+    neverDocumented: (relative) => isNeverListed(relative, outputs) || isLockFile(relative),
     config: options.config,
     host: options.host,
     reads: options.reads,
@@ -507,7 +485,10 @@ export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWith
     warn: options.warn,
     onListed: options.onListed
   });
+  // A lock file that an ignore rule or the list leaves out was counted there; what is left of them is this rule's.
+  const kept = keptWithLocks.filter((entry) => !isLockFile(entry.relative));
   const extra = {
+    lockFiles: keptWithLocks.length - kept.length,
     ...(leftOut ? { leftOut } : {}),
     ...(nestedRepositories && nestedRepositories.length > 0 ? { nestedRepositories } : {})
   };
@@ -534,7 +515,7 @@ export async function discoverTargetFilesWithHost(options: DiscoverWithHostOptio
 }
 
 /**
- * Discovers the workspace's prose documents ({@link isDocument}) using an explicit {@link FileHost},
+ * Discovers the workspace's prose documents ({@link isDocumentPath}) using an explicit {@link FileHost},
  * held to the same leave-out, git, and configuration rules as source files.
  *
  * @returns Workspace-relative paths with forward slashes, sorted.
@@ -547,17 +528,8 @@ export async function discoverDocumentsWithHost(
     workspaceRoot: options.workspaceRoot,
     patterns: ["**/*"],
     neverWalkedFolders: outputs.folders,
-    considers: (entry) => {
-      const segments = entry.relative.split("/");
-      return !segments.includes(".git") && !segments.includes("node_modules") && isDocument(segments[segments.length - 1]);
-    },
-    neverDocumented: (relative) => {
-      const segments = relative.split("/");
-      return segments.includes(".git")
-        || segments.includes("node_modules")
-        || outputs.folders.some((folder) => withinFolder(relative, folder))
-        || outputs.files.includes(relative);
-    },
+    considers: (entry) => isDocumentPath(entry.relative) && !isNeverListed(entry.relative, outputs),
+    neverDocumented: (relative) => isNeverListed(relative, outputs),
     config: options.config,
     host: options.host,
     reads: options.reads,

@@ -108,7 +108,8 @@ beforeAll(async () => {
   // nothing to read, and a solution, which the solution reader reads since the .NET reader joined (2026-11-21).
   at.unsupported = makeWorkspace({});
   // And a JSON document its reader reads none of, being no JSON: not read, and listed apart from the partly read.
-  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Reports/Sales.Rdlc", "logo.png", "settings/broken.json"]) {
+  // Documents, which have readers of their own; and lock files, which are never on the map.
+  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Reports/Sales.Rdlc", "logo.png", "settings/broken.json", "LICENSE", "docs/guide.rst", "docs/guide.adoc", "package-lock.json", "src/packages.lock.json"]) {
     fs.mkdirSync(path.dirname(path.join(at.unsupported, name)), { recursive: true });
     fs.writeFileSync(path.join(at.unsupported, name), "x\n", "utf8");
   }
@@ -182,6 +183,7 @@ beforeAll(async () => {
     recordNpm("npm in another repository", at.other, "live-documentation:generate", ["--dry-run"]),
     recordNpm("npm in a folder of another repository", path.join(at.other, "src", "deep"), "live-documentation:generate", ["--dry-run"]),
     recordNpm("npm in a folder with no configuration above", path.join(at.bare, "sub"), "live-documentation:generate", ["--dry-run"]),
+    ...[".", "sub", "nothing/**", ".."].map((named) => recordNpm(`npm, given ${named}`, at.bare, "live-documentation:generate", [named, "--dry-run"])),
     ...commands.flatMap(([, script]) => ["--help", "-h", "--no-such-option"].map((flag) => record(`${script} ${flag}`, script, [flag])))
   ];
   await inPool(jobs, WIDTH);
@@ -243,6 +245,21 @@ describe("the folder a person runs a command from", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("Processed 1 file(s) (dry-run)");
     expect(result.stdout).toContain(`Would write stored form to ${path.join(at.bare, "sub", ".live-documentation", "scan.fpk")}`);
+  });
+});
+
+describe("a folder given to the scan without an option", () => {
+  it("is all there is in it, and one outside the workspace is refused with the option that takes it", () => {
+    expect(ran("npm, given .").stdout).toContain("Processed 2 file(s) (dry-run)");
+    expect(ran("npm, given sub").stdout).toContain("Processed 1 file(s) (dry-run)");
+    const outside = ran("npm, given ..");
+    expect(outside.status).toBe(1);
+    expect(outside.stderr).toContain(`.. is a folder outside ${at.bare}. To scan it: --workspace ..`);
+  });
+
+  it("says so when nothing was read", () => {
+    expect(ran("npm, given nothing/**").stderr).toContain(`Nothing was read: ${at.bare} holds no file that nothing/** names and no rule leaves out.`);
+    expect(ran("npm, given .").stderr).not.toContain("Nothing was read");
   });
 });
 
@@ -328,9 +345,19 @@ describe("the kinds of file no reader reads", () => {
     expect(result.stdout).not.toContain("Partly read");
   });
 
+  it("says what the run never took up, lock files among it, in counts and never by name", () => {
+    const result = ran("generate, unsupported kinds");
+    expect(result.stdout).toContain("[live-documentation] Left out: lock files 2.\n");
+    expect(result.stdout).not.toContain("package-lock.json");
+    // The configuration, the source a workspace begins with, and the nine files above that are no lock files.
+    expect(result.stdout).toContain("[live-documentation] Processed 11 file(s) (dry-run): 11 mapped, 0 skipped.\n");
+    expect(ran("generate, a repository").stdout).toContain("[live-documentation] Left out: git ignore, folders not looked inside 1.\n");
+  });
+
   it("are not mentioned when every file has a reader", () => {
     const result = ran("generate own");
     expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).not.toContain("Left out:");
     expect(result.stdout).not.toContain("Unsupported,");
     expect(result.stdout).not.toContain("Not read,");
   });

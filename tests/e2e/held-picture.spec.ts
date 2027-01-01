@@ -455,7 +455,8 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
 });
 
 test("mirrored, a pin stays under the hand though its card grows, and the same press lets it go", async ({ page }) => {
-  const ROUTES = "packages/engine/src/live-docs/pathfind.ts";
+  // Of a card that grows so high that the held one would leave the window, the hand may lose its pin: this one stays low.
+  const ROUTES = "packages/explorer/src/client/history/moment-paths.ts";
   await open(page, { held: [PATHFIND] });
   await page.getByRole("button", { name: /^Mirror/u }).click();
   await localMapStill(page);

@@ -50,7 +50,7 @@ An optional [history](architecture/change-over-time.md) companion, `history.fpk`
 
 ## Where this stands
 
-The scanning page, CLI, boards, static snapshots and Local Map history are available today. The [language readers](architecture/polyglot-adapters.md) cover TypeScript and JavaScript, C#, Python, Java, Go, Rust, C and C++, Ruby, PowerShell and SQL, along with markup, configuration, manifests and Markdown. Coverage varies within a language. A dependency we cannot resolve locally can still be named. A use a reader missed leaves no wire at all.
+The scanning page, CLI, boards, static snapshots and Local Map history are available today. The [language readers](architecture/polyglot-adapters.md) cover TypeScript and JavaScript, C#, Python, Java, Go, Rust, C and C++, Ruby, PowerShell and SQL, along with markup, configuration, manifests and documents. Coverage varies within a language. A dependency we cannot resolve locally can still be named. A use a reader missed leaves no wire at all.
 
 Independent navigation across local tabs, the provenance of detached scans on a combined board, and how a person records a confirmation for a particular date are still [open work](../AI-Agent-Workspace/Memory/direction.md#next).
 

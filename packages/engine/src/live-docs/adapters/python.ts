@@ -550,7 +550,8 @@ function submoduleOf(moduleFile: string, name: string, files: ListedFiles | unde
   return path.basename(moduleFile) === "__init__.py" ? probeModule(path.dirname(moduleFile), [name], files) : undefined;
 }
 
-interface Origin {
+/** The file that declares a name, and the name it declares it under; no name where the file itself is meant. */
+export interface Origin {
   file:  string;
   name?: string;
 }
@@ -596,6 +597,27 @@ async function originOf(moduleFile: string, name: string, workspaceRoot: string,
     if (!target || !(await publicNames(target, workspaceRoot, reads)).has(name)) continue;
     const origin = await originOf(target, name, workspaceRoot, reads, seen);
     if (origin) return origin;
+  }
+  return undefined;
+}
+
+/**
+ * Where a name that is written outside Python leads (`requests.adapters.HTTPAdapter`, as Sphinx's `automodule` and its
+ * kin name what they document): the module whose file the longest beginning of the name finds under the first of
+ * `roots` that holds one, and from there the file that declares the rest, as an import of it would be followed.
+ * Nothing where no file here is that module. Paths are absolute.
+ */
+export async function pythonOriginOf(name: string, roots: readonly string[], workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<Origin | undefined> {
+  if (!DOTTED_IDENTIFIER.test(name)) return undefined;
+  const parts = name.split(".");
+  for (const root of roots) {
+    for (let length = parts.length; length > 0; length -= 1) {
+      const moduleFile = probeModule(root, parts.slice(0, length), fileIndex);
+      if (!moduleFile) continue;
+      if (length === parts.length) return { file: moduleFile };
+      beginRun(fileIndex);
+      return (await originOf(moduleFile, parts[length], workspaceRoot, fileIndex)) ?? { file: moduleFile };
+    }
   }
   return undefined;
 }

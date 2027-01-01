@@ -1593,6 +1593,14 @@ export const GIT_IGNORE = "git ignore";
 /** The reason a scan made without a list records for what the configuration's `exclude` left out. */
 export const CONFIGURATION_EXCLUDE = "configuration exclude";
 
+/** The reason every scan records for the lock files it met, which are never on the map (`discoveryCore.ts`). */
+export const LOCK_FILES = "lock files";
+
+/** The lock files that a scan met and left out by its own rule, as it records them beside whatever else it left out; nothing where it met none. */
+export function lockFilesRecord(count: number): LeftOut[] {
+  return count > 0 ? [{ reason: LOCK_FILES, count, detail: "" }] : [];
+}
+
 /**
  * What a scan's own walk left out where no leave-out list decided: counted as the walk met it, and nothing else. The
  * files are those it listed and then dropped; the folders are those it did not look inside, so their files were never

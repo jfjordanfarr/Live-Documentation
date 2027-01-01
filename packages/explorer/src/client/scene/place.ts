@@ -9,7 +9,7 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { LockFile } from "@live-documentation/engine/live-docs/lockFiles";
 import { missingFilesOf } from "@live-documentation/engine/live-docs/missingFiles";
-import { namedIn } from "@live-documentation/engine/live-docs/packageNames";
+import { namedIn, PackagesUnder } from "@live-documentation/engine/live-docs/packageNames";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from "../views/worldMap/layout";
@@ -19,7 +19,7 @@ import { cloudAt, cloudsIn, measuresOf } from "./arrange/measures";
 import { packFolder, turnFolders, type Door, type Folder } from "./arrange/nest";
 import { groundOf, Said, type NamedDay } from "./beneath";
 import { FILLS, GLAZED, sideOf, type Window } from "./light";
-import type { Mark, Marks, SceneData, SlimDay, SlimFile, SlimFolder, SlimSystem, SlimWhen, Stop } from "./payload";
+import type { Mark, Marks, SceneData, SlimDay, SlimFile, SlimFolder, SlimLink, SlimSystem, SlimWhen, Stop } from "./payload";
 
 /** The ground is laid out in spots of this size, and every building takes up whole ones. */
 export const SPOT = 42;
@@ -43,6 +43,9 @@ type Spot = readonly [number, number, number];
 const heightOf = (folder: Folder): number => 1 + Math.max(0, ...folder.units.map(unit => unit.folder ? heightOf(unit.folder) : 0));
 /** Bytes as text, without Node's help or the page's. */
 function packed(list: Int16Array): string { const bytes = new Uint8Array(list.buffer, list.byteOffset, list.byteLength), parts: string[] = []; for (let i = 0; i < bytes.length; i += 0x8000) parts.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000))); return btoa(parts.join("")); }
+
+/** What an author links to, where there is anything. */
+const linked = (links: readonly SlimLink[] | undefined): { links?: SlimLink[] } => links?.length ? { links: links.map(({ label, url }) => ({ label, url })) } : {};
 
 /** Places a whole board. */
 export function placeScene({ graph, board: { text, path: boardPath }, lock = null, aside = [], history, say = () => undefined }: PlaceAsked): SceneData {
@@ -77,7 +80,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     }
     if (nest) nests.set(piece.name, nest);
     for (const path of own) if (!index.has(path)) { index.set(path, list.length); list.push(path); }
-    return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, ...(piece.proposed ? { proposed: true } : {}), form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest: null, windows, marks: marksOf(piece.files, piece.ghosts), ...(days ? { days, fine } : {}) };
+    return { name: piece.name, kind: piece.kind, about: piece.about, ...linked(piece.links), sealed: piece.sealed, ...(piece.proposed ? { proposed: true } : {}), form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest: null, windows, marks: marksOf(piece.files, piece.ghosts), ...(days ? { days, fine } : {}) };
   });
 
   /** Each neighbour has one window, on the wall that faces it, for what comes in and what goes out. What nothing on the board calls has one more, at the front. */
@@ -135,9 +138,11 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   }
 
   say("roots", 1); const packages = new Said(), versions = new Said(), named: readonly NamedDay[] = history ? history.named ?? [] : [{ lock, changed: Object.entries(files).map(([path, file]) => [path, namedIn(file)]) }];
+  // What is named on a day and by which building is asked of the whole board, since the manifest may lie in another one.
+  const houses = new Map(model.pieces.flatMap(({ name, files: theirs }) => theirs.map(path => [path, name]))), under = new PackagesUnder(path => houses.get(path)), stoodOn = named.map(({ changed }) => { under.turn(changed); return under.now(); });
   systems.forEach((system, i) => {
     const nest = nests.get(system.name); if (!nest) return; const piece = model.pieces[i], [, , w, d, h] = system.box, scale = FILLS * Math.min(w, d, h) / nest.radius, stand = new Map<string, [number, number]>(), lay = (at: Folder, x: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, z + unit.z); else { const own = stood.get(unit.file!); stand.set(unit.file!, own ? [own[0] * scale, own[2] * scale] : [(x + unit.x) * scale, (z + unit.z) * scale]); } }; lay(nest, 0, 0);
-    const own = new Set(stand.keys()), stands = model.roads.filter(road => road.kind === "stands" && road.from === piece.name).flatMap(road => model.pieces.filter(({ name, sealed }) => name === road.to && !sealed)); if (named.length) system.ground = groundOf({ days: named, own, stand, half: [w / 2, h / 2, d / 2], placeOf: path => index.get(path), names: packages, versions, libraries: stands.map(({ name, files: theirs }) => ({ name, users: usersOf(own, new Set(theirs)) })) }) ?? undefined;
+    const own = new Set(stand.keys()), stands = model.roads.filter(road => road.kind === "stands" && road.from === piece.name).flatMap(road => model.pieces.filter(({ name, sealed }) => name === road.to && !sealed)); if (named.length) system.ground = groundOf({ days: named, asked: day => stoodOn[day].get(piece.name) ?? new Map(), stand, half: [w / 2, h / 2, d / 2], placeOf: path => index.get(path), names: packages, versions, libraries: stands.map(({ name, files: theirs }) => ({ name, users: usersOf(own, new Set(theirs)) })) }) ?? undefined;
     system.nest = slim(nest);
   });
   /** Which files of a system use those of another that it stands on, on a day; null while one of the two is not there. */
@@ -155,7 +160,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   const wordsOf = (path: string): string => shortly(files[path].description ?? "");
   return {
     title: model.title,
-    regions: model.regions.map(region => ({ name: region.name, tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth)! })),
+    regions: model.regions.map(region => ({ name: region.name, ...(region.about ? { about: region.about } : {}), ...linked(region.links), tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth)! })),
     systems, roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over, door: road.door && { name: road.door.name, kind: road.door.kind ?? "" }, basis: road.basis, lines: [...new Map(road.lines.filter(line => index.has(line.from) && index.has(line.to)).map(line => [`${line.from}\0${line.to}`, [index.get(line.from)!, index.get(line.to)!] as [number, number]])).values()] })),
     files: list.map((path): SlimFile => [path, files[path].archetype ?? "unsupported", files[path].symbols.length, files[path].symbols.slice(0, 14).map(symbol => symbol.name), files[path].outbound.flatMap(to => index.get(to) ?? []), wordsOf(path), cloudOf.get(path) ?? -1, +cloud.get(path)!.toFixed(1), (loose.get(path) ?? [0, 0, 0]).map(v => +v.toFixed(1)) as [number, number, number]]),
     ties: ties.flatMap(({ a, b, count }): [number, number, number][] => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; }), trips: (joined.stories ?? []).map(({ title, steps }) => ({ name: title, stops: steps.map(stopOf) })),

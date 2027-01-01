@@ -175,7 +175,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   const visibleName = async (selector: Locator) => expect((await namesOn(selector)).filter(({ px, inside }) => !inside || px < 9)).toEqual([]);
   await visibleName(folder);
   // At every distance a card is stopped at by its name, its commands and its rows.
-  for (let i = 0; i < 160 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 400 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
   const name = card.locator(".local-file-name"), pin = card.locator(".local-file-pin");
   await expect(name).toBeFocused();
   await visibleName(card);
@@ -218,7 +218,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   })).toBe(true);
   // Each partner off this narrow screen has its own named button, which the pointer can reach without it slipping away.
   const group = page.locator(".map-exit-portal").first();
-  await expect(page.locator(".map-exit-portal")).toHaveText(["sources-facts.ts", "sources-view.ts", "export.ts", "graph.ts", "index.ts"]);
+  await expect(page.locator(".map-exit-portal")).toHaveText(["sources-facts.ts", "sources-view.ts", "export.ts", "graph.ts", "index.ts", "keep.ts"]);
   const first = (await group.boundingBox())!;
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await expect.poll(() => group.evaluate(el => el.matches(":hover"))).toBe(true);

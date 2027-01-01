@@ -237,6 +237,11 @@ export function sqlTokensWithMarks(text: string): { tokens: SqlToken[]; marks: S
       take("name", quotedEnd(text, index, close), unquoted(text, index, close));
       continue;
     }
+    // SQL*Plus puts a value in the place of `&&owner.`, and `&&owner..thing` is a thing of a schema that no file names: the thing alone is.
+    if (char === "&") {
+      const put = /^&&?[\w$#]+\.\./u.exec(text.slice(index, index + 80));
+      if (put) { advance(index + put[0].length); continue; }
+    }
     if (char === "@" || startsWord(code)) {
       let end = index + 1;
       while (end < text.length && continuesWord(text.charCodeAt(end)) && !(activeDelimiter !== undefined && text.startsWith(activeDelimiter, end))) end += 1;

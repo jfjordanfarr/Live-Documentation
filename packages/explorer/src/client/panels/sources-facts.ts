@@ -366,17 +366,19 @@ function parseUnreadSummary(unreadLines: string | readonly LineSpan[] | undefine
   };
 }
 
+/** So many places a card names; the panel names them all. */
+const PLACES_SHOWN = 3;
 /**
- * Concise visible parse-error label for a 2D card whose reader hit parse errors (`unreadLines`):
- * e.g. `"Parse error · line 12"` or `"Parse error · lines 1-3 (the whole file)"`; null when read whole.
+ * What a 2D card says of a file its reader could not read all of: `"Not read · line 12"`, `"Not read · lines 1-3 (the whole
+ * file)"`, `"Not read · lines 4, 9-11, 30 and 5 more"`; null when read whole. Until January 1, 2027 it said "Parse error" and every
+ * place, which in a large C file ran over the rows below; and the error is the reader's, not the file's.
  */
 export function parseErrorCardLabel(unreadLines: string | readonly LineSpan[] | undefined, unreadWhole?: boolean): string | null {
   const summary = parseUnreadSummary(unreadLines, unreadWhole);
   if (!summary) return null;
   const noun = summary.singleLine ? "line" : "lines";
-  return summary.whole
-    ? `Parse error · ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}`
-    : `Parse error · ${noun} ${summary.spansText}`;
+  const places = summary.spansText.split(", "), shown = places.length > PLACES_SHOWN + 1 ? `${places.slice(0, PLACES_SHOWN).join(", ")} and ${places.length - PLACES_SHOWN} more` : summary.spansText;
+  return `Not read · ${noun} ${shown}${summary.whole ? WHOLE_FILE_SUFFIX : ""}`;
 }
 
 /**
@@ -388,8 +390,8 @@ export function parseErrorDetailText(unreadLines: string | readonly LineSpan[] |
   if (!summary) return null;
   const noun = summary.singleLine ? "line" : "lines";
   return summary.whole
-    ? `Parse error: Live Documentation could not read ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}.`
-    : `Parse error on ${noun} ${summary.spansText}: symbols and connections from unread lines may be missing.`;
+    ? `Live Documentation could not read ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}.`
+    : `Live Documentation could not read ${noun} ${summary.spansText}: names and connections there may be missing.`;
 }
 
 /**
@@ -432,6 +434,7 @@ export function leftOutWords(connections: number): string {
  * by whom, and a count of files, or of folders left out whole whose insides were never listed. Counts only, never a
  * name (the owner, 2026-12-03: "We could include the _number_ of excluded files"). The scanning page writes the
  * reasons: "leave-out list", "version control", "own output", each optionally followed by ", folders not looked inside".
+ * Every scan writes "lock files" where it met any, whatever else decided (`lockFilesRecord`).
  */
 export function scanLeftOutWords(entry: { reason: string; count: number }): { row: string; label: string; value: string } {
   const unlisted = entry.reason.endsWith(", folders not looked inside");
@@ -439,9 +442,10 @@ export function scanLeftOutWords(entry: { reason: string; count: number }): { ro
   const by = reason === "leave-out list" ? { row: "left-out-by-list", label: "Left out by the list" }
     : reason === "git ignore" ? { row: "left-out-git-ignore", label: "Left out by Git ignore rules" }
       : reason === "configuration exclude" ? { row: "left-out-config-exclude", label: "Left out by configuration exclude" }
-        : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
-          : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
-            : { row: "left-out-other", label: `Left out: ${reason}` };
+        : reason === "lock files" ? { row: "left-out-lock-files", label: "Left out: lock files" }
+          : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
+            : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
+              : { row: "left-out-other", label: `Left out: ${reason}` };
   const n = entry.count.toLocaleString();
   return unlisted
     ? { row: `${by.row}-folders`, label: by.label, value: entry.count === 1 ? "1 folder left out whole, not looked inside" : `${n} folders left out whole, not looked inside` }

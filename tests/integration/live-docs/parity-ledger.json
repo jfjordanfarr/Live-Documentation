@@ -50,7 +50,7 @@
       "run": ["missing", "inspect", "--from", "site/css/gone.css"], "expect": ["No file at site/css/gone.css. 1 file names it:", "site/index.html"] },
     { "section": "Search and the path", "page": "Find a directory, file or symbol by a few words", "agent": "none; `grep` over exported Markdown or source", "status": "no: no command",
       "run": ["estate", "inspect", "--search", "payment"], "symptom": "--search is not an option" },
-    { "section": "Search and the path", "page": "The shortest path in the preferred direction, in the order asked", "agent": "`inspect --from A --to B`", "status": "yes",
+    { "section": "Search and the path", "page": "The shortest path in the preferred direction, in the order asked, and how many others are as short", "agent": "`inspect --from A --to B` (`shortestPaths` with `--json`)", "status": "yes",
       "run": ["estate", "inspect", "--from", "Portal/Pages/Default.aspx", "--to", "Database/SqlServer/dbo.Payment.sql"], "expect": ["11 hop(s): each file uses the next.", "Portal/Scripts/portal.js"] },
     { "section": "Search and the path", "page": "The path between two symbols", "agent": "`inspect --from A#S --to B#T` follows references through the same row at each intermediate file", "status": "yes",
       "run": ["estate", "inspect", "--from", "Hub/PaymentHub.cs#PaymentHub", "--to", "Contracts/IPaymentHub.cs#IPaymentHub"], "expect": ["Symbol path from Hub/PaymentHub.cs#PaymentHub to Contracts/IPaymentHub.cs#IPaymentHub (1 hop(s)"] },

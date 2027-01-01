@@ -135,7 +135,14 @@ export async function withCompilerHost<T>(root: string, files: Files | undefined
   }
 }
 
-/** Maps a path a manifest names, relative to the manifest, to the workspace source file it stands for, through the tsconfig beside the manifest. */
+/** The folders a package that is built twice has in its output, one for each kind of module: `dist/esm`, `dist/cjs`. */
+const MODULE_KINDS: ReadonlySet<string> = new Set(["esm", "cjs", "es", "es6", "commonjs", "module", "umd"]);
+
+/**
+ * Maps a path a manifest names, relative to the manifest, to the workspace source file it stands for, through the tsconfig
+ * beside the manifest. A build that is run once for each kind of module writes beneath the tsconfig's `outDir`, in a folder
+ * of that kind.
+ */
 export async function sourceMapper(directory: string, workspaceRoot: string, files: Files | undefined, has: (relative: string) => boolean): Promise<(candidate: string) => string | undefined> {
   const options = await compilerOptions(directory, workspaceRoot, files);
   const inIndex = (absolute: string): string | undefined => {
@@ -151,11 +158,14 @@ export async function sourceMapper(directory: string, workspaceRoot: string, fil
     if (!options?.outDir) return undefined;
     const relative = path.relative(options.outDir, absolute);
     if (relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
-    for (const root of options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")]) {
-      const built = path.join(root, relative);
-      for (const source of sourcesOf(built)) {
-        const found = inIndex(source);
-        if (found) return found;
+    const [first, ...rest] = relative.split(/[\\/]/u);
+    for (const written of MODULE_KINDS.has(first) && rest.length > 0 ? [relative, rest.join("/")] : [relative]) {
+      for (const root of options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")]) {
+        const built = path.join(root, written);
+        for (const source of sourcesOf(built)) {
+          const found = inIndex(source);
+          if (found) return found;
+        }
       }
     }
     return undefined;

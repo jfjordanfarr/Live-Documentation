@@ -173,6 +173,44 @@ describe("rustAdapter", () => {
     ]);
   });
 
+  it("follows an extern crate under the name it is given, as the library that joins ripgrep's crates is written", async () => {
+    const cargo = (name: string, edition = "2021"): string => `[package]\nname = "${name}"\nversion = "0.1.0"\nedition = "${edition}"\n`;
+    await write({
+      "grep/Cargo.toml": cargo("grep"),
+      "grep/src/lib.rs": "pub extern crate grep_matcher as matcher;\npub extern crate regex as re;\n#[macro_use]\nextern crate log;\nextern crate alloc;\nextern crate self as grep;\npub struct Regex;\n",
+      "matcher/Cargo.toml": cargo("grep-matcher"),
+      "matcher/src/lib.rs": "pub trait Matcher {}\npub struct Match;\n",
+      "core/Cargo.toml": cargo("rg"),
+      "core/src/main.rs": "extern crate grep_matcher as matching;\nmod search;\nmod paint;\nfn main() {}\n",
+      "core/src/search.rs": "use grep::matcher::Matcher;\nuse grep::re::Regex;\npub fn search<M: Matcher>(m: M) {}\n",
+      "core/src/paint.rs": "pub fn paint(m: matching::Match) {}\n",
+      "old/Cargo.toml": cargo("old", "2015"),
+      "old/src/lib.rs": "extern crate grep_matcher;\nmod inner;\n",
+      "old/src/inner.rs": "use grep_matcher::Match;\npub fn one() -> Match { Match }\n"
+    });
+    // The facade uses each crate it names; the standard library and the crate itself are no dependencies.
+    expect(edges((await analyze("grep/src/lib.rs")).dependencies)).toEqual([["matcher/src/lib.rs", []], ["log", []], ["regex", []]]);
+    // A path through the facade ends on the item in the crate behind it. What a crate outside the workspace holds is
+    // never taken for an item of the same name in the facade.
+    expect(edges((await analyze("core/src/search.rs")).dependencies)).toEqual([["grep/src/lib.rs", []], ["matcher/src/lib.rs", ["Matcher"]]]);
+    // The name the root gives a crate holds in every module of it.
+    expect(edges((await analyze("core/src/paint.rs")).dependencies)).toEqual([["matcher/src/lib.rs", ["Match"]]]);
+    expect(edges((await analyze("old/src/lib.rs")).dependencies)).toEqual([["matcher/src/lib.rs", []], ["old/src/inner.rs", []]]);
+    expect(edges((await analyze("old/src/inner.rs")).dependencies)).toEqual([["matcher/src/lib.rs", ["Match"]]]);
+  });
+
+  it("finds the crate at the head of a use that gives the item the crate's own name", async () => {
+    await write({
+      "find/Cargo.toml": '[package]\nname = "find"\nversion = "0.1.0"\nedition = "2021"\n',
+      "find/src/lib.rs": "pub fn find() {}\npub fn rfind() {}\n",
+      "app/Cargo.toml": '[package]\nname = "app"\nversion = "0.1.0"\nedition = "2021"\n',
+      "app/src/main.rs": "mod other;\nuse find::find;\nuse memchr::memchr;\nfn main() { find(); find::rfind(); memchr(1, b\"\"); }\n",
+      "app/src/other.rs": "use other_crate::other_crate as other;\nuse loops::loops;\nuse loops::loops as again;\n"
+    });
+    expect(edges((await analyze("app/src/main.rs")).dependencies)).toEqual([["app/src/other.rs", []], ["find/src/lib.rs", ["find"]], ["memchr", ["memchr"]]]);
+    expect(edges((await analyze("app/src/other.rs")).dependencies)).toEqual([["loops", ["loops"]], ["other_crate", ["other_crate"]]]);
+  });
+
   it("links the names a glob import brings in only when the file uses them", async () => {
     await write({
       "Cargo.toml": CARGO,

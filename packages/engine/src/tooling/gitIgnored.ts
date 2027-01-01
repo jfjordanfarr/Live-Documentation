@@ -150,17 +150,26 @@ export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswer
     lowered ??= new Set([...repository.entries].map((each) => each.toLowerCase()));
     return lowered.has(entry.toLowerCase());
   };
+  // What holds for everything in a folder, kept for the folder: a scan asks of many paths in each. `crossed` is what git
+  // cannot judge because a nested repository or a link lies above it.
+  const within = [new Map<string, "ignored" | "crossed" | "inside">(), new Map<string, "ignored" | "crossed" | "inside">()];
+  const inFolder = (repository: Repository, folder: string, foldCase: boolean): "ignored" | "crossed" | "inside" => {
+    const known = within[foldCase ? 1 : 0], had = known.get(folder);
+    if (had) return had;
+    let state: "ignored" | "crossed" | "inside" = "inside";
+    if (folder !== "") state = inFolder(repository, folder.slice(0, Math.max(0, folder.lastIndexOf("/"))), foldCase);
+    if (state !== "ignored") {
+      if (holds(repository, folder, foldCase)) state = "ignored";
+      else if (state === "inside" && folder !== "" && isOutsideOuterGit(folder)) state = "crossed";
+    }
+    known.set(folder, state);
+    return state;
+  };
   const judged = (relative: string, foldCase: boolean): "ignored" | "kept" | "unjudged" | "outside" => {
     if (outer === null) return "outside";
-    if (holds(outer, "", foldCase)) return "ignored";
-    const parts = relative === "" || relative === "." ? [] : relative.split("/");
-    let crossed = false;
-    for (let end = 1; end <= parts.length; end += 1) {
-      const prefix = parts.slice(0, end).join("/");
-      if (holds(outer, prefix, foldCase)) return "ignored";
-      if (!crossed && end < parts.length && isOutsideOuterGit(prefix)) crossed = true;
-    }
-    return crossed ? "unjudged" : "kept";
+    const top = relative === "" || relative === ".", around = inFolder(outer, top ? "" : relative.slice(0, Math.max(0, relative.lastIndexOf("/"))), foldCase);
+    if (around === "ignored" || (!top && holds(outer, relative, foldCase))) return "ignored";
+    return around === "crossed" ? "unjudged" : "kept";
   };
   return {
     folders,

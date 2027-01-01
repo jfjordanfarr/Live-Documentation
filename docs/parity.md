@@ -41,7 +41,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A file that others name and that is not there: the empty frame beside what names it, and the list of them all in the Knowledge Center | `inspect --from <where it would stand>` says who names it (`--json`); `inspect --stops` lists them all under `Unanswered` | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
-| The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
+| The shortest path in the preferred direction, in the order asked, and how many others are as short | `inspect --from A --to B` (`shortestPaths` with `--json`) | yes |
 | The path between two symbols | `inspect --from A#S --to B#T` follows references through the same row at each intermediate file | yes |
 | A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 2, names the missing evidence and gives the file route separately | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |
@@ -84,6 +84,7 @@ These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and ar
 | --- | --- | --- |
 | Scanning page one-list leave-out screen | `live-documentation scan leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `scan --leave-out` | equivalent shipped (2026-11-25) |
 | Compact binary `.fpk` scan save/open and on-demand Markdown export | `live-documentation scan` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export`, `pack --from-stored-form <file> --single-file <html>`, `pack --blank` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
+| One scene: save the history as a song (MP3) or its notes (MIDI) | `live-documentation export song <map>` (`--speed`, `--output`) | equivalent shipped (2027-01-01; the same bytes) |
 | 3D Flow emergent Leiden communities | `live-documentation inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
 | Knowledge Center unified 8-reason reading-stop inventory | `live-documentation inspect --stops [--from <file\|dir>]` (`--json`) | equivalent shipped (2026-12-16) |
 | Popped 3D directory shells, all 5 Display toggles, offline `ld:` codes, and `file://` links | `live-documentation link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported`, `--view-code`, `--base file://...` (`link --compare` is not yet a CLI flag) | equivalent shipped (2026-12-01 to 2026-12-16) |

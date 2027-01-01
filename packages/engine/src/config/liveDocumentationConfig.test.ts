@@ -10,6 +10,7 @@ import {
   STORED_FORM_FILENAME,
   hasReader,
   isDocumentArchetype,
+  isDocumentPath,
   isMediaAsset,
   normalizeConfigRoot,
   normalizeLiveDocumentationConfig,
@@ -34,11 +35,23 @@ describe("what a reader reads", () => {
   });
 
   it("knows a file a reader handles by its extension, whatever its case, or a manifest by its exact name", () => {
-    for (const read of ["src/index.ts", "src/App.TSX", "a/b/Program.cs", "Estate.sln", "README.md", "docs/GUIDE.MARKDOWN", "Cargo.toml", "crates/x/Cargo.toml", "go.mod", "pom.xml", "app/pyproject.toml"]) {
+    for (const read of ["src/index.ts", "src/App.TSX", "a/b/Program.cs", "Estate.sln", "README.md", "docs/GUIDE.MARKDOWN", "docs/index.rst", "README.adoc", "LICENSE", "crates/x/LICENSE-MIT", "Cargo.toml", "crates/x/Cargo.toml", "go.mod", "pom.xml", "app/pyproject.toml"]) {
       expect(hasReader(read), read).toBe(true);
     }
     for (const unread of [".github/workflows/ci.yml", ".gitignore", ".nvmrc", "Makefile", "Estate.vcxproj", "grammar.patch", "data/rows.toml", "cargo.toml", "pom.xml.bak", "tree-sitter-powershell.wasm", "logo.png"]) {
       expect(hasReader(unread), unread).toBe(false);
+    }
+  });
+
+  it("knows a document by its extension, or by the name a repository gives one it keeps in plain text", () => {
+    for (const document of [
+      "README.md", "docs/GUIDE.MARKDOWN", "docs/index.rst", "man/git.adoc", "guide.asciidoc",
+      "README", "readme.txt", "LICENSE", "licence", "LICENSE-MIT", "packages/app/LICENSE-APACHE-2.0", "UNLICENSE", "COPYING", "COPYING.txt", "NOTICE", "ChangeLog", "AUTHORS", "CONTRIBUTING"
+    ]) {
+      expect(isDocumentPath(document), document).toBe(true);
+    }
+    for (const other of ["src/license.ts", "readme-generator.ts", "src/notice_test.go", "LICENSES/list.json", "requirements.txt", "notes.txt", "NEWS", ".rst", "authors.csv", "docs/README/index.html"]) {
+      expect(isDocumentPath(other), other).toBe(false);
     }
   });
 

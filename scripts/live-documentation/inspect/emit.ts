@@ -12,6 +12,9 @@ import { type GraphCommunitiesResult } from "@live-documentation/engine/live-doc
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphEdge, GraphFile, GraphSymbol, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
+  NOT_READ_LISTED,
+  notReadWords,
+  shortestPaths,
   stepAddress,
   type Direction,
   type FileGroups,
@@ -172,6 +175,7 @@ function parametersOf(body: string[]): SymbolParameterDescriptor[] {
  * @param graph - The Live Doc graph
  * @param json - If true, emit JSON format
  * @param verbose - If true, include symbol details
+ * @param paths - How many paths are as short as this one, itself included
  */
 export function emitPathResult(
   pathNodes: string[],
@@ -179,21 +183,28 @@ export function emitPathResult(
   graph: LiveDocGraph,
   json: boolean,
   verbose: boolean,
-  asked?: AskedEnds
+  asked?: AskedEnds,
+  paths = 1
 ): void {
   if (json) {
     const payload = {
       kind: "path" as const,
       verdict: "found-files" as const,
       ...(asked ? { asked: askedOf(asked) } : {}),
+      shortestPaths: paths,
       ...filePath(graph, pathNodes, direction, verbose)
     };
     console.log(stringifyTerminalSafeJson(payload));
     return;
   }
   const each = direction === "inbound" ? "is used by" : "uses";
-  console.log(`Path from ${clean(pathNodes[0])} to ${clean(pathNodes[pathNodes.length - 1])}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
+  console.log(`Path from ${clean(pathNodes[0])} to ${clean(pathNodes[pathNodes.length - 1])}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.${oneOf(paths)}`);
   for (const line of stepLines(graph, direction, pathNodes)) console.log(`  ${line}`);
+}
+
+/** Where several paths are equally short, the answer shows the first of them and says how many there are. */
+function oneOf(paths: number): string {
+  return paths > 1 ? ` One of ${paths.toLocaleString("en-US")} equally short paths.` : "";
 }
 
 /** The steps of a file path, one line each. */
@@ -285,46 +296,9 @@ export function emitNotFound(
   for (const line of notReadLines(notRead, "a path could pass through")) console.log(line);
 }
 
-/** How many entries of each list a not-read report prints before the rest are counted. */
-export const NOT_READ_LISTED = 10;
-
-/**
- * What the scan did not read where a path could have run, as bounded lines of text: one line that says nothing was
- * reported, or a heading and one line for each kind of gap with its count, its first entries and how many were cut.
- * A found path prints none. "No path found" beside an empty report is still no proof that nothing connects: a use no
- * reader recognises leaves no line.
- *
- * @param where - Which files were examined, to finish "the N files …".
- */
+/** What the scan did not read, as lines that are safe in a terminal ({@link notReadWords}). */
 export function notReadLines(report: NotRead | undefined, where: string, indent = ""): string[] {
-  if (!report) return [];
-  const files = `the ${report.examined} file${report.examined === 1 ? "" : "s"} ${where}`;
-  const listed = (entries: string[]): string => {
-    const cut = entries.length - NOT_READ_LISTED;
-    return `${entries.slice(0, NOT_READ_LISTED).map(clean).join(", ")}${cut > 0 ? `, … and ${cut} more, not listed` : ""}`;
-  };
-  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
-  const lines: string[] = [];
-  if (report.partlyRead.length) lines.push(`  ${PARTLY_READ}: ${count(report.partlyRead.length, "file")} (${listed(report.partlyRead)})`);
-  if (report.notRead.length) lines.push(`  ${NOT_READ}: ${count(report.notRead.length, "file")} (${listed(report.notRead)})`);
-  if (report.unsupported.length) lines.push(`  Unsupported: ${count(report.unsupported.length, "file")} (${listed(report.unsupported)})`);
-  if (report.unanswered.length) {
-    lines.push(`  Names nothing in the scan answers: ${report.unanswered.length} (${listed(report.unanswered.map((name) =>
-      `${name.label}${name.basis ? ` (${[name.basis, name.opening].filter(Boolean).join(", ")})` : ""} in ${name.file}`))})`);
-  }
-  if (report.leftUnlinked.length) {
-    const names = report.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
-    const byFile = new Map<string, number>();
-    for (const entry of report.leftUnlinked) byFile.set(entry.file, (byFile.get(entry.file) ?? 0) + entry.names);
-    lines.push(`  Left unlinked by a reader: ${count(names, "name")} in ${count(byFile.size, "file")} (${listed([...byFile].map(([file, n]) => `${file}: ${n}`))})`);
-  }
-  if (report.leftOut.length) {
-    const connections = report.leftOut.reduce((sum, entry) => sum + entry.connections, 0);
-    lines.push(`  Connections to files left out of the scan: ${connections} from ${count(report.leftOut.length, "file")} (${listed(report.leftOut.map((entry) => `${entry.file}: ${entry.connections}`))})`);
-  }
-  return (lines.length
-    ? [`Not read on ${files}:`, ...lines]
-    : [`Nothing reported unread on ${files}.`]).map((line) => `${indent}${line}`);
+  return report ? notReadWords(report, where, clean).map((line) => `${indent}${line}`) : [];
 }
 
 /** The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`). */
@@ -743,17 +717,18 @@ export function emitDualDirectionResult(
   verbose: boolean,
   asked?: AskedEnds,
   maxDepth?: number,
-  notRead: { forward?: NotRead; reverse?: NotRead } = {}
+  notRead: { forward?: NotRead; reverse?: NotRead } = {},
+  paths: { forward?: number; reverse?: number } = {}
 ): void {
   // One answer shape with a path's: what was asked, and for each way the files that answered (the engine review's
   // second pass, 2026-11-22). A way that finds nothing says what that walk tested, and no more.
   const ends = asked ?? { from, to };
   const verdict: RouteVerdict = outboundResult.path || inboundResult.path ? "found-files" : "no-path";
-  const way = (result: PathSearchResult, direction: OneWay, unread?: NotRead) => result.path
-    ? { found: true, verdict: "found-files" as const, ...filePath(graph, result.path, direction, verbose) }
+  const way = (result: PathSearchResult, direction: OneWay, unread?: NotRead, shortestPaths?: number) => result.path
+    ? { found: true, verdict: "found-files" as const, shortestPaths, ...filePath(graph, result.path, direction, verbose) }
     : { found: false, verdict: "no-path" as const, direction, maxDepth, ...(unread ? { notRead: unread } : {}) };
   if (json) {
-    console.log(stringifyTerminalSafeJson({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }));
+    console.log(stringifyTerminalSafeJson({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward, paths.forward), reverse: way(inboundResult, "inbound", notRead.reverse, paths.reverse) }));
     return;
   }
 
@@ -764,7 +739,7 @@ export function emitDualDirectionResult(
 
   if (outboundResult.path) {
     const pathNodes = outboundResult.path;
-    console.log(`  FORWARD PATH (outbound, ${pathNodes.length - 1} hop(s)): each file uses the next.`);
+    console.log(`  FORWARD PATH (outbound, ${pathNodes.length - 1} hop(s)): each file uses the next.${oneOf(paths.forward ?? 1)}`);
     for (const line of stepLines(graph, "outbound", pathNodes)) console.log(`    ${line}`);
     console.log();
   } else {
@@ -777,7 +752,7 @@ export function emitDualDirectionResult(
 
   if (inboundResult.path) {
     const pathNodes = inboundResult.path;
-    console.log(`  REVERSE PATH (inbound, ${pathNodes.length - 1} hop(s)): each file is used by the next.`);
+    console.log(`  REVERSE PATH (inbound, ${pathNodes.length - 1} hop(s)): each file is used by the next.${oneOf(paths.reverse ?? 1)}`);
     for (const line of stepLines(graph, "inbound", pathNodes)) console.log(`    ${line}`);
     console.log();
   } else {
@@ -868,16 +843,17 @@ export function emitSymbolRoutes(
     const hops = steps.slice(1).map((step, i) => ({
       from: namedStep(graph, steps[i]), to: namedStep(graph, step), references: json ? references(graph, route.direction, steps[i], step) : undefined
     }));
-    const path = { direction: route.direction, each, length: hops.length, hops };
+    const shortest = match === "none" ? 0 : shortestPaths(graph, from, to, route);
+    const path = { direction: route.direction, each, length: hops.length, shortestPaths: shortest, hops };
     const found = match === "symbols";
     const result = found ? { found, verdict, ...path }
       : { found, verdict, direction: dual ? route.direction : direction, maxDepth, unconfirmed, filePath: match === "files" ? path : undefined,
         ...(route.notRead ? { notRead: route.notRead } : {}) };
     if (!json) {
       if (found) {
-        console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
+        console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).${oneOf(shortest)}`);
       } else if (match === "files") {
-        console.log(`File path only from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
+        console.log(`File path only from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).${oneOf(shortest)}`);
         console.log(`The files connect in ${hops.length} hop(s). ${unconfirmed.includes("through")
           ? "The references do not follow one row through every file."
           : "The references do not identify the requested " + (unconfirmed.length > 1 ? "pair of rows." : unconfirmed[0] === "from" ? "starting row." : "destination row.")}`);

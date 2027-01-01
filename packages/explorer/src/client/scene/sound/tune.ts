@@ -11,7 +11,7 @@
 export interface Pulls { height: number; use: number; together: number; near: number; apart: number }
 /** How strongly each pull draws, before anybody has tuned it. */
 export const PULLS: Pulls = { height: 0.55, use: 1.0, together: 1.3, near: 0.42, apart: 1.5 };
-/** How much there is of each overtone in a note. The instrument plays these, so the ear meets what was reckoned with. */
+/** How much there is of each overtone in a note. The plain sounds of mixer.ts are made of these; the instruments have had their own since December 31, 2026 (timbres.ts), and what is calm on a marimba is not quite what is reckoned here. */
 export const OVERTONES = [1, 0.50, 0.33, 0.21, 0.13, 0.08];
 /** How much a note an octave off counts as the same one. */
 const OCTAVE = 0.35;

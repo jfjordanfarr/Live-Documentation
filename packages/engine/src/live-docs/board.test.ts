@@ -154,6 +154,12 @@ describe("renderBoard and parseBoard", () => {
     expect(parseBoard(text)).toEqual(board);
   });
 
+  it("accept a board that ends after its last thing", () => {
+    const head = "# T\n\n## Metadata\n- Layer: 3\n\n## Authored\n### Purpose\nX.\n\n## Declared\n\n### Things\n";
+    expect(parseBoard(`${head}\n#### \`a\`\n- Kind: service\n\n#### \`b\`\n`)).toMatchObject({ things: [{ name: "a" }, { name: "b" }], connections: [] });
+    expect(parseBoard(`${head}_No things declared_\n`)).toMatchObject({ things: [], connections: [] });
+  });
+
   it("accept a layout without a legend", () => {
     const board = { ...fullBoard(), legend: [] };
     expect(parseBoard(renderBoard(board))).toEqual(board);

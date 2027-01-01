@@ -1,0 +1,68 @@
+{
+  "tool": "Asciidoctor 2.0.20, as @asciidoctor/core 3.0.4 carries it",
+  "files": {
+    "asciidoc/chapters/one.adoc": {
+      "titles": [
+        {
+          "level": 2,
+          "title": "Boiling"
+        },
+        {
+          "level": 3,
+          "title": "The lid"
+        }
+      ],
+      "files": [
+        "asciidoc/chapters/kettle.c",
+        "asciidoc/pictures/icon.png"
+      ]
+    },
+    "asciidoc/chapters/two.adoc": {
+      "titles": [
+        {
+          "level": 2,
+          "title": "Another way"
+        }
+      ],
+      "files": [
+        "asciidoc/chapters/one.adoc"
+      ]
+    },
+    "asciidoc/guide.adoc": {
+      "titles": [
+        {
+          "level": 1,
+          "title": "The Kettle: kettle 2"
+        },
+        {
+          "level": 2,
+          "title": "First steps"
+        },
+        {
+          "level": 3,
+          "title": "Going on"
+        },
+        {
+          "level": 2,
+          "title": "Two lines make one"
+        },
+        {
+          "level": 2,
+          "title": "Last"
+        }
+      ],
+      "files": [
+        "asciidoc/chapters/kettle.c",
+        "asciidoc/chapters/one.adoc",
+        "asciidoc/chapters/two.adoc",
+        "asciidoc/pictures/icon.png",
+        "asciidoc/pictures/plan.png"
+      ]
+    }
+  },
+  "sources": {
+    "asciidoc/chapters/one.adoc": "ffd9a575e9768eea295dc371353a5695af53a8d020dd1efd3b879e4290ce89b3",
+    "asciidoc/chapters/two.adoc": "78742e7fec12e4d9dec414674bb226fe754f1b4398b2719822f3ef5972cb496b",
+    "asciidoc/guide.adoc": "b7f380b811100199a5d63bac58ace9bfa62da2a30137bf9575fe806eed5da5a4"
+  }
+}

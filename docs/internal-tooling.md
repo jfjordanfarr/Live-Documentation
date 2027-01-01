@@ -134,6 +134,12 @@ The PowerShell reader is graded on a whole folder by PowerShell's own parser sin
 
 What it grades is the adapter's reading of the facts and the adapter's fixed list of PowerShell's own names, against the parser and against pwsh. What it cannot grade is the rule which file a call reaches ("loaded, else unique"): both sides hold the same rule, so a wrong rule agrees with itself; nor which files are tests, which both sides take from the product's `resolveArchetype`; nor the names only Windows PowerShell 5.1 answers (`sort`, `curl`, `mkdir`), which the adapter takes from Microsoft's documentation and the pwsh here, 7 on Linux, does not have, so that where they matter the two readings differ by them. A record given in place of a run, as the fixtures' tests give one, is read with the names kept in `scripts/oracle/powershell-shipped.json`. Only the hand reading of 222 sampled wires of 2026-11-19 grades the rule itself ([its rows](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/samples.md)): `npm run oracle:powershell -- <folder> --verdicts <samples.md> --corpus <name>` sets that corpus's rows beside the rule's calls and the adapter's, true wires drawn and missed and false wires spared and drawn, and names the rows it cannot score (the shop's, whose corpus was never committed). The table names the corpora `dbatools`, `al-go`, `azurestack-tools` and `tsqlt`; they are fetched by hand at the commits [the account of the grading](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/README.md) names.
 
+The readers of reStructuredText and AsciiDoc are graded by docutils with Sphinx and by Asciidoctor since 2027-01-01:
+
+| Command | What it does |
+| --- | --- |
+| `npm run oracle:documents -- <folder> [--python <python>] [--asciidoctor <folder>]` | Reads every `.rst` of the folder with Sphinx through `scripts/oracle/documents-sphinx.py`, and every `.adoc` with Asciidoctor through `scripts/oracle/documents-asciidoctor.ts` (each says at its head how to install what it needs, apart from this repository), reads the same documents with the adapters, and prints every title, section and link that only one side has. No project's `conf.py` is run. `--write` keeps the answers in the folder's `expected/`, which `tests/integration/live-docs/documents.oracle.test.ts` holds the readers to |
+
 What the comparison grades as a use of an object, and what it sets aside as no object of the folder (common table expressions, a statement's own table sources, temporary tables, SQL Server's system schemas and the `xml` type's methods), is stated once, at the head of `scripts/oracle/sql-compare.ts`. So is how it binds a name, since 2026-11-21 by the order Microsoft documents and not by the product's matching, each sentence quoted with its page: a one-part name in a procedure, function, view or trigger by the module's schema, then `dbo`; elsewhere, in a module's DDL and strings, and in `database..name`, by the user's default schema, taken as `dbo` ([the account](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/sql-findings.md)).
 
 **What a scan leaves out** (`packages/engine/src/tooling/leaveOut.ts`, since 2026-11-21) has two oracles of its own, both in the `unit` project.
@@ -321,6 +327,16 @@ The same build captured twice shows what each clock's noise is:
 - **On the real clock,** the wait and the gaps vary by a few per cent between runs. So a difference between two builds is read from the stepped clock's comparison and from the shape of the real clock's rows, not from a few milliseconds.
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.
+
+### One picture for every few percent of change
+
+`npm run motion:watch -- <page> <out.jpg> '<acts>'` is for whoever can read only still pictures. It opens the page, does with the mouse and the keys what it is told, and lays out a picture each time five percent of the window has changed, with the curve of change under them: a jump is a spike, an even move a low hill. The idea is the owner's (December 30, 2026); [what it found on the first day](../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-30/Research/watching-motion/README.md) had passed every check that looked at each step once it was at rest. Use it after every change to something that moves.
+
+```bash
+npm run motion:watch -- dist/explorer/index.html /tmp/turn.jpg '[{"do":"click","to":[513,403]}]' '[{"do":"wheel","notches":-3}]'
+```
+
+Each list of acts is a sheet of its own, and the window goes on from one to the next. `--change 4` shows a small thing that moves, such as one card. `hand.mjs` and `look.mjs` beside it are its two halves, for a longer walk where one looks before each step.
 
 ### Reusable VP8 & fixed-pixel capture helper
 

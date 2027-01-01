@@ -1,12 +1,13 @@
 /**
- * What a system stands on, all of it, on every day there is: each package its manifests declare, how many of its files use
- * that one by name, and every further package that one brings along, as the lock file of the day says. Also what it stands on
+ * What a system stands on, all of it, on every day there is: each package that its files name, wherever the manifest lies that
+ * asks for it, or that its own manifests ask for and nobody names; how many of its files name it; and every further package
+ * that one brings along, as the lock file of the day says. Also what it stands on
  * that has a building of its own on the board. Written down as what changes from day to day, and with one place for each
  * package that ever was there, so that whoever goes through the days sees it come, reach further, draw back and go, and
  * nothing move that has not changed.
  */
 import { lockedFor, type LockedPackage, type LockFile } from "@live-documentation/engine/live-docs/lockFiles";
-import { packageFinder, packageIn, type Named } from "@live-documentation/engine/live-docs/packageNames";
+import { packageIn, type Named, type StandsOnPackage } from "@live-documentation/engine/live-docs/packageNames";
 
 import type { SlimGround, SlimGroundDay } from "./payload";
 
@@ -24,19 +25,21 @@ export const ASKED = -1;
 /** The second of them. */
 export const OWN = -2;
 
-/** What is asked: the days, which files are the system's, and which buildings here it stands on, each with those of its files that use it on a day. */
-export interface Asked { days: readonly NamedDay[]; own: ReadonlySet<string>; libraries: readonly { name: string; users: (day: number) => readonly string[] | null }[]; /** Where each file stood when it was last there, and half of how wide, high and deep the building is. */ stand: ReadonlyMap<string, readonly [number, number]>; half: readonly [number, number, number]; placeOf: (path: string) => number | undefined; names: Said; versions: Said }
+/** What is asked: the lock files of the days, what the system stands on by each of them (`PackagesUnder`), and which buildings here it stands on, each with those of its files that use it on a day. */
+export interface Asked { days: readonly Pick<NamedDay, "lock">[]; asked: (day: number) => ReadonlyMap<string, StandsOnPackage>; libraries: readonly { name: string; users: (day: number) => readonly string[] | null }[]; /** Where each file stood when it was last there, and half of how wide, high and deep the building is. */ stand: ReadonlyMap<string, readonly [number, number]>; half: readonly [number, number, number]; placeOf: (path: string) => number | undefined; names: Said; versions: Said }
+
+/** Whether two days ask for the same, at the same versions and by the same files. */
+function sameAsked(a: ReadonlyMap<string, StandsOnPackage>, b: ReadonlyMap<string, StandsOnPackage>): boolean { if (a === b) return true; if (a.size !== b.size) return false; for (const [name, { manifest, label, users }] of a) { const other = b.get(name); if (!other || other.manifest !== manifest || other.label !== label || other.users.length !== users.length || users.some((user, i) => user !== other.users[i])) return false; } return true; }
 
 /** All a system ever stood on, or null where that is nothing. */
-export function groundOf({ days, own, libraries, stand, half, placeOf, names, versions }: Asked): SlimGround | null {
-  const now = new Map<string, Named>(), told: SlimGroundDay[] = [], ever: { name: string; slot: number }[] = [], idOf = new Map<string, number>(), slots = new Map<string, Map<number, string>>(), idFor = (name: string, slot: number): number => { const key = `${name}\0${slot}`; let id = idOf.get(key); if (id === undefined) { idOf.set(key, id = ever.length); ever.push({ name, slot }); } return id; };
-  let before = new Map<number, Stood>(), usedBefore = new Map<number, ReadonlySet<string>>(), lockBefore: LockFile | null = null, ownBefore = ""; /** As each was when it was last there: whom it hung on, how far down it was, and who used it. */ const last = new Map<number, { on: number; level: number; users: ReadonlySet<string> | null }>(); let deep = 1;
-  days.forEach(({ changed, lock }, day) => {
-    let stirred = !day || lock !== lockBefore; lockBefore = lock; for (const [path, named] of changed) if (own.has(path)) { stirred = true; if (named) now.set(path, named); else now.delete(path); }
+export function groundOf({ days, asked: askedOn, libraries, stand, half, placeOf, names, versions }: Asked): SlimGround | null {
+  const told: SlimGroundDay[] = [], ever: { name: string; slot: number }[] = [], idOf = new Map<string, number>(), slots = new Map<string, Map<number, string>>(), idFor = (name: string, slot: number): number => { const key = `${name}\0${slot}`; let id = idOf.get(key); if (id === undefined) { idOf.set(key, id = ever.length); ever.push({ name, slot }); } return id; };
+  let before = new Map<number, Stood>(), usedBefore = new Map<number, ReadonlySet<string>>(), lockBefore: LockFile | null = null, ownBefore = "", askedBefore: ReadonlyMap<string, StandsOnPackage> = new Map(); /** As each was when it was last there: whom it hung on, how far down it was, and who used it. */ const last = new Map<number, { on: number; level: number; users: ReadonlySet<string> | null }>(); let deep = 1;
+  days.forEach(({ lock }, day) => {
+    let stirred = !day || lock !== lockBefore; lockBefore = lock; const byName = askedOn(day); if (!sameAsked(byName, askedBefore)) stirred = true; askedBefore = byName;
     const others = libraries.flatMap(({ name, users }) => { const list = users(day); return list ? [{ name, list }] : []; }), ownNow = others.map(({ name, list }) => `${name}\0${list.join("\0")}`).join("\n"); if (ownNow !== ownBefore) stirred = true; ownBefore = ownNow; if (!stirred) return;
-    // What is declared, by the first manifest that names it, and who uses it.
-    const asked = new Map<string, string>(); for (const path of [...now.keys()].sort()) if (now.get(path)!.manifest) for (const label of now.get(path)!.labels) { const { name } = packageIn(label); if (!asked.has(name)) asked.set(name, folderOf(path)); }
-    const users = new Map([...asked.keys()].map(name => [name, new Set<string>()])), find = packageFinder([...asked.keys()]); for (const [path, { manifest, labels }] of now) if (!manifest) for (const label of labels) { const name = find(label); if (name !== undefined) users.get(name)!.add(path); }
+    // What is asked for, in the folder of the manifest that does, and who uses it.
+    const asked = new Map([...byName].map(([name, { manifest }]) => [name, folderOf(manifest)])), users = new Map([...byName].map(([name, { users: list }]) => [name, new Set(list)]));
     const next = new Map<number, Stood>(), usedNow = new Map<number, ReadonlySet<string>>(), mine = new Set(others.map(({ name }) => name)), put = (one: Stood, by: ReadonlySet<string> | null, level: number): void => { next.set(one.id, one); if (by) usedNow.set(one.id, by); last.set(one.id, { on: one.on, level, users: by ?? last.get(one.id)?.users ?? null }); deep = Math.max(deep, level); };
     for (const { name, list } of others) put({ id: idFor(name, 0), name, version: "", on: OWN, brings: 0 }, new Set(list), 1);
     // Then what each brings along, step by step, once and under whoever is the fewest steps away. Among several as near it stays with the one it was with.

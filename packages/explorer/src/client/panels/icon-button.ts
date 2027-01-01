@@ -75,5 +75,10 @@ export const FROM_ABOVE_ICON = '<path d="M12 3 20 7.5 12 12 4 7.5Z" fill="curren
 /** Hear what changes: a loudspeaker, with its waves while it sounds. */
 export const SOUND_ICON = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><g class="waves"><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/></g><path class="still" d="m15.5 10 4 4m0-4-4 4"/>';
 
+/** Keep what sounds as a file: a note that goes down into a tray. */
+export const KEEP_SONG_ICON = '<path d="M9.5 13V4.5l7-1.5v7.5"/><circle cx="7.5" cy="13" r="2"/><circle cx="14.5" cy="10.8" r="2"/><path d="M4 17v3.5h16V17"/>';
+
 /** Light what a change touched. */
-export const CHANGED_ICON = '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="3"/>';
+export const CHANGED_ICON = '<path d="M12 4.5v9M7.5 9h9M7.5 18.5h9"/>';
+/** A moon: the board by night, or by day again. */
+export const MOON_ICON = '<path d="M19.5 14.2A8 8 0 1 1 9.8 4.5a6.4 6.4 0 0 0 9.7 9.7Z"/>';

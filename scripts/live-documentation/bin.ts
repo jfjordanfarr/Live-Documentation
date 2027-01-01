@@ -25,6 +25,7 @@ import { run as runInspect } from "./inspect";
 import { run as runLeaveOut } from "./leave-out";
 import { run as runLink } from "./link";
 import { run as runLint } from "./lint";
+import { run as runSong } from "./song";
 import { run as runVisualizeStatic } from "./visualize-static";
 
 const PACK_SCOPE_REFUSAL = "--scope is not available until subset cut verification is complete.";
@@ -60,6 +61,7 @@ async function usage(): Promise<string> {
     "  pack [options]           Build a static Explorer site or a single HTML file (--single-file).",
     "    pack --blank           Make a standalone HTML scanner to open directly in a browser.",
     "  export [options]         Export Markdown Live Docs on demand from a scan.",
+    "    export song <map>      Save the history that a map carries as a song (MP3) or as its notes (MIDI).",
     "",
     "Options:",
     "  --stack                  Print the full error stack trace on failure (accepted by every command).",
@@ -149,6 +151,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     }
 
     case "export": {
+      if (rest[0] === "song") {
+        setCommandInvocation("live-documentation export song");
+        await runSong(rest.slice(1));
+        return;
+      }
       setCommandInvocation("live-documentation export");
       await runExportMarkdown(rest);
       return;

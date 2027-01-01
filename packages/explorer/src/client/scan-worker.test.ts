@@ -72,6 +72,7 @@ describe("scan-worker size op", () => {
         processed: 1,
         written: 1,
         skipped: 0,
+        leftOut: [],
         files: [],
         failed: [],
         readings: { utf16: [], windows1252: [], unread: [] },

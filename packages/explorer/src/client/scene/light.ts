@@ -124,8 +124,8 @@ export function glowOf(body: Body): Rgb {
   let sum: Rgb = [0, 0, 0]; for (const inner of body.inner) sum = add(sum, glowOf(inner), (inner.r / body.r) ** 1.35);
   return body.glow = times(sum, PASS);
 }
-/** Hands what reaches a body on to all that is in it. Everything in a folder is asked of everything beside it, so this too is written out in numbers. */
-export function handDown(body: Body): void {
+/** Hands what reaches a body on to all that is in it. Everything in a folder is asked of everything beside it, so this too is written out in numbers; and it may be left off between any two, since in a large building it takes longer than a picture may. */
+export function* handDown(body: Body): Generator<void> {
   const { all, side, way: [wayX, wayY, wayZ] } = body.lit, { inner } = body;
   for (const unit of inner) {
     let through = 1, open = 1; const { near, from } = beside(unit, inner), [ux, uy, uz] = unit.at;
@@ -137,7 +137,7 @@ export function handDown(body: Body): void {
     }
     const kept = lightness(side) * PASS * through, x = wayX * kept + from[0], y = wayY * kept + from[1], z = wayZ * kept + from[2], l = Math.sqrt(x * x + y * y + z * z) || 1;
     unit.lit = { all: times(all, PASS * (0.30 + 0.70 * open)), side: add(times(side, PASS * through), near), way: [x / l, y / l, z / l] };
-    if (!unit.file) handDown(unit);
+    if (!unit.file) yield* handDown(unit); else if (inner.length > 60) yield;
   }
 }
 /** What every file gives off, in its own colour, less of it the lighter its room is to begin with. */

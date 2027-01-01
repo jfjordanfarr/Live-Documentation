@@ -25,8 +25,9 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, TypeReference } from "../core";
 import type { SymbolPart } from "../coreTypes";
-import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, sqlWrittenName, tsqltTestClasses } from "../openings";
+import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlNameParts, sqlObjectName, sqlWrittenName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
+import { isEngineOwn, isForOracle, isOracleOwn } from "../sqlEngineOwn";
 import type { SqlPart } from "../sqlParts";
 import type { LanguageAdapter } from "./index";
 import { oracleFacts } from "./sql.oracle";
@@ -81,7 +82,7 @@ export const sqlAdapter: LanguageAdapter = {
     const bounds   = doubtful ? await sqlScriptBounds(workspaceRoot, fileIndex) : undefined;
     for (const { reference, type, bound, noCompatible } of uses) {
       // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
-      if ((bound.length === 0 || noCompatible) && !type) {
+      if ((bound.length === 0 ? !isEngineOwn(sqlNameParts(reference.raw)) : noCompatible) && !type) {
         const kind = sqlKeptKind(reference.verb);
         const before = unresolved.get(reference.raw);
         unresolved.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
@@ -113,7 +114,7 @@ export const sqlAdapter: LanguageAdapter = {
 
     // Oracle's packages and types, which a script names without a verb; what is one of them is no name left open.
     const oracle = await oracleFacts(absolutePath, workspaceRoot, fileIndex);
-    if (oracle) for (const name of [...unresolved.keys()]) if (oracle.names.has(name.split(".").at(-2)?.toLowerCase() ?? "") || oracle.names.has(name.split(".")[0].toLowerCase())) unresolved.delete(name);
+    if (oracle || unresolved.size > 0 && isForOracle(content)) for (const name of [...unresolved.keys()]) { const parts = sqlNameParts(name).map((part) => part.toLowerCase()); if (isOracleOwn(parts) || oracle && (oracle.names.has(parts.at(-2) ?? "") || oracle.names.has(parts[0]) || oracle.own.has(parts[0]))) unresolved.delete(name); }
     const drawn = new Map([...entries(source), ...(oracle?.dependencies ?? [])].map((entry) => [entry.resolvedPath!, { ...entry, symbols: [...entry.symbols] }]));
     for (const entry of entries(source)) for (const name of entry.symbols) { const known = drawn.get(entry.resolvedPath!)!; if (!known.symbols.some((one) => one.toLowerCase() === name.toLowerCase())) known.symbols = [...known.symbols, name].sort(); }
     if (oracle) symbols.push(...oracle.symbols);

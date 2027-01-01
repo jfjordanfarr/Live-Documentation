@@ -290,7 +290,7 @@ describe("the unread-lines parse-error callout in the detail panel", () => {
     expect(html).toContain('class="metadata-row unread-lines-row"');
     expect(html).toContain('<span class="path-label">Unread lines:</span>');
     expect(html).toContain('<code class="unread-lines-value">12</code>');
-    expect(html).toContain("Parse error on line 12: symbols and connections from unread lines may be missing.");
+    expect(html).toContain("Live Documentation could not read line 12: names and connections there may be missing.");
   });
 
   it("renders whole-file parse failures without falsely claiming no reader exists", () => {
@@ -300,7 +300,7 @@ describe("the unread-lines parse-error callout in the detail panel", () => {
       unreadLines: "1-3 (the whole file)"
     });
     expect(html).toContain('<code class="unread-lines-value">1-3 (the whole file)</code>');
-    expect(html).toContain("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+    expect(html).toContain("Live Documentation could not read lines 1-3 (the whole file).");
     expect(html).not.toContain("cannot read this kind");
   });
 });

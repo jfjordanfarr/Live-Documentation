@@ -101,6 +101,7 @@ describe("the bundle's shape", () => {
     expect(scanLeftOutWords({ reason: "leave-out list, folders not looked inside", count: 3 }))
       .toEqual({ row: "left-out-by-list-folders", label: "Left out by the list", value: "3 folders left out whole, not looked inside" });
     expect(scanLeftOutWords({ reason: "version control", count: 1 }).value).toBe("1 file left out");
+    expect(scanLeftOutWords({ reason: "lock files", count: 2 })).toEqual({ row: "left-out-lock-files", label: "Left out: lock files", value: "2 files left out" });
     expect(scanLeftOutWords({ reason: "own output, folders not looked inside", count: 1 }).value).toBe("1 folder left out whole, not looked inside");
   });
 });
@@ -271,19 +272,19 @@ describe("whether a file was read", () => {
 
   it("reports parse errors honestly with singular/plural lines for partly-read and whole-file unread files", () => {
     expect(unsupportedReason({ codePath: "App/LineSeparatorDirective.cs", archetype: "unsupported", unreadLines: "12" }))
-      .toBe("Parse error on line 12: symbols and connections from unread lines may be missing.");
+      .toBe("Live Documentation could not read line 12: names and connections there may be missing.");
     expect(unsupportedReason({ codePath: "App/Proxy.cs", archetype: "unsupported", unreadLines: [{ from: 3, to: 40 }, { from: 52, to: 52 }] }))
-      .toBe("Parse error on lines 3-40, 52: symbols and connections from unread lines may be missing.");
+      .toBe("Live Documentation could not read lines 3-40, 52: names and connections there may be missing.");
     expect(unsupportedReason({ codePath: "settings/broken.json", archetype: "unsupported", unreadLines: "1-3 (the whole file)" }))
-      .toBe("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+      .toBe("Live Documentation could not read lines 1-3 (the whole file).");
     expect(unsupportedReason({ codePath: "settings/one.json", archetype: "unsupported", unreadLines: [{ from: 1, to: 1 }], unreadWhole: true }))
-      .toBe("Parse error: Live Documentation could not read line 1 (the whole file).");
+      .toBe("Live Documentation could not read line 1 (the whole file).");
 
-    expect(parseErrorCardLabel("12")).toBe("Parse error · line 12");
-    expect(parseErrorCardLabel("4-9")).toBe("Parse error · lines 4-9");
-    expect(parseErrorCardLabel("1 (the whole file)")).toBe("Parse error · line 1 (the whole file)");
-    expect(parseErrorCardLabel("1-3 (the whole file)")).toBe("Parse error · lines 1-3 (the whole file)");
-    expect(parseErrorCardLabel([{ from: 2, to: 2 }])).toBe("Parse error · line 2");
+    expect(parseErrorCardLabel("12")).toBe("Not read · line 12");
+    expect(parseErrorCardLabel("4-9")).toBe("Not read · lines 4-9");
+    expect(parseErrorCardLabel("1 (the whole file)")).toBe("Not read · line 1 (the whole file)");
+    expect(parseErrorCardLabel("1-3 (the whole file)")).toBe("Not read · lines 1-3 (the whole file)");
+    expect(parseErrorCardLabel([{ from: 2, to: 2 }])).toBe("Not read · line 2");
     expect(parseErrorCardLabel(undefined)).toBeNull();
     expect(parseErrorDetailText(undefined)).toBeNull();
   });

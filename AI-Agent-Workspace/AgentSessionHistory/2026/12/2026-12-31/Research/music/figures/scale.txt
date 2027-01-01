@@ -1,0 +1,13 @@
+bedtools         Dorian     halves Mixolydian Dorian     first four fifths Lydian     alike 0.90  13 4 12 7 5 10 6 12 5 8 7 12  7007 ms
+brain-simulator  Dorian     halves Dorian     Lydian     first four fifths Mixolydian alike 0.84  17 4 13 7 6 12 1 11 5 8 11 5  8928 ms
+bugnet           Phrygian   halves Dorian     Hirajoshi  first four fifths Dorian     alike 0.88  17 7 9 11 4 12 3 11 7 5 12 2  13748 ms
+commons-lang     Mixolydian halves Mixolydian Mixolydian first four fifths Lydian     alike 0.98  21 2 8 2 8 18 3 20 2 7 2 6  8530 ms
+grape            Hirajoshi  halves Hirajoshi  Hirajoshi  first four fifths Mixolydian alike 0.95  40 2 9 2 10 0 8 7 3 7 1 13  5485 ms
+json-net         Lydian     halves Lydian     Lydian     first four fifths Lydian     alike 0.99  18 2 11 0 13 1 10 16 1 14 0 14  10331 ms
+libuv            Lydian     halves Mixolydian Lydian     first four fifths Mixolydian alike 0.96  17 2 14 0 13 1 10 18 3 13 0 7  5392 ms
+nvda             Mixolydian halves Mixolydian Mixolydian first four fifths Phrygian   alike 0.97  19 1 11 2 9 15 1 12 1 16 9 4  12257 ms
+online-boutique  Mixolydian halves Mixolydian Mixolydian first four fifths Dorian     alike 0.93  19 0 12 3 5 7 1 17 1 14 18 2  3093 ms
+requests         Lydian     halves Lydian     Phrygian   first four fifths Lydian     alike 0.79  27 3 9 1 12 5 12 10 4 8 3 5  2256 ms
+ripgrep          Lydian     halves Lydian     Lydian     first four fifths Lydian     alike 0.89  19 3 11 2 11 3 6 8 5 15 1 17  1964 ms
+tsqlt            Mixolydian halves Mixolydian Lydian     first four fifths Phrygian   alike 0.87  14 3 10 8 11 10 4 14 3 8 9 7  4166 ms
+utplsql          Mixolydian halves Phrygian   Hirajoshi  first four fifths Dorian     alike 0.75  16 2 9 3 11 13 4 11 9 8 6 6  10770 ms

@@ -83,12 +83,12 @@ describe("generateLiveDocs and files no reader handles", () => {
       expect(generated, unread).not.toContain("reader");
       expect(generated, unread).toContain("_No public symbols detected_");
     }
-    for (const read of ["src/index.ts", "logo.png", "README.md"]) {
+    for (const read of ["src/index.ts", "logo.png", "README.md", "LICENSE"]) {
       expect(notesOf(docs, read), read).toContain("_Pending notes_");
       expect(notesOf(docs, read), read).not.toContain(UNSUPPORTED_NOTE);
     }
     expect(parseLiveDoc(docs.get("README.md")!).archetype).toBe("document");
-    expect(docs.has("LICENSE")).toBe(false);
+    expect(parseLiveDoc(docs.get("LICENSE")!).archetype).toBe("document");
   });
 
   it("says in the archetype which files no reader read: a kind none handles, and a file its kind's reader found none of its own", async () => {

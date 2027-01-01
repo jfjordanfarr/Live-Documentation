@@ -341,6 +341,18 @@ export function fileNameScore(name: string, terms: readonly string[]): number {
   return score;
 }
 
+/** What is looked through at every letter somebody types, in small letters already: a file's name, its path and its names, each worked out once. */
+const SMALL = new WeakMap<object, { name: string; path: string; symbols: readonly string[] }>();
+function smallOf(node: SearchIndex["nodes"][number]): { name: string; path: string; symbols: readonly string[] } {
+  const publicSymbols = node.publicSymbols ?? [], known = SMALL.get(node);
+  if (known?.symbols.length === publicSymbols.length) return known;
+  const made = { name: (node.name || "").toLowerCase(), path: (node.codeRelativePath || node.id || "").toLowerCase(), symbols: publicSymbols.map(symbol => symbol.toLowerCase()) };
+  SMALL.set(node, made);
+  return made;
+}
+/** The order of words as `localeCompare` has it, many times faster where thousands are put in order. */
+const inOrder = new Intl.Collator().compare;
+
 /**
  * The files and directories the words find, grouped by directory. A file scores by its name first, its path and its
  * symbols after, as the Explorer's searches always have; a directory by its name, or by its path when a word holds a
@@ -371,8 +383,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
 
   const matchedFiles = index.nodes
     .map(node => {
-      const name = (node.name || "").toLowerCase();
-      const path = (node.codeRelativePath || node.id || "").toLowerCase();
+      const { name, path, symbols: small } = smallOf(node);
       const nameScore = fileNameScore(name, terms);
       const whole = wholePathScore(path, query, true);
       const pathScores = terms.map(term => pathTermScore(path, term));
@@ -387,9 +398,10 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
       for (let order = 0; order < publicSymbols.length; order++) {
         const symbol = publicSymbols[order];
         if (returning && !returning.has(symbol)) continue;
-        const lower = symbol.toLowerCase();
-        const nameHits = terms.map(term => lower.includes(term));
+        const lower = small[order];
         const symbolBindings = bindingsBySymbol.get(symbol) ?? [];
+        if (symbolBindings.length === 0 && !(returning && fileCoversAll) && !terms.some(term => lower.includes(term))) continue;
+        const nameHits = terms.map(term => lower.includes(term));
         const bindingHits = terms.map(term => symbolBindings.some(binding => bindingMatchesTerm(binding, term)));
         if (!nameHits.some(Boolean) && !bindingHits.some(Boolean) && !(returning && fileCoversAll)) continue;
 
@@ -442,7 +454,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
       return { node, score, matched, symbols: narrowed.map(item => item.symbol), symbolContexts };
     })
     .filter(entry => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.node.id.localeCompare(b.node.id));
+    .sort((a, b) => b.score - a.score || inOrder(a.node.id, b.node.id));
 
   const named = index.directories
     .map(directory => {
@@ -454,7 +466,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
       return { directory, score: directoryScore(directory, terms) + whole };
     })
     .filter(entry => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.directory.localeCompare(b.directory));
+    .sort((a, b) => b.score - a.score || inOrder(a.directory, b.directory));
   const directories = named.slice(0, directoryLimit);
 
   // The best-scored files, every matched file of an expanded directory, and the next files asked for from the
@@ -484,7 +496,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
     return group;
   };
   for (const entry of directories) groupOf(entry.directory, entry.score).matched = true;
-  const byName = [...files].sort((a, b) => b.score - a.score || a.node.name.localeCompare(b.node.name) || a.node.id.localeCompare(b.node.id));
+  const byName = [...files].sort((a, b) => b.score - a.score || inOrder(a.node.name, b.node.name) || inOrder(a.node.id, b.node.id));
   for (const entry of byName) {
     const open = expanded.has(entry.node.id);
     const listed = open ? entry.symbols : entry.symbols.slice(0, symbolCap);
@@ -515,7 +527,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
     if (group) group.moreFiles++;
     else elsewhere++;
   }
-  const ordered = [...groups.values()].sort((a, b) => b.score - a.score || a.group.directory.localeCompare(b.group.directory));
+  const ordered = [...groups.values()].sort((a, b) => b.score - a.score || inOrder(a.group.directory, b.group.directory));
   return { groups: ordered.map(entry => entry.group), files: matchedFiles.length, elsewhere, moreDirectories: named.length - directories.length };
 }
 

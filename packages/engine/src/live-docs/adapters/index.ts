@@ -4,7 +4,8 @@
  * shares.
  *
  * Exact `fileNames` (such as `Cargo.toml` or `pom.xml`) match before file
- * extensions so generic formats like `.toml` or `.xml` are not claimed wholesale.
+ * extensions so generic formats like `.toml` or `.xml` are not claimed wholesale,
+ * and a name known by its shape (`LICENSE-MIT`, `readsName`) is asked about last.
  * `WorkspaceFileIndex` carries one run's file reads and listing, and serves as a
  * per-run `WeakMap` key for adapter caches.
  */
@@ -15,6 +16,7 @@ import type { RunExtractionCache } from "../../tooling/extractionCache";
 import type { WorkspaceReads } from "../../tooling/workspaceFiles";
 import type { WorkspaceListing } from "../../tooling/workspaceListing";
 import type { SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
+import { asciidocAdapter } from "./asciidoc";
 import { aspNetMarkupAdapter } from "./aspnet";
 import { cAdapter } from "./c";
 import { cargoAdapter } from "./cargo";
@@ -28,12 +30,14 @@ import { htmlAdapter } from "./html";
 import { javaAdapter } from "./java";
 import { jsonAdapter } from "./json";
 import { markdownAdapter } from "./markdown";
+import { plainTextAdapter } from "./plainText";
 import { pomAdapter } from "./pom";
 import { powershellAdapter } from "./powershell";
 import { projectAdapter } from "./project";
 import { protoAdapter } from "./proto";
 import { pyprojectAdapter } from "./pyproject";
 import { pythonAdapter } from "./python";
+import { restructuredTextAdapter } from "./restructuredText";
 import { rubyAdapter } from "./ruby";
 import { rustAdapter } from "./rust";
 import { solutionAdapter } from "./solution";
@@ -69,8 +73,9 @@ export type WorkspaceFileIndex = Set<string> & {
  * and provides an `analyze` method that extracts public symbols,
  * dependencies, and other structured metadata from a single source file. The
  * adapter registry ({@link analyzeWithLanguageAdapters}) dispatches to the
- * first adapter whose `fileNames` include the file's name, and otherwise to
- * the first whose `extensions` include its extension.
+ * first adapter whose `fileNames` include the file's name, otherwise to the
+ * first whose `extensions` include its extension, and otherwise to the first
+ * whose `readsName` takes the name.
  */
 export interface LanguageAdapter {
   /** Short identifier for this adapter (e.g. `"csharp"`, `"python"`). */
@@ -83,6 +88,8 @@ export interface LanguageAdapter {
    * (`.toml`, `.xml`, `.mod`) would claim every file of that format.
    */
   readonly fileNames?: readonly string[];
+  /** Whether the adapter handles a file of this name, for files known by a name that varies (`LICENSE`, `LICENSE-MIT`, `COPYING.txt`). */
+  readonly readsName?: (fileName: string) => boolean;
   analyze(input: {
     absolutePath: string;
     workspaceRoot: string;
@@ -101,8 +108,9 @@ export interface LanguageAdapter {
   }): Promise<SourceAnalysisResult | null>;
 }
 
-/** Every language adapter, in the order they are asked: the first whose file names include a file's name reads it, else the first whose extensions include its extension. */
+/** Every language adapter, in the order they are asked: the first whose file names include a file's name reads it, else the first whose extensions include its extension, else the first that takes its name. */
 export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
+  asciidocAdapter,
   cAdapter,
   cargoAdapter,
   csharpAdapter,
@@ -117,12 +125,14 @@ export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
   jsonAdapter,
   linqToSqlAdapter,
   markdownAdapter,
+  plainTextAdapter,
   pomAdapter,
   powershellAdapter,
   projectAdapter,
   protoAdapter,
   pyprojectAdapter,
   pythonAdapter,
+  restructuredTextAdapter,
   rubyAdapter,
   rustAdapter,
   solutionAdapter,
@@ -149,6 +159,7 @@ export async function analyzeWithLanguageAdapters(options: {
   const fileName = path.basename(options.absolutePath);
   const extension = path.extname(fileName).toLowerCase();
   const adapter = LANGUAGE_ADAPTERS.find((candidate) => candidate.fileNames?.includes(fileName))
-    ?? (extension ? LANGUAGE_ADAPTERS.find((candidate) => candidate.extensions.includes(extension)) : undefined);
+    ?? (extension ? LANGUAGE_ADAPTERS.find((candidate) => candidate.extensions.includes(extension)) : undefined)
+    ?? LANGUAGE_ADAPTERS.find((candidate) => candidate.readsName?.(fileName));
   return adapter ? adapter.analyze(options) : null;
 }

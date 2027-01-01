@@ -1,0 +1,50 @@
+"""Four pictures of what comes back. Colours: the reference palette's first slots, checked; text in text inks."""
+import json,glob,sys,collections,datetime as dt,numpy as np,matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+from cover import *
+plt.rcParams.update({"font.family":"DejaVu Sans","font.size":11,"axes.spines.top":False,"axes.spines.right":False,"axes.edgecolor":"#bbbbbb","text.color":"#191919","axes.labelcolor":"#666666","xtick.color":"#666666","ytick.color":"#666666","figure.facecolor":"white"}); BLUE,ORANGE,AQUA,GREY="#257de0","#f47230","#00b894","#c9c9c9"
+def fall():
+    fig,ax=plt.subplots(1,2,figsize=(13,5)); G={p.split("grains-")[1][:-5]:json.load(open(p)) for p in glob.glob("out/grains-*.json")}
+    for n,g in G.items(): f=g["fall"]; x=np.array(f["lags"]); y=np.array(f["over"]); ok=y>0; ax[0].plot(x[ok],y[ok],color=GREY,lw=1)
+    for n,c,name in (("t3code",BLUE,"T3 Code"),("ripgrep",ORANGE,"ripgrep"),("OWN",AQUA,"Live Documentation")): f=G[n]["fall"]; x,y=np.array(f["lags"]),np.array(f["over"]); ax[0].plot(x,y,color=c,lw=2.2); ax[0].text(x[0]*.93,y[0],name,ha="right",va="center",color="#191919",fontsize=10)
+    ax[0].axhline(1,color="#666666",lw=1,ls=":"); ax[0].set(xscale="log",yscale="log",xlim=(.08,1500),ylim=(.1,60),xlabel="so many changes later",ylabel="times as often as its own average",title="A file comes again soon, and there is no distance\nat which that stops all at once (23 histories)"); ax[0].set_xticks([1,2,4,8,16,64,256,1024],["1","2","4","8","16","64","256","1024"]); ax[0].set_yticks([.1,1,10],["0.1","1","10"]); ax[0].minorticks_off()
+    kinds=["change","day","week","month"]; real=[[g[k]["line"][0][0]/max(1e-9,g[k]["line"][0][1]) for g in G.values() if k in g] for k in kinds]; far=[[g[k]["line"][2][0]/max(1e-9,g[k]["line"][2][1]) for g in G.values() if k in g] for k in kinds]
+    for i,(r,f) in enumerate(zip(real,far)):
+        j=np.random.default_rng(i).uniform(-.07,.07,len(r)); ax[1].scatter(i-.14+j,r,s=42,color=BLUE,edgecolor="white",lw=.8,zorder=3); ax[1].scatter(i+.14+j[:len(f)],f,s=42,color=ORANGE,edgecolor="white",lw=.8,zorder=3); ax[1].plot([i-.25,i-.03],[np.median(r)]*2,color="#191919",lw=2); ax[1].plot([i+.03,i+.25],[np.median(f)]*2,color="#191919",lw=2); ax[1].text(i-.14,np.median(r)+.0,"",ha="center",fontsize=10); ax[1].text(i-.3,np.median(r),f"{np.median(r):.1f}",ha="right",va="center",fontsize=11); ax[1].text(i+.3,np.median(f),f"{np.median(f):.1f}",ha="left",va="center",fontsize=11)
+    ax[1].axhline(1,color="#666666",lw=1,ls=":"); ax[1].set_xticks(range(4),["a change","a day","a week","a month"]); ax[1].set(ylabel="times as much as if the beats were dealt anew",xlabel="what one beat is",title="So at every speed a beat repeats more of the last one\nthan chance explains, and over eight beats little of that is left"); ax[1].scatter([],[],color=BLUE,label="heard in the beat before"); ax[1].scatter([],[],color=ORANGE,label="heard in one of the last eight"); ax[1].legend(frameon=False,loc="upper right"); fig.tight_layout(); fig.savefig("pic/falls-off.png",dpi=110); print("falls-off: medians next",[round(float(np.median(r)),2) for r in real],"eight",[round(float(np.median(r)),2) for r in far],"least next",[round(min(r),2) for r in real],"slopes",min(g["fall"]["slope"] for g in G.values()),max(g["fall"]["slope"] for g in G.values()))
+def releases():
+    name="ripgrep"; h=load(name,5000); meta=json.load(open(D+name+".json")); rows=rows_of(h); nm=[meta["names"][f] for f in h["file"]]; want=["crates/globset/Cargo.toml","crates/ignore/Cargo.toml","crates/cli/Cargo.toml","crates/matcher/Cargo.toml","crates/regex/Cargo.toml","crates/pcre2/Cargo.toml","crates/searcher/Cargo.toml","crates/printer/Cargo.toml","crates/grep/Cargo.toml","Cargo.toml","pkg/brew/ripgrep-bin.rb"]; w=[nm.index(x) for x in want]; brew=[k for k,r in enumerate(rows) if w[-1] in r]; eps=[]
+    for k in brew:
+        if "tap" not in meta["words"][h["k"][k]].lower() and "brew" not in meta["words"][h["k"][k]].lower(): continue
+        own=[j for j in range(max(0,k-40),k+1) if h["t"][k]-h["t"][j]<=3*HOUR]; here=[(j,i) for j in own for i,f in enumerate(w) if f in rows[j]]
+        if len({i for _,i in here})>=6: eps.append((k,here))
+    eps=eps[-6:]; fig,ax=plt.subplots(1,len(eps),figsize=(15,4.6),sharey=True); print("releases",[dt.datetime.fromtimestamp(int(h['t'][k]),dt.timezone.utc).strftime('%Y-%m-%d') for k,_ in eps])
+    for a,(k,here) in zip(ax,eps):
+        x=[(h["t"][j]-h["t"][k])/60 for j,_ in here]; y=[i for _,i in here]; order=sorted({j for j,_ in here}); a.scatter([order.index(j) for j,_ in here],y,s=46,color=[BLUE if i<9 else ORANGE for i in y],edgecolor="white",lw=.8); a.set_title(dt.datetime.fromtimestamp(int(h["t"][k]),dt.timezone.utc).strftime("%b %-d, %Y")+f"\n{meta['words'][h['k'][k]][:22]}",fontsize=10); a.set_yticks(range(len(want)),want); a.invert_yaxis() if a is ax[0] else None; a.set_xticks([]); a.grid(axis="y",color="#eeeeee"); a.set_axisbelow(True); a.set_xlabel("one change after another",fontsize=9)
+    fig.suptitle("The same tune at each release of ripgrep: one crate after another, then the whole, then Homebrew",fontsize=12); fig.tight_layout(); fig.savefig("pic/ripgrep-releases.png",dpi=110)
+def recurrence():
+    fig,ax=plt.subplots(1,3,figsize=(16,5.6))
+    for a,(name,lab) in zip(ax,(("ripgrep","ripgrep"),("nvda","NVDA"),("OWN","Live Documentation"))):
+        h=load(name,5000); rows=rows_of(h); n=np.bincount(h["ids"],minlength=h["N"]); idf=np.log(len(rows)/np.maximum(1,n)); K=len(rows); B=420; M=np.zeros((B,B)); cell=(np.arange(K)*B//K); X=np.zeros((B,h["N"]))
+        for k,r in enumerate(rows): X[cell[k],r]=1
+        X=X*idf; X/=np.maximum(1e-9,np.linalg.norm(X,axis=1,keepdims=True)); M=X@X.T; a.imshow(np.clip(M,0,.6)**.7,cmap=matplotlib.colors.LinearSegmentedColormap.from_list("b",["#ffffff","#9cc4f3",BLUE,"#0b2f5c"]),origin="lower",interpolation="nearest"); t=[dt.datetime.fromtimestamp(int(h["t"][min(K-1,int(q*K/B))]),dt.timezone.utc).strftime("%Y" if name!="OWN" else "%b %Y") for q in np.linspace(0,B-1,5)]; a.set_xticks(np.linspace(0,B-1,5),t); a.set_yticks(np.linspace(0,B-1,5),t); a.set_title(lab)
+    fig.suptitle("Each history against itself: dark where two times touched the same unusual files. The diagonal is the next hours and days; lines off it are what comes back later",fontsize=12); fig.tight_layout(); fig.savefig("pic/against-itself.png",dpi=110)
+def embed():
+    import umap; from sklearn.decomposition import TruncatedSVD; fig,ax=plt.subplots(1,3,figsize=(17,6))
+    for a,(name,lab) in zip(ax,(("ripgrep","ripgrep"),("nvda","NVDA"),("OWN","Live Documentation"))):
+        h=load(name,3000); meta=json.load(open(D+name+".json")); rows=rows_of(h); N=h["N"]; cnt,_,_=shared(h["ptr"],h["ids"],np.zeros(len(rows),np.int64),N); C=cnt.reshape(N,N).astype(float); x,lo,hi=clock(h,"2 h"); near=returns(h["ptr"],h["ids"],h["t"]-h["t"][0],np.zeros(len(rows),np.int64),-1,2*HOUR,N,0).reshape(N,N); S=C+.5*(near+near.T); n=np.bincount(h["ids"],minlength=N); P=np.maximum(0,np.log(np.maximum(1e-9,S*len(rows)/np.outer(n,n)))); keep=P.sum(1)>0; Z=TruncatedSVD(min(40,keep.sum()-1),random_state=1).fit_transform(P[keep][:,keep]); E=umap.UMAP(n_neighbors=12,min_dist=.15,metric="cosine",random_state=1).fit_transform(Z); at=np.full(h["file"].max()+1,-1); at[h["file"][keep]]=np.arange(keep.sum()); z=np.load(f"out/found-{name}.npz"); top=[meta["names"][f].split("/") for f in h["file"][keep]]; big=["/".join(t[:2]) if len(t)>2 else t[0] if len(t)>1 else "(root)" for t in top]; first=[c for c,_ in collections.Counter(big).most_common(2)]
+        for band,c,l in (("same","#dddddd",.3),*((b,ORANGE,.7) for b in("next","2-3","4-8","10 min","2 h"))):
+            u,v=at[z[f"{band}|a"]],at[z[f"{band}|b"]]; ok=(u>=0)&(v>=0); o=np.argsort(z[f"{band}|p"][ok])[:1500]; seg=np.stack([E[u[ok][o]],E[v[ok][o]]],1); a.add_collection(matplotlib.collections.LineCollection(seg,colors=c,linewidths=l,alpha=.55 if c==ORANGE else .8,zorder=1 if c!=ORANGE else 2))
+        for g,c in ((None,"#8a8a8a"),(first[0],BLUE),(first[1],AQUA)): i=[k for k,b in enumerate(big) if (b==g if g else b not in first)]; a.scatter(E[i,0],E[i,1],s=9+5*np.log2(n[keep][i]),color=c,edgecolor="white",lw=.4,zorder=3,label=g or "everything else")
+        a.set_title(lab); a.set_xticks([]); a.set_yticks([]); [s.set_visible(False) for s in a.spines.values()]; a.legend(frameon=False,fontsize=9,loc="lower left")
+    fig.suptitle("Files that were changed together or within two hours lie together. Grey lines: shared one change more than chance explains. Orange: came soon after one another, in different changes",fontsize=12); fig.tight_layout(); fig.savefig("pic/who-lies-together.png",dpi=110)
+def roll():
+    fig,ax=plt.subplots(2,1,figsize=(15,7.5),sharex=True)
+    for a,w in zip(ax,("before","after")):
+        d=json.load(open(f"mp3/ripgrep-years-{w}.json"))["notes"]; d=[x for x in d if 20<=x[0]<50]
+        a.scatter([x[0] for x in d],[x[1] for x in d],s=[16+70*x[2] for x in d],color=BLUE,edgecolor="white",lw=.6,zorder=3); e=[x for x in d if x[5]]; a.scatter([x[0]+x[5] for x in e],[x[1] for x in e],s=[10+34*x[2] for x in e],facecolor="none",edgecolor=ORANGE,lw=1.2,zorder=2); last={}
+        for x in d:
+            if x[3] in last and x[0]-last[x[3]][0]<6.5: p=last[x[3]]; a.plot([p[0],x[0]],[p[1],x[1]],color=GREY,lw=1,zorder=1)
+            last[x[3]]=x
+        a.set(yscale="log",ylabel="vibrations a second",title=f"{w.capitalize()}: {len(d)} notes, {len(e)} of them said twice"); a.set_yticks([100,300,1000,3000],["100","300","1,000","3,000"]); a.minorticks_off()
+    ax[0].scatter([],[],color=BLUE,label="struck"); ax[0].scatter([],[],facecolor="none",edgecolor=ORANGE,label="said again by itself"); ax[0].plot([],[],color=GREY,label="the same file again within eight beats"); ax[0].legend(frameon=False,ncol=3,loc="upper right",bbox_to_anchor=(1,1.17)); ax[1].set_xlabel("seconds (ripgrep by years)"); fig.tight_layout(); fig.savefig("pic/before-after.png",dpi=110)
+for f in (sys.argv[1:] or ["fall","releases","recurrence","embed","roll"]): globals()[f]()

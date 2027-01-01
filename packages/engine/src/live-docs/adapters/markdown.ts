@@ -16,9 +16,7 @@
  * @module
  */
 
-import { compareText } from "../../tooling/compareText";
-import path from "../../tooling/enginePath";
-import { createSlugger, slug, slugText } from "../../tooling/githubSlugger";
+import { createSlugger, slugText } from "../../tooling/githubSlugger";
 import {
   inlineTokens,
   isLink,
@@ -27,20 +25,9 @@ import {
   readMarkdownLinks,
   type LinkDefinitions
 } from "../../tooling/markdownLinks";
-import { normalizeWorkspacePath } from "../../tooling/pathUtils";
-import { readSourceText } from "../../tooling/sourceText";
-import { pathKind } from "../../tooling/workspaceProbes";
-import type {
-  DependencyEntry,
-  PublicSymbolEntry,
-  ResolvedSymbolLocation,
-  SourceAnalysisResult,
-  WorkspaceSymbolIndex
-} from "../coreTypes";
-import { workspaceFile } from "./dotnetPaths";
-import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+import { documentAdapter, EXTERNAL_SCHEME, headingSymbols, pathTarget, type DocumentFacts, type DocumentHeading } from "./documents";
+import type { LanguageAdapter } from "./index";
 import { inSpaces } from "./spaces";
-import { namesAFile, PATH_REASONS } from "./webPaths";
 
 // ============================================================================
 // Block & Line Patterns (CommonMark 0.31.2)
@@ -62,9 +49,7 @@ const HTML_BLOCK_START = /^ {0,3}<(?:\/?(?:address|article|aside|base|basefont|b
 /** CommonMark §4.6 HTML block type 7: a single complete open or close tag occupying the whole line. */
 const HTML_STANDALONE_TAG = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^"'=<>`\s]+|'[^']*'|"[^"]*"))?)*\s*\/?>|<\/[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$/u;
 
-const EXTERNAL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
 const WINDOWS_DRIVE = /^[a-zA-Z]:[\\/]/u;
-const GITHUB_LINE_ANCHOR = /^L\d+(?:-L?\d+)?$/iu;
 
 // ============================================================================
 // Frontmatter & Block Structure Parsing
@@ -566,325 +551,46 @@ function extractLeadingProse(
 }
 
 // ============================================================================
-// Symbol Index Cache (O(S) Lazy Lookup per Scan)
+// Facts & Adapter Export
 // ============================================================================
 
-interface IndexedTargetSymbol {
-  /** Exact key in `WorkspaceSymbolIndex` whose first match on `sourcePath` yields `anchor`. */
-  readonly lookupKey: string;
-  /** Human-readable symbol label for `DependencyEntry.symbols`. */
-  readonly displayName: string;
-  /** Canonical Live Doc anchor slug on the target file. */
-  readonly anchor: string;
-}
-
-interface TargetFileSymbols {
-  readonly byAnchorLower: Map<string, IndexedTargetSymbol>;
-  readonly byKeyExact: Map<string, IndexedTargetSymbol>;
-  readonly byKeyLower: Map<string, IndexedTargetSymbol>;
-}
-
-const TARGET_SYMBOL_INDEX_CACHE = new WeakMap<WorkspaceSymbolIndex, Map<string, TargetFileSymbols>>();
-
-interface AnchorKeyAccum {
-  readonly anchor: string;
-  readonly kind: string;
-  readonly uniqueKeys: string[];
-  readonly resolvingKeys: string[];
-  readonly anyKeys: string[];
-}
-
-interface FileSymbolAccum {
-  readonly anchors: Map<string, AnchorKeyAccum>;
-  readonly keyBindings: Array<{ key: string; anchor: string; isBinding: boolean }>;
-}
-
-/** Chooses a clean display label and unambiguous `WorkspaceSymbolIndex` lookup key for one target anchor. */
-function finalizeTargetSymbol(accum: AnchorKeyAccum): IndexedTargetSymbol | undefined {
-  const unique = accum.uniqueKeys;
-  const resolving = accum.resolvingKeys;
-  const fallback = accum.anyKeys;
-
-  const lookupKey = unique[0] ?? resolving[0] ?? fallback[0];
-  if (!lookupKey) return undefined;
-
-  let displayName = lookupKey;
-  if (unique.length > 1) {
-    // Prefer a human-readable primary name (e.g. "Error Handling" over its slug "error-handling", or "main" over "default").
-    const preferred = unique.find((key) =>
-      key !== "default" && (accum.kind !== "heading" || key !== slug(slugText(key)))
-    );
-    if (preferred !== undefined) {
-      displayName = preferred;
-    }
-  } else if (unique.length === 1 && unique[0] === "default" && resolving.length > 1) {
-    const named = resolving.find((key) => key !== "default");
-    if (named !== undefined) displayName = named;
-  }
-
-  return { lookupKey, displayName, anchor: accum.anchor };
-}
-
-/**
- * Builds (and caches per `WorkspaceSymbolIndex`) an O(S) lookup table mapping each workspace
- * source path to its anchors and registered symbol keys (case-exact and case-folded).
- */
-function getTargetSymbolIndex(symbolIndex: WorkspaceSymbolIndex): Map<string, TargetFileSymbols> {
-  const cached = TARGET_SYMBOL_INDEX_CACHE.get(symbolIndex);
-  if (cached !== undefined) return cached;
-
-  const byFile = new Map<string, FileSymbolAccum>();
-  const fileAccum = (sourcePath: string): FileSymbolAccum => {
-    let entry = byFile.get(sourcePath);
-    if (!entry) {
-      entry = { anchors: new Map(), keyBindings: [] };
-      byFile.set(sourcePath, entry);
-    }
-    return entry;
-  };
-  const anchorAccum = (accum: FileSymbolAccum, location: ResolvedSymbolLocation): AnchorKeyAccum => {
-    let entry = accum.anchors.get(location.anchor);
-    if (!entry) {
-      entry = { anchor: location.anchor, kind: location.kind, uniqueKeys: [], resolvingKeys: [], anyKeys: [] };
-      accum.anchors.set(location.anchor, entry);
-    }
-    return entry;
-  };
-
-  for (const [key, locations] of symbolIndex) {
-    if (locations.length === 0) continue;
-    // Fast path for the common 1-location symbol.
-    if (locations.length === 1) {
-      const loc = locations[0];
-      const sourcePath = normalizeWorkspacePath(loc.sourcePath);
-      const accum = fileAccum(sourcePath);
-      const anchor = anchorAccum(accum, loc);
-      const isBinding = loc.binding !== undefined;
-      if (!isBinding) {
-        anchor.uniqueKeys.push(key);
-        anchor.resolvingKeys.push(key);
-      } else {
-        anchor.anyKeys.push(key);
-      }
-      accum.keyBindings.push({ key, anchor: loc.anchor, isBinding });
-      continue;
-    }
-
-    // Track per-file first occurrence and occurrence count for this key.
-    const perFile = new Map<string, { first: ResolvedSymbolLocation; count: number }>();
-    for (const loc of locations) {
-      const sourcePath = normalizeWorkspacePath(loc.sourcePath);
-      const existing = perFile.get(sourcePath);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        perFile.set(sourcePath, { first: loc, count: 1 });
-      }
-    }
-    for (const [sourcePath, { first, count }] of perFile) {
-      const accum = fileAccum(sourcePath);
-      const anchor = anchorAccum(accum, first);
-      const isBinding = first.binding !== undefined;
-      if (!isBinding) {
-        if (count === 1) anchor.uniqueKeys.push(key);
-        anchor.resolvingKeys.push(key);
-      } else {
-        anchor.anyKeys.push(key);
-      }
-      accum.keyBindings.push({ key, anchor: first.anchor, isBinding });
-    }
-  }
-
-  const result = new Map<string, TargetFileSymbols>();
-  for (const [sourcePath, accum] of byFile) {
-    const finalizedByAnchor = new Map<string, IndexedTargetSymbol>();
-    const byAnchorLower = new Map<string, IndexedTargetSymbol>();
-    for (const [anchorSlug, anchorInfo] of accum.anchors) {
-      const finalized = finalizeTargetSymbol(anchorInfo);
-      if (!finalized) continue;
-      finalizedByAnchor.set(anchorSlug, finalized);
-      const anchorLower = anchorSlug.toLowerCase();
-      if (!byAnchorLower.has(anchorLower)) {
-        byAnchorLower.set(anchorLower, finalized);
-      }
-    }
-
-    const byKeyExact = new Map<string, IndexedTargetSymbol>();
-    const byKeyLower = new Map<string, IndexedTargetSymbol>();
-    const lowerExactClaimed = new Set<string>();
-    const exactNonBinding = new Set<string>();
-    const lowerNonBinding = new Set<string>();
-
-    for (const binding of accum.keyBindings) {
-      const resolved = finalizedByAnchor.get(binding.anchor);
-      if (!resolved) continue;
-
-      if (!byKeyExact.has(binding.key) || (!binding.isBinding && !exactNonBinding.has(binding.key))) {
-        byKeyExact.set(binding.key, resolved);
-        if (!binding.isBinding) exactNonBinding.add(binding.key);
-      }
-
-      const lower = binding.key.toLowerCase();
-      const isExactLower = binding.key === lower;
-      const shouldSetLower =
-        !byKeyLower.has(lower)
-        || (!binding.isBinding && !lowerNonBinding.has(lower))
-        || (isExactLower && !lowerExactClaimed.has(lower) && (!binding.isBinding || !lowerNonBinding.has(lower)));
-      if (shouldSetLower) {
-        byKeyLower.set(lower, resolved);
-        if (!binding.isBinding) lowerNonBinding.add(lower);
-        if (isExactLower) lowerExactClaimed.add(lower);
-      }
-    }
-
-    result.set(sourcePath, { byAnchorLower, byKeyExact, byKeyLower });
-  }
-
-  TARGET_SYMBOL_INDEX_CACHE.set(symbolIndex, result);
-  return result;
-}
-
-/** Resolves a `#fragment` against the target file's indexed symbols (anchors and keys). */
-function resolveTargetFragment(
-  symbolIndex: WorkspaceSymbolIndex,
-  targetPath: string,
-  fragment: string
-): IndexedTargetSymbol | undefined {
-  const fileSymbols = getTargetSymbolIndex(symbolIndex).get(targetPath);
-  if (!fileSymbols) return undefined;
-  const lower = fragment.toLowerCase();
-  return (
-    fileSymbols.byAnchorLower.get(lower)
-    ?? fileSymbols.byKeyExact.get(fragment)
-    ?? fileSymbols.byKeyLower.get(lower)
-  );
-}
-
-// ============================================================================
-// Link Target Resolution
-// ============================================================================
-
-/** Resolves a relative or workspace-root-relative path from `sourceDir`, rejecting escapes outside the workspace. */
-function normalizeLinkCandidate(rawTargetPath: string, sourceDir: string): string | undefined {
-  const forward = rawTargetPath.replace(/\\/gu, "/");
-  const joined = forward.startsWith("/")
-    ? forward.replace(/^\/+/u, "")
-    : sourceDir === "."
-      ? forward
-      : `${sourceDir}/${forward}`;
-  const normalized = normalizeWorkspacePath(path.posix.normalize(joined));
-  if (
-    !normalized
-    || normalized === "."
-    || normalized === ".."
-    || normalized.startsWith("../")
-    || normalized.startsWith("/")
-  ) {
-    return undefined;
-  }
-  return normalized;
-}
-
-/**
- * Resolves a Markdown link candidate against `fileIndex`, falling back to `pathKind` when invoked
- * standalone without a `fileIndex`.
- */
-function resolveWorkspaceLinkTarget(
-  candidatePath: string,
-  workspaceRoot: string,
-  fileIndex: WorkspaceFileIndex | undefined
-): string | undefined {
-  if (fileIndex !== undefined) {
-    return workspaceFile(candidatePath, fileIndex);
-  }
-
-  return pathKind(path.resolve(workspaceRoot, candidatePath)) === "file"
-    ? candidatePath
-    : undefined;
-}
-
-// ============================================================================
-// Pure Per-File Extraction & Per-Run Memoization
-// ============================================================================
-
-interface RawMarkdownLink {
+/** A link's path and fragment, decoded; where they lead is looked up on every scan. */
+interface MarkdownDocumentLink {
   readonly path: string;
   readonly fragment?: string;
 }
 
-interface MarkdownFileFacts {
-  readonly description?: string;
-  readonly symbols: PublicSymbolEntry[];
-  readonly rawLinks: RawMarkdownLink[];
-}
-
-const MARKDOWN_RUN_CACHE = new WeakMap<WorkspaceFileIndex, Map<string, Promise<MarkdownFileFacts>>>();
-
-function extractMarkdownFacts(raw: string): MarkdownFileFacts {
+function readMarkdown(raw: string): DocumentFacts<MarkdownDocumentLink> {
   const structure = parseDocumentStructure(raw);
   const reading = readMarkdownLinks(structure.linkScanText);
   const definitions = reading.definitions;
 
-  // 1. Extract headings as public symbols with exact GitHub anchor slugs and non-positional parent-heading holders.
+  // 1. Headings, with exact GitHub anchor slugs and, for what holds the headings under them, slugs without a position.
   const slugger = createSlugger();
-  const headingStack: Array<{ readonly level: number; readonly slug: string }> = [];
-  const symbols: PublicSymbolEntry[] = [];
-  let firstLeadingH1: string | undefined;
-  let sawNonH1 = false;
-
-  for (let index = 0; index < structure.headings.length; index += 1) {
-    const heading = structure.headings[index];
-    // Close any enclosing heading at the same or deeper level before skipping empty headings so a blank sibling closes its predecessor.
-    while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= heading.level) {
-      headingStack.pop();
-    }
-    const displayName = renderHeadingDisplayName(heading.rawText, definitions);
-    if (!displayName) continue;
-
+  const headings: DocumentHeading[] = structure.headings.map((heading, index) => {
+    const name = renderHeadingDisplayName(heading.rawText, definitions);
+    if (!name) return { level: heading.level, name, anchor: "", holder: "", line: heading.line };
     // `slug` keeps GitHub's deduplicated `#anchor` (with `-1`/`-2` suffixes); `base` is strictly stateless so parent
     // holders stay non-positional and duplicate parent sections remain honestly grouped.
-    const { slug: headingSlug, base: baseSlug } = slugger.slugWithContext(slugText(heading.rawText));
-    const owner = headingStack
-      .map((above) => above.slug)
-      .filter((part) => part !== "")
-      .join(".");
-    headingStack.push({ level: heading.level, slug: baseSlug });
-    if (firstLeadingH1 === undefined && !sawNonH1) {
-      if (heading.level === 1) {
-        firstLeadingH1 = displayName;
-      } else {
-        sawNonH1 = true;
-      }
-    }
-
-    const nextHeadingStart = index + 1 < structure.headings.length
-      ? structure.headings[index + 1].startIndex
-      : structure.lines.length;
+    const { slug: anchor, base: holder } = slugger.slugWithContext(slugText(heading.rawText));
+    const nextHeadingStart = structure.headings[index + 1]?.startIndex ?? structure.lines.length;
     const summary = extractLeadingProse(structure, definitions, heading.endIndex + 1, nextHeadingStart, {
       allowLeadingH1: false,
       linkMode: "strip-all"
     });
-
-    const entry: PublicSymbolEntry = {
-      name: displayName,
-      kind: "heading",
-      location: { line: heading.line, character: 1 },
-      ...(headingSlug !== "" ? { qualifiedName: headingSlug } : {}),
-      ...(owner !== "" ? { owner } : {}),
-      ...(summary !== undefined ? { documentation: { source: "markdown", summary } } : {})
-    };
-    symbols.push(entry);
-  }
+    return { level: heading.level, name, anchor, holder, line: heading.line, ...(summary !== undefined ? { summary } : {}) };
+  });
 
   // 2. Extract file-level description (opening prose paragraph, falling back to leading H1).
   const openingProse = extractLeadingProse(structure, definitions, structure.bodyStartLine, structure.lines.length, {
     allowLeadingH1: true,
     linkMode: "strip-references"
   });
-  const description = openingProse ?? firstLeadingH1;
+  const firstShown = headings.find((heading) => heading.name !== "");
+  const description = openingProse ?? (firstShown?.level === 1 ? firstShown.name : undefined);
 
   // 3. Collect pure per-file candidate links (workspace resolution runs fresh on every scan).
-  const rawLinks: RawMarkdownLink[] = [];
+  const links: MarkdownDocumentLink[] = [];
   for (const link of reading.links) {
     if (link.kind === "autolink") continue;
     const destination = link.destination.trim();
@@ -897,51 +603,15 @@ function extractMarkdownFacts(raw: string): MarkdownFileFacts {
       continue;
     }
 
-    rawLinks.push(parsed.fragment !== undefined ? { path: parsed.path, fragment: parsed.fragment } : { path: parsed.path });
+    links.push(parsed.fragment !== undefined ? { path: parsed.path, fragment: parsed.fragment } : { path: parsed.path });
   }
 
   return {
     ...(description !== undefined ? { description } : {}),
-    symbols,
-    rawLinks
+    symbols: headingSymbols(headings, "markdown"),
+    links
   };
 }
-
-function getMarkdownFacts(
-  absolutePath: string,
-  sourcePath: string,
-  fileIndex: WorkspaceFileIndex | undefined
-): Promise<MarkdownFileFacts> {
-  const compute = async (): Promise<MarkdownFileFacts> => {
-    const extract = async (): Promise<MarkdownFileFacts> => extractMarkdownFacts(await readSourceText(absolutePath, fileIndex));
-    return fileIndex?.extractionCache
-      ? fileIndex.extractionCache.getOrExtract(sourcePath, absolutePath, "markdown", extract)
-      : extract();
-  };
-
-  if (!fileIndex) {
-    return compute();
-  }
-  let perRun = MARKDOWN_RUN_CACHE.get(fileIndex);
-  if (!perRun) {
-    perRun = new Map();
-    MARKDOWN_RUN_CACHE.set(fileIndex, perRun);
-  }
-  let pending = perRun.get(sourcePath);
-  if (!pending) {
-    const cacheMap = perRun;
-    pending = compute().catch((error) => {
-      cacheMap.delete(sourcePath);
-      throw error;
-    });
-    perRun.set(sourcePath, pending);
-  }
-  return pending;
-}
-
-// ============================================================================
-// Adapter Export
-// ============================================================================
 
 /**
  * Language adapter for Markdown (`.md`, `.markdown`).
@@ -950,71 +620,9 @@ function getMarkdownFacts(
  * slugs, opening prose as the file description, per-heading prose as symbol summary
  * documentation, and CommonMark links as resolved file and `#anchor` symbol dependencies.
  */
-export const markdownAdapter: LanguageAdapter = {
+export const markdownAdapter: LanguageAdapter = documentAdapter<MarkdownDocumentLink>({
   id: "markdown",
   extensions: [".md", ".markdown"],
-
-  async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
-    const sourcePath = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
-    const facts = await getMarkdownFacts(absolutePath, sourcePath, fileIndex);
-
-    // Resolve CommonMark links fresh against current workspace files and `#anchor` symbol targets.
-    const sourceDir = path.posix.dirname(sourcePath);
-    const buckets = new Map<string, { symbols: Set<string>; symbolTargets: Record<string, string> }>();
-    const missing = new Set<string>();
-
-    for (const rawLink of facts.rawLinks) {
-      const candidatePath = normalizeLinkCandidate(rawLink.path, sourceDir);
-      if (!candidatePath || candidatePath === sourcePath) {
-        continue;
-      }
-
-      const resolvedPath = resolveWorkspaceLinkTarget(candidatePath, workspaceRoot, fileIndex);
-      if (!resolvedPath || resolvedPath === sourcePath) {
-        if (!resolvedPath && namesAFile(rawLink.path)) missing.add(rawLink.path);
-        continue;
-      }
-
-      let bucket = buckets.get(resolvedPath);
-      if (!bucket) {
-        bucket = { symbols: new Set(), symbolTargets: {} };
-        buckets.set(resolvedPath, bucket);
-      }
-
-      const fragment = rawLink.fragment;
-      if (fragment && !GITHUB_LINE_ANCHOR.test(fragment) && symbolIndex !== undefined) {
-        const matched = resolveTargetFragment(symbolIndex, resolvedPath, fragment);
-        if (matched !== undefined) {
-          // Guard against two distinct target symbols sharing one display label in the same bucket.
-          const existingTarget = bucket.symbolTargets[matched.displayName];
-          const label = existingTarget !== undefined && existingTarget !== matched.lookupKey
-            ? matched.lookupKey
-            : matched.displayName;
-          bucket.symbols.add(label);
-          bucket.symbolTargets[label] = matched.lookupKey;
-        }
-      }
-    }
-
-    const dependencies: DependencyEntry[] = [...buckets.entries()]
-      .sort(([left], [right]) => compareText(left, right))
-      .map(([resolvedPath, bucket]) => {
-        const sortedSymbols = [...bucket.symbols].sort(compareText);
-        const hasTargets = Object.keys(bucket.symbolTargets).length > 0;
-        return {
-          specifier: resolvedPath,
-          resolvedPath,
-          symbols: sortedSymbols,
-          kind: "import",
-          ...(hasTargets ? { symbolTargets: bucket.symbolTargets } : {})
-        };
-      });
-
-    return {
-      ...(facts.description !== undefined ? { description: facts.description } : {}),
-      symbols: [...facts.symbols],
-      dependencies,
-      ...(missing.size > 0 ? { notices: [...missing].sort(compareText).map((written) => ({ reason: PATH_REASONS.none, subject: written, path: written })) } : {})
-    };
-  }
-};
+  read: readMarkdown,
+  leadsTo: (link, from) => pathTarget(link.path, link.fragment, from)
+});

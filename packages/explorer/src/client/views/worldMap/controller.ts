@@ -15,7 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
-import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, FROM_ABOVE_ICON, iconButton, MORE_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "../../panels/icon-button";
+import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, FROM_ABOVE_ICON, iconButton, MOON_ICON, MORE_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
@@ -754,7 +754,8 @@ const TOOLS: BoardToolSpec[][] = [
   // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
   [
     { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON },
-    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' }
+    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
+    { act: "sky", label: "Dark board", key: "D", toggle: true, drawing: MOON_ICON }
   ],
   [
     { act: "appearance", label: "Appearance", drawing: APPEARANCE_ICON },
@@ -807,12 +808,10 @@ export interface WorldMapOptions {
   storageKey: string | null;
   model: WorldModel;
   graph: LiveDocGraph;
-  /** Opens the board author’s description and declarations in the reader. */
-  onReadBoard?: () => void;
   /** What stands at the lower left where the panel stands, so that the camera keeps clear of it too. */
   lowerLeft?: () => HTMLElement | null;
-  /** Mounts (or clears) the board-reader book button beside the World Map header crumb. */
-  onBoardBook?: (button: HTMLButtonElement | null) => void;
+  /** The button that opens what the board's author wrote (boardBook), and whether it stands in the page's bar; without a bar it stands in the map's own. */
+  book?: { button: HTMLButtonElement | null; inBar: boolean };
   /** Opens or closes the shared Appearance popover anchored above the World Map bottom dock. */
   onToggleAppearance?: (trigger: HTMLButtonElement) => void;
   /** Notified whenever the board sky switches between light and dark (including initial restore). */
@@ -1076,10 +1075,9 @@ export class WorldMapController {
   private readonly onLast?: WorldMapOptions["onLast"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
   private readonly onSliceChange?: WorldMapOptions["onSliceChange"];
-  private readonly onBoardBook?: (button: HTMLButtonElement | null) => void;
   private readonly onToggleAppearance?: (trigger: HTMLButtonElement) => void;
   private readonly onThemeChange?: (theme: "light" | "dark") => void;
-  private bookButton: HTMLButtonElement | null = null;
+  private readonly bookButton: HTMLButtonElement | null;
   private sliceChip: HTMLElement | null = null;
   private lodBand: WorldZoomLodBand = "L2";
   private lastFixedK = Number.NaN;
@@ -1233,7 +1231,7 @@ export class WorldMapController {
     this.onLast = options.onLast;
     this.onStateChange = options.onStateChange;
     this.onSliceChange = options.onSliceChange;
-    this.onBoardBook = options.onBoardBook;
+    this.bookButton = options.book?.button ?? null;
     this.onToggleAppearance = options.onToggleAppearance;
     this.onThemeChange = options.onThemeChange;
     this.pendingInitialPin = options.initialState.pinned ?? null;
@@ -1370,7 +1368,7 @@ export class WorldMapController {
       const turn = this.bench.w >= this.bench.d ? 45 : -45;
       this.camera = { theta: (turn + 6) * Math.PI / 180, phi: 76 * Math.PI / 180 };
     }
-    this.writeCrumbs(options.onReadBoard);
+    this.writeCrumbs(options.book?.inBar ?? false);
     this.writeHelp();
     this.buildFocusTargets();
     this.attachInput();
@@ -1400,8 +1398,6 @@ export class WorldMapController {
     this.frameToken++;
     this.beforePinView = null;
     this.pending = null;
-    this.onBoardBook?.(null);
-    this.bookButton = null;
     for (const dispose of this.disposers) {
       dispose();
     }
@@ -6637,6 +6633,7 @@ export class WorldMapController {
         tilt: () => { this.frameToken++; this.beforePinView = null; void this.topDown(); },
         connections: () => this.setConnections(!this.showConnections),
         under: () => this.setUnder(!this.under),
+        sky: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
         snap: () => this.setSnap(!this.snap),
         fit: () => { this.frameToken++; this.beforePinView = null; this.fit(); },
         reset: () => { this.frameToken++; this.beforePinView = null; this.resetLayout(); },
@@ -7091,7 +7088,7 @@ export class WorldMapController {
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under], ["sky", this.theme === "dark"]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
     }
     for (const [act, on] of [["snap", this.snap], ["reset", resetStands]] as Array<[string, boolean]>) {
@@ -7262,32 +7259,11 @@ export class WorldMapController {
     }
   }
 
-  private writeCrumbs(onReadBoard?: () => void): void {
-    const n = this.fullModel.pieces.length;
-    const r = this.fullModel.regions.length;
-    const parts = [`${n} system${n === 1 ? "" : "s"}`];
-    if (r) {
-      parts.push(`${r} region${r === 1 ? "" : "s"}`);
-    }
-    if (this.fullModel.crossings.length) {
-      parts.push(`${this.fullModel.crossings.length} crossing${this.fullModel.crossings.length === 1 ? "" : "s"}`);
-    }
-    if (onReadBoard) {
-      const book = iconButton(`Read ${this.fullModel.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
-      book.title = `Read ${this.fullModel.title} · ${parts.join(", ")}`;
-      book.dataset.docPath = this.boardPath;
-      book.className = "frame-board-book";
-      book.addEventListener("click", () => {
-        this.hideTooltip();
-        onReadBoard();
-      });
-      this.bookButton = book;
-      if (this.onBoardBook) {
-        this.onBoardBook(book);
-      } else {
-        this.crumbs.append(book);
-      }
-    } else if (!this.onBoardBook) {
+  private writeCrumbs(bookInBar: boolean): void {
+    if (this.bookButton) {
+      const hide = (): void => this.hideTooltip(); this.bookButton.addEventListener("click", hide); this.disposers.push(() => this.bookButton?.removeEventListener("click", hide));
+      if (!bookInBar) this.crumbs.append(this.bookButton);
+    } else if (!bookInBar) {
       element("b", "", this.crumbs, this.fullModel.title);
     }
     if (this.fullModel.issues.length) {
