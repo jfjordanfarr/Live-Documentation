@@ -118,7 +118,7 @@ Three Dependabot pull requests stand open since December 5 and 19.
 
 1. **May a name open in its place**, inside its card, and not on a sheet of its own? Asked on [December 24](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#claude-opus-56--2026-12-24-0720-utc--closing-reply); no answer yet. [Pictures](../AgentSessionHistory/2026/12/2026-12-24/Research/names-in-place/README.md).
 2. Are the ids of hidden fields at the owner's work fixed, or rewritten by ASP.NET as it renders (`ctl00_…`)? [The reader does not follow the second kind](../../docs/architecture/polyglot-adapters.md#which-page-does-a-script-read).
-3. **The songs again**, after [what was taken away](../AgentSessionHistory/2027/01/2027-01-01/Research/fewer-sounds/README.md) and [what real music has and ours did not](../AgentSessionHistory/2027/01/2027-01-01/Research/real-music/README.md): ripgrep and T3 Code, three versions each.
+3. **The songs again**, after [what was taken away](../AgentSessionHistory/2027/01/2027-01-01/Research/fewer-sounds/README.md) and [what real music has and ours did not](../AgentSessionHistory/2027/01/2027-01-01/Research/real-music/README.md): three versions each, and six voices for a new connection between files, which has none now.
 4. **Two sides of one thing**, three of them as pictures ([which](../AgentSessionHistory/2027/01/2027-01-01/Research/two-sides/README.md)): a file and the place it leaves; the ways between two systems and their doors; an order and a circle. Which of them should be on the map?
 5. **How many groups may files fall into**, where folders are left out? We stop at eight (`communities.ts`); left alone NVDA has 9, Grape 12, BugNET and we 13. Recommended: as many as there are.
 

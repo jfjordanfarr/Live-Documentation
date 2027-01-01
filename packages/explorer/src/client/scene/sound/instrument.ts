@@ -55,7 +55,7 @@ const AIR = 0.024;
 export const PIPES = 6;
 /** What one hears of a voice by itself: after how many seconds, how high, how long held, and whether it goes out or comes in. */
 const HEARD: Readonly<Partial<Record<Voice, readonly (readonly [after: number, hertz: number, long: number, way?: "in" | "out"])[]>>> & { code: readonly (readonly [number, number, number])[] } = {
-  code: [[0, 147, 0], [0.32, 330, 0], [0.58, 880, 0]], roots: [[0, 73, 1.7], [1.5, 196, 1.1], [2.5, 659, 0.45]], ties: [[0, 988, 0], [0.3, 294, 0], [0.8, 147, 1.3, "out"], [1.5, 147, 1.5, "in"]]
+  code: [[0, 147, 0], [0.32, 330, 0], [0.58, 880, 0]], roots: [[0, 73, 1.7], [1.5, 196, 1.1], [2.5, 659, 0.45]], ties: [[0, 104, 1.8, "out"], [0.9, 62, 2.2, "in"]], wires: [[0, 760, 0], [0.22, 1490, 0], [0.36, 1060, 0], [0.7, 560, 0]]
 };
 /** What each ear gets of a sound that comes from straight ahead. */
 export const HALF = Math.SQRT1_2;

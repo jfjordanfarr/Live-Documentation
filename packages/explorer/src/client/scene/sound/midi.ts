@@ -18,7 +18,7 @@ const BEATS: Readonly<Record<Pace, number>> = { years: 3, months: 4, weeks: 7, d
 /** How finely a beat is cut. */
 const TICKS = 480;
 /** What plays, and the program of General MIDI nearest to it, counted from nothing. */
-const PROGRAMS: Readonly<Record<StruckName | HeldName, number>> = { Marimba: 12, Xylophone: 13, Glockenspiel: 9, Vibraphone: 11, "Tubular bell": 14, Chimes: 112, Kalimba: 108, "Wood block": 115, "Plucked string": 45, Trombone: 57, Horn: 60, "Pan flute": 75, Cellos: 48, Violins: 48 };
+const PROGRAMS: Readonly<Record<StruckName | HeldName | "Bubble", number>> = { Marimba: 12, Xylophone: 13, Glockenspiel: 9, Vibraphone: 11, "Tubular bell": 14, Chimes: 112, Kalimba: 108, "Wood block": 115, "Plucked string": 45, Trombone: 57, Horn: 60, "Pan flute": 75, Basses: 43, Cellos: 48, Violins: 48, "Warm pad": 89, "Airy pad": 88, Bubble: 115 };
 /** The same for sounds that are no instrument there is. */
 const PLAIN: Readonly<Record<string, number>> = { Pure: 79, Pluck: 24, Own: 80 };
 /** How long a note is written that is only struck, in seconds. */

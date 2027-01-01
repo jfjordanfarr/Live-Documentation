@@ -18,13 +18,8 @@ export const SOUNDS = {
 } as const;
 /** The name of a sound: one of those, or an instrument. */
 export type Sound = keyof typeof SOUNDS | Instrumental;
-/**
- *
- */
-export const /**
- *
- */
-isSound = (name: string): name is Sound => Object.hasOwn(SOUNDS, name) || isInstrument(name);
+/** Whether this is the name of one of them. */
+export const isSound = (name: string): name is Sound => Object.hasOwn(SOUNDS, name) || isInstrument(name);
 /** How a voice sounds: one of these, or one built by hand (`patch.ts`), how loud it is, and what is taken from its low and high end or given to it. */
 export interface Voiced { sound: Sound | "Own"; loud: number; patch?: Patch; bands?: Bands }
 /** How each kind of thing sounds. */
@@ -41,7 +36,7 @@ export interface Playing { voices: Voices; reach: Reach; /** How loud a figure i
 /** Each pitch is written out by itself, up to so many: one that is read just as it stands is added up five times as fast. Past that, every third of an octave is, and between them a note is played a little faster or slower. */
 const OWN = 420, GRID = 3, LOWEST = 65.4, /** For how long at most, in milliseconds, new pitches are written out for one stretch, before the nearest of those third octaves has to do. */ PATIENCE = 60;
 /** The names of voices and fates by their place, so that a piece can be handed over as plain numbers. */
-const VOICES: readonly Voice[] = ["code", "test", "words", "thing", "unread", "roots", "ties"], FATES: readonly Fate[] = ["came", "changed", "left"];
+const VOICES: readonly Voice[] = ["code", "test", "words", "thing", "unread", "roots", "ties", "wires"], FATES: readonly Fate[] = ["came", "changed", "left"];
 
 /** One note written out, from a soft edge until it can no longer be heard. A damped turning point is as good as a sine and a decay, and twenty times as quick. */
 export function writtenOut(rate: number, sound: keyof typeof SOUNDS, f: number): Float32Array {

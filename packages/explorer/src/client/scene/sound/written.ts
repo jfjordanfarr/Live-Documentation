@@ -45,7 +45,7 @@ export function writer({ files, paths, moments, past, tuned, pitches, slices, ho
     if (last?.by !== by || last.notes !== notes) {
       const figures = figuresIn(known ??= learnt(moments, houseOf, houses), question, notes), all = new Map<Speed, Piece>(), takes = new Map(([...shorter ? PACES : [], "each"] as const).map(own => [own, about({ moments, slices, houseOf, ...(own === "each" ? {} : { pace: own }) }, settings)]));
       // Only what is wanted is written. Until January 1, 2027 it was all five speeds each time, and whoever turned a dial waited for four pieces nobody heard: 13 seconds in T3 Code, where it is 2.
-      const at = (own: Speed): Piece => { let piece = all.get(own); if (!piece) { piece = withTies(withRoots(write(files, moments, question, notes, { slices, houseOf, houses, stirs, ...(own === "each" ? {} : { pace: own }), figures }, grown), turnings, settings, notes), links, hertzOf, files, settings.voices.ties.loud); all.set(own, piece); takes.set(own, piece.score.length); } return piece; };
+      const at = (own: Speed): Piece => { let piece = all.get(own); if (!piece) { piece = withTies(withRoots(write(files, moments, question, notes, { slices, houseOf, houses, stirs, ...(own === "each" ? {} : { pace: own }), figures }, grown), turnings, settings, notes), links, hertzOf, files, settings); all.set(own, piece); takes.set(own, piece.score.length); } return piece; };
       // Shorter than the whole, or it is not worth offering beside it.
       last = { by, notes, at, all, takes, offers: [...takes].flatMap(([own, long]) => own === "each" || long < 0.95 * takes.get("each")! && long > SHORTEST ? [own] : []) };
     }

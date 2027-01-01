@@ -15,7 +15,7 @@ import type { Pair } from "./tune";
 /** A change: when it was made, which files came, changed or left, and what its author called it. */
 export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[]; /** Which day it was, where `at` does not say. */ day?: number }
 /** What sounds: code, tests, documents, pictures and other assets, files of a kind that no reader knows, the packages that a system stands on, and the connections between files. */
-export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots" | "ties";
+export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots" | "ties" | "wires";
 /** What a change did to a file. */
 export type Fate = "came" | "changed" | "left";
 /** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
