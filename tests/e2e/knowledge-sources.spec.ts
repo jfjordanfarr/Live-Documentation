@@ -284,7 +284,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
       const partlyFile = expected.partlyRead[0];
       await stops.locator(`[data-list="stop-not-read"] .sources-file[data-node-id="${partlyFile.codePath}"]`).click();
       await expect(page.locator("#detail-body .path-value")).toHaveText(partlyFile.codePath);
-      await expect(page.locator("#detail-body .archetype-label"), "a file of which a few lines are unread keeps its kind").toHaveText(partlyFile.archetype);
+      await expect(page.locator("#detail-body .archetype-label"), "a file of which a few lines are unread keeps its kind").toHaveText(partlyFile.archetype ?? "");
       await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
       await expect(page.locator("#detail-body .unread-lines-value")).toHaveText(linesWords(partlyFile));
       await expect(page.locator("#detail-body .unread-lines-detail")).toContainText("Live Documentation could not read ");

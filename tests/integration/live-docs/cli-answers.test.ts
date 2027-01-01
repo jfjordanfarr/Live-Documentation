@@ -91,7 +91,7 @@ describe("live-documentation:inspect, a route between two files", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx"]);
     assert.strictEqual(result.status, 0, result.stderr);
     const lines = result.stdout.replace(/ \[[^\]]+\]/g, "").split("\n");
-    assert.strictEqual(lines[0], "Path from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx, 11 hop(s): each file is used by the next.");
+    assert.strictEqual(lines[0], "Path from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx, 11 hop(s): each file is used by the next. One of 2 equally short paths.");
     assert.strictEqual(lines[1], "  1. Database/SqlServer/dbo.Payment.sql is used by PaymentService/Data/Payment.cs: dbo.Payment", "a step says which names join it");
     assert.strictEqual(lines[11], "  11. Portal/Scripts/portal.js is used by Portal/Pages/Default.aspx");
     const json = JSON.parse(cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--json"]).stdout) as { direction: string; each: string };
@@ -119,7 +119,7 @@ describe("live-documentation:inspect, a route between two files", () => {
   it("is told with each file using the next when the dependency runs as asked", () => {
     const result = cli("inspect.ts", estate, ["--from", "Portal/Pages/Default.aspx", "--to", "Database/SqlServer/dbo.Payment.sql"]);
     assert.strictEqual(result.status, 0, result.stderr);
-    assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\.\n {2}1\. Portal\/Pages\/Default\.aspx uses Portal\/Scripts\/portal\.js\n/u);
+    assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\. One of 2 equally short paths\.\n {2}1\. Portal\/Pages\/Default\.aspx uses Portal\/Scripts\/portal\.js\n/u);
   });
 
   it("kept to one way by --direction, says in one line that none runs, exits 4, and gives the command for the way back, which answers, then what was not read", () => {
@@ -220,7 +220,7 @@ describe("live-documentation:inspect, a directory as an end", () => {
   it("is the end of a path: the nearest file under it answers, the route told as asked", () => {
     const result = cli("inspect.ts", estate, ["--from", "Portal/Pages/Default.aspx", "--to", "PaymentService"]);
     assert.strictEqual(result.status, 0, result.stderr);
-    assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to PaymentService\/App\.config, 8 hop\(s\): each file uses the next; asked to PaymentService\/\.\n/u);
+    assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to PaymentService\/App\.config, 8 hop\(s\): each file uses the next; asked to PaymentService\/\. One of 2 equally short paths\.\n/u);
   });
 
   it("is the start of a path, with or without its closing slash and in any case", () => {
