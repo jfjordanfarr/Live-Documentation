@@ -1,0 +1,1613 @@
+{
+ "read_on": "2027-01-01",
+ "treatment": "single notes, mono (the louder channel; of first recordings the mean of both, as on the listening page), 48 kHz 24 bit, from half a millisecond before the stroke, at most 4 s, pitch measured",
+ "sources": {
+  "freepats (kalimba)": {
+   "prefix": "freepats",
+   "instruments": [
+    "kalimba"
+   ],
+   "maker": "FreePats project; instrument of Xavimart",
+   "address": "https://freepats.zenvoid.org/Ethnic/kalimba.html",
+   "licence": "CC0 1.0",
+   "licence_words": "Published under the terms of the Creative Commons CC0 1.0 public domain dedication",
+   "room": "two Zoom H1 recorders",
+   "kind": "cropped and processed by the project",
+   "notes_cut": 16
+  },
+  "holland": {
+   "prefix": "holland",
+   "instruments": [
+    "kalimba"
+   ],
+   "maker": "hollandm on Freesound",
+   "address": "https://freesound.org/people/hollandm/packs/38696/",
+   "licence": "CC0 1.0",
+   "room": "microphone AKG P220 and the kalimba's own pickup; soft and hard for every note",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "G4 soft - kalimba",
+     "address": "https://freesound.org/s/691805/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "G4 hard - kalimba",
+     "address": "https://freesound.org/s/691804/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "G3 soft - kalimba",
+     "address": "https://freesound.org/s/691803/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "G3 hard - kalimba",
+     "address": "https://freesound.org/s/691802/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F4 soft - kalimba",
+     "address": "https://freesound.org/s/691801/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F4 hard - kalimba",
+     "address": "https://freesound.org/s/691800/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F3 soft - kalimba",
+     "address": "https://freesound.org/s/691799/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F3 hard - kalimba",
+     "address": "https://freesound.org/s/691798/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E5 soft - kalimba",
+     "address": "https://freesound.org/s/691797/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E5 hard - kalimba",
+     "address": "https://freesound.org/s/691796/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E4 soft - kalimba",
+     "address": "https://freesound.org/s/691795/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E4 hard - kalimba",
+     "address": "https://freesound.org/s/691794/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E3 soft - kalimba",
+     "address": "https://freesound.org/s/691793/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "E3 hard - kalimba",
+     "address": "https://freesound.org/s/691792/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D5 soft - kalimba",
+     "address": "https://freesound.org/s/691791/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D5 hard - kalimba",
+     "address": "https://freesound.org/s/691790/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D4 soft - kalimba",
+     "address": "https://freesound.org/s/691789/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D4 hard - kalimba",
+     "address": "https://freesound.org/s/691788/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D3 soft - kalimba",
+     "address": "https://freesound.org/s/691787/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "D3 hard - kalimba",
+     "address": "https://freesound.org/s/691786/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C5 hard - kalimba",
+     "address": "https://freesound.org/s/691784/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C5 soft - kalimba",
+     "address": "https://freesound.org/s/691785/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C4 hard - kalimba",
+     "address": "https://freesound.org/s/691782/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C3 soft - kalimba",
+     "address": "https://freesound.org/s/691781/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C4 soft - kalimba",
+     "address": "https://freesound.org/s/691783/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "C3 hard - kalimba",
+     "address": "https://freesound.org/s/691780/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "B4 soft - kalimba",
+     "address": "https://freesound.org/s/691779/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "B4 hard - kalimba",
+     "address": "https://freesound.org/s/691778/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "B3 soft - kalimba",
+     "address": "https://freesound.org/s/691777/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "B3 hard - kalimba",
+     "address": "https://freesound.org/s/691776/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "A3 soft - kalimba",
+     "address": "https://freesound.org/s/691773/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "A4 hard - kalimba",
+     "address": "https://freesound.org/s/691774/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "A4 soft - kalimba",
+     "address": "https://freesound.org/s/691775/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "A3 hard - kalimba",
+     "address": "https://freesound.org/s/691772/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 34
+  },
+  "mccurdy": {
+   "prefix": "mccurdy",
+   "instruments": [
+    "kalimba"
+   ],
+   "maker": "iainmccurdy on Freesound",
+   "address": "https://freesound.org/people/iainmccurdy/packs/38025/",
+   "licence": "CC BY 4.0",
+   "credit": "Kalimba notes by iainmccurdy, freesound.org, CC BY 4.0",
+   "room": "Stagg kalimba in C, Sony PCM-D100; the other tongues free to ring along",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Kalimba note 10 / E (diatonic in C)",
+     "address": "https://freesound.org/s/681792/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 9 / D (diatonic in C)",
+     "address": "https://freesound.org/s/681791/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 8 / C (diatonic in C)",
+     "address": "https://freesound.org/s/681790/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 7 / B (diatonic in C)",
+     "address": "https://freesound.org/s/681789/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 6 / A (diatonic in C)",
+     "address": "https://freesound.org/s/681788/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 5 / G (diatonic in C)",
+     "address": "https://freesound.org/s/681787/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 4 / F (diatonic in C)",
+     "address": "https://freesound.org/s/681786/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 3 / E (diatonic in C)",
+     "address": "https://freesound.org/s/681785/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 2 / D (diatonic in C)",
+     "address": "https://freesound.org/s/681784/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Kalimba note 1 / C (diatonic in C)",
+     "address": "https://freesound.org/s/681783/",
+     "licence": "Attribution"
+    }
+   ],
+   "notes_cut": 10
+  },
+  "sansula": {
+   "prefix": "sansula",
+   "instruments": [
+    "kalimba"
+   ],
+   "maker": "cabled_mess on Freesound",
+   "address": "https://freesound.org/people/cabled_mess/packs/21410/",
+   "licence": "CC0 1.0",
+   "room": "Hokema Sansula (a kalimba on a drum skin), untreated room",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Sansula 04 F' [RAW]",
+     "address": "https://freesound.org/s/380739/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 05 A' 01 [RAW]",
+     "address": "https://freesound.org/s/380738/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 01 A [RAW]",
+     "address": "https://freesound.org/s/380737/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 02 C' [RAW]",
+     "address": "https://freesound.org/s/380736/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 03 E' [RAW]",
+     "address": "https://freesound.org/s/380735/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 07 B', H' [RAW]",
+     "address": "https://freesound.org/s/380734/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 06 A' 02 [RAW]",
+     "address": "https://freesound.org/s/380733/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 09 E'' [RAW]",
+     "address": "https://freesound.org/s/380732/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Sansula 08 C' [RAW]'",
+     "address": "https://freesound.org/s/380731/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 9
+  },
+  "bolf": {
+   "prefix": "bolf",
+   "instruments": [
+    "kalimba"
+   ],
+   "maker": "nemaavla on Freesound; instrument by Marek Bolf, Slovakia",
+   "address": "https://freesound.org/people/nemaavla/packs/25049/",
+   "licence": "CC0 1.0",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Kalimba G5.wav",
+     "address": "https://freesound.org/s/441143/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba G3.wav",
+     "address": "https://freesound.org/s/441142/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba G4.wav",
+     "address": "https://freesound.org/s/441141/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba D4.wav",
+     "address": "https://freesound.org/s/441140/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba D5.wav",
+     "address": "https://freesound.org/s/441139/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba E4.wav",
+     "address": "https://freesound.org/s/441138/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba E5.wav",
+     "address": "https://freesound.org/s/441137/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba A3.wav",
+     "address": "https://freesound.org/s/441136/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba A4.wav",
+     "address": "https://freesound.org/s/441135/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba B3.wav",
+     "address": "https://freesound.org/s/441134/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Kalimba B4.wav",
+     "address": "https://freesound.org/s/441133/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 11
+  },
+  "sandyrb": {
+   "prefix": "sandyrb-a, sandyrb-b",
+   "instruments": [
+    "tubular"
+   ],
+   "maker": "sandyrb on Freesound; recorded by David Puls",
+   "address": "https://freesound.org/people/sandyrb/packs/6993/ and https://freesound.org/people/sandyrb/packs/5600/",
+   "licence": "CC BY 4.0",
+   "credit": "Tubular bell strikes by sandyrb, freesound.org, CC BY 4.0",
+   "room": "one orchestral tube (A, 442.6 Hz) in a church in Saskatoon; 5600 with an audience",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "TUBULAR 015.wav",
+     "address": "https://freesound.org/s/110414/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 014.wav",
+     "address": "https://freesound.org/s/110413/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 013.wav",
+     "address": "https://freesound.org/s/110412/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 012.wav",
+     "address": "https://freesound.org/s/110411/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 011.wav",
+     "address": "https://freesound.org/s/110410/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 010.wav",
+     "address": "https://freesound.org/s/110409/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 009.wav",
+     "address": "https://freesound.org/s/110408/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 008.wav",
+     "address": "https://freesound.org/s/110407/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 007.wav",
+     "address": "https://freesound.org/s/110406/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 006.wav",
+     "address": "https://freesound.org/s/110405/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 005.wav",
+     "address": "https://freesound.org/s/110404/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 004.wav",
+     "address": "https://freesound.org/s/110403/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 003.wav",
+     "address": "https://freesound.org/s/110402/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 002.wav",
+     "address": "https://freesound.org/s/110401/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR 001.wav",
+     "address": "https://freesound.org/s/110400/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 010.wav",
+     "address": "https://freesound.org/s/85804/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 009.wav",
+     "address": "https://freesound.org/s/85803/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 008.wav",
+     "address": "https://freesound.org/s/85802/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 007.wav",
+     "address": "https://freesound.org/s/85801/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 006.wav",
+     "address": "https://freesound.org/s/85800/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 005.wav",
+     "address": "https://freesound.org/s/85799/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 004.wav",
+     "address": "https://freesound.org/s/85798/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 003.wav",
+     "address": "https://freesound.org/s/85797/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 002.wav",
+     "address": "https://freesound.org/s/85796/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "TUBULAR BELL STRIKE 001.wav",
+     "address": "https://freesound.org/s/85795/",
+     "licence": "Attribution"
+    }
+   ],
+   "notes_cut": 9
+  },
+  "wormletter": {
+   "prefix": "wormletter",
+   "instruments": [
+    "tubular"
+   ],
+   "maker": "wormletter on Freesound",
+   "address": "https://freesound.org/s/513865/",
+   "licence": "CC0 1.0",
+   "room": "'symphonic brass chime, note C#'",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "notes_cut": 1
+  },
+  "vcsl-other": {
+   "prefix": "vcsl-other",
+   "instruments": [
+    "tubular"
+   ],
+   "maker": "Versilian Studios, VCSL, 'Tubular Bells 2'",
+   "address": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Tubular%20Bells%202",
+   "licence": "CC0 1.0",
+   "room": "SAME MAKER as the first recordings, but other bells",
+   "kind": "original wav",
+   "notes_cut": 22
+  },
+  "radwoc-bell": {
+   "prefix": "radwoc-bell",
+   "instruments": [
+    "chimes"
+   ],
+   "maker": "radwoc on Freesound",
+   "address": "https://freesound.org/people/radwoc/packs/20825/",
+   "licence": "CC0 1.0",
+   "room": "twelve small chromatic handbells, two DPA 4006 at half a metre; not hand chimes",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "chromatic handbells 12 tones g1.wav",
+     "address": "https://freesound.org/s/370007/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones f1.wav",
+     "address": "https://freesound.org/s/370006/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones g#1.wav",
+     "address": "https://freesound.org/s/370005/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones e1.wav",
+     "address": "https://freesound.org/s/370004/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones f#1.wav",
+     "address": "https://freesound.org/s/370003/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones c1.wav",
+     "address": "https://freesound.org/s/370002/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones c2.wav",
+     "address": "https://freesound.org/s/370001/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones d#1.wav",
+     "address": "https://freesound.org/s/370000/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones d1.wav",
+     "address": "https://freesound.org/s/369999/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones a#1.wav",
+     "address": "https://freesound.org/s/369998/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones a1.wav",
+     "address": "https://freesound.org/s/369997/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "chromatic handbells 12 tones b1.wav",
+     "address": "https://freesound.org/s/369996/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 12
+  },
+  "jshaw-bell": {
+   "prefix": "jshaw-bell",
+   "instruments": [
+    "chimes"
+   ],
+   "maker": "InspectorJ (www.jshaw.co.uk) on Freesound",
+   "address": "https://freesound.org/people/InspectorJ/packs/19255/",
+   "licence": "CC BY 4.0",
+   "credit": "\"Hand Bells\" by InspectorJ (www.jshaw.co.uk) of Freesound.org",
+   "room": "small handbells; not hand chimes",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Hand Bells, High-C, Single.wav",
+     "address": "https://freesound.org/s/339820/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, G#/Ab, Single.wav",
+     "address": "https://freesound.org/s/339819/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, G, Single.wav",
+     "address": "https://freesound.org/s/339818/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, F#/Gb, Single.wav",
+     "address": "https://freesound.org/s/339817/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, F, Single.wav",
+     "address": "https://freesound.org/s/339816/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, Low-C, Single.wav",
+     "address": "https://freesound.org/s/339815/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, D#/Eb, Single.wav",
+     "address": "https://freesound.org/s/339814/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, D, Single.wav",
+     "address": "https://freesound.org/s/339813/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, E, Single.wav",
+     "address": "https://freesound.org/s/339812/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, A#/Bb, Single.wav",
+     "address": "https://freesound.org/s/339811/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, A, Single.wav",
+     "address": "https://freesound.org/s/339810/",
+     "licence": "Attribution"
+    },
+    {
+     "title": "Hand Bells, B, Single.wav",
+     "address": "https://freesound.org/s/339809/",
+     "licence": "Attribution"
+    }
+   ],
+   "notes_cut": 12
+  },
+  "dinner-chime": {
+   "prefix": "dinner-chime",
+   "instruments": [
+    "chimes"
+   ],
+   "maker": "Stuckey88 on Freesound",
+   "address": "https://freesound.org/s/861248/",
+   "licence": "CC0 1.0",
+   "room": "antique three-bar dinner chime; only the first of its three notes is used, the others ring into each other",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "notes_cut": 1
+  },
+  "church-bell": {
+   "prefix": "church-bell",
+   "instruments": [
+    "chimes"
+   ],
+   "maker": "CUMCHB6652 on Freesound",
+   "address": "https://freesound.org/s/557142/",
+   "licence": "CC0 1.0",
+   "room": "one F3 brass handbell rung in the hand, at home",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "notes_cut": 1
+  },
+  "VCSL Hand Chimes": {
+   "prefix": "(more/vcsl-handchimes, not cut again)",
+   "instruments": [
+    "chimes"
+   ],
+   "maker": "Versilian Studios, VCSL",
+   "address": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Hand%20Chimes",
+   "licence": "CC0 1.0",
+   "room": "all nineteen notes of the set from which the first recordings took six",
+   "kind": "original wav",
+   "notes_cut": 0
+  },
+  "iowa-cello": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-cello",
+   "instruments": [
+    "cellopizz"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MIScello.html",
+   "kind": "pizzicato, 16 bit 44.1 kHz",
+   "notes_cut": 30
+  },
+  "iowa-bass": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-bass",
+   "instruments": [
+    "cellopizz"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISdoublebass.html",
+   "kind": "double bass, pizzicato",
+   "notes_cut": 24
+  },
+  "iowa-guitar": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-guitar",
+   "instruments": [
+    "cellopizz",
+    "violinpizz"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISguitar.html",
+   "kind": "tuned some 35 hundredths low; rumble under 60 Hz filtered out here",
+   "notes_cut": 51
+  },
+  "iowa-violin": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-violin",
+   "instruments": [
+    "violinpizz"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISviolin.html",
+   "kind": "pizzicato",
+   "notes_cut": 36
+  },
+  "smolken-bass": {
+   "prefix": "smolken-bass",
+   "instruments": [
+    "cellopizz"
+   ],
+   "maker": "D. Smolken (Karoryfer Samples)",
+   "address": "https://github.com/sfzinstruments/dsmolken.double-bass",
+   "licence": "CC0 1.0",
+   "licence_words": "LICENSE: CC0 1.0 Universal",
+   "room": "Rubner double bass, pizzicato at three loudnesses",
+   "kind": "original wav",
+   "notes_cut": 33
+  },
+  "freepats-guitar": {
+   "prefix": "freepats-guitar",
+   "instruments": [
+    "cellopizz",
+    "violinpizz"
+   ],
+   "maker": "FreePats project",
+   "address": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html",
+   "licence": "CC0 1.0",
+   "room": "Spanish classical guitar, AKG Perception 120; several filters applied by the maker",
+   "kind": "flac",
+   "notes_cut": 32
+  },
+  "ldk-violin": {
+   "prefix": "ldk-violin, ldk-violin-vib",
+   "instruments": [
+    "violinpizz"
+   ],
+   "maker": "ldk1609 on Freesound",
+   "address": "https://freesound.org/people/ldk1609/packs/3561/ and /3565/",
+   "licence": "CC0 1.0",
+   "room": "violin pizzicato without and with vibrato",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "notes_cut": 22
+  },
+  "vcsl-folkharp": {
+   "prefix": "vcsl-folkharp",
+   "instruments": [
+    "violinpizz"
+   ],
+   "maker": "Versilian Studios, VCSL, 'Folk Harp'",
+   "address": "https://github.com/sgossner/VCSL/tree/master/Chordophones/Composite%20Chordophones/Folk%20Harp",
+   "licence": "CC0 1.0",
+   "room": "SAME MAKER as the first recordings, but a harp",
+   "kind": "original wav",
+   "notes_cut": 14
+  },
+  "iowa-hardrubber, iowa-rosewood": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-hardrubber, iowa-rosewood",
+   "instruments": [
+    "xylophone"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISxylophone.html",
+   "kind": "the names are the mallets: hard rubber, and rosewood; the site does not say what the bars are made of",
+   "notes_cut": 48
+  },
+  "vcsl-soft": {
+   "prefix": "vcsl-soft",
+   "instruments": [
+    "xylophone"
+   ],
+   "maker": "Versilian Studios, VCSL, 'Xylophone/Soft Mallets'",
+   "address": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Xylophone/Soft%20Mallets",
+   "licence": "CC0 1.0",
+   "room": "SAME MAKER AND INSTRUMENT as the first recordings, soft mallets instead of medium",
+   "kind": "original wav",
+   "notes_cut": 16
+  },
+  "fluid": {
+   "prefix": "fluid",
+   "instruments": [
+    "xylophone",
+    "marimba"
+   ],
+   "maker": "Frank Wen, FluidR3 GM",
+   "address": "http://deb.debian.org/debian/pool/main/f/fluid-soundfont/",
+   "licence": "MIT",
+   "licence_words": "debian/copyright: 'I hereby release Fluid under the MIT license' (c) 2000-2002, 2008 Frank Wen",
+   "room": "not said; some samples from the public domain",
+   "kind": "a soundfont's single samples, left channel; bars and mallets unknown; the pitches in the font's names lie an octave higher",
+   "notes_cut": 14
+  },
+  "iowa-yarn, iowa-cord, iowa-rubber": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-yarn, iowa-cord, iowa-rubber",
+   "instruments": [
+    "marimba"
+   ],
+   "page": "https://theremin.music.uiowa.edu/Mismarimba.html",
+   "kind": "the names are the mallets",
+   "notes_cut": 90
+  },
+  "stomachache": {
+   "prefix": "stomachache",
+   "instruments": [
+    "marimba"
+   ],
+   "maker": "stomachache on Freesound",
+   "address": "https://freesound.org/people/stomachache/packs/8170/",
+   "licence": "CC0 1.0",
+   "room": "small marimba of six notes, Sony PCM-D50",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "g1.WAV",
+     "address": "https://freesound.org/s/130534/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "g2.WAV",
+     "address": "https://freesound.org/s/130533/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "d#1.WAV",
+     "address": "https://freesound.org/s/130532/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "d#2.WAV",
+     "address": "https://freesound.org/s/130531/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "a1.WAV",
+     "address": "https://freesound.org/s/130530/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "a2.WAV",
+     "address": "https://freesound.org/s/130529/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "c#1.WAV",
+     "address": "https://freesound.org/s/130528/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "c#2.WAV",
+     "address": "https://freesound.org/s/130527/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F-hi-1.WAV",
+     "address": "https://freesound.org/s/130526/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F-hi-2.WAV",
+     "address": "https://freesound.org/s/130525/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F-low-1.WAV",
+     "address": "https://freesound.org/s/130524/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "F-low-2.WAV",
+     "address": "https://freesound.org/s/130523/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 6
+  },
+  "iowa-vibes": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-vibes",
+   "instruments": [
+    "vibraphone"
+   ],
+   "page": "https://theremin.music.uiowa.edu/Misvibraphone.html",
+   "kind": "'sustain': pedal down; the site does not say whether the motor ran; the level of the notes shows no wavering",
+   "notes_cut": 24
+  },
+  "atonia": {
+   "prefix": "atonia",
+   "instruments": [
+    "vibraphone"
+   ],
+   "maker": "atonia on Freesound",
+   "address": "https://freesound.org/people/atonia/packs/7293/",
+   "licence": "CC0 1.0",
+   "room": "Rode NT2000; three octaves from F3",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "82.wav",
+     "address": "https://freesound.org/s/144843/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "89.wav",
+     "address": "https://freesound.org/s/116384/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "88.wav",
+     "address": "https://freesound.org/s/116383/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "87.wav",
+     "address": "https://freesound.org/s/116382/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "86.wav",
+     "address": "https://freesound.org/s/116381/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "85.wav",
+     "address": "https://freesound.org/s/116380/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "84.wav",
+     "address": "https://freesound.org/s/116379/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "83.wav",
+     "address": "https://freesound.org/s/116378/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "81.wav",
+     "address": "https://freesound.org/s/116376/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "80.wav",
+     "address": "https://freesound.org/s/116375/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "79.wav",
+     "address": "https://freesound.org/s/116374/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "78.wav",
+     "address": "https://freesound.org/s/116373/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "77.wav",
+     "address": "https://freesound.org/s/116372/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "76.wav",
+     "address": "https://freesound.org/s/116371/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "75.wav",
+     "address": "https://freesound.org/s/116370/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "74.wav",
+     "address": "https://freesound.org/s/116369/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "73.wav",
+     "address": "https://freesound.org/s/116368/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "72.wav",
+     "address": "https://freesound.org/s/116367/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "71.wav",
+     "address": "https://freesound.org/s/116366/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "70.wav",
+     "address": "https://freesound.org/s/116365/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "69.wav",
+     "address": "https://freesound.org/s/116364/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "68.wav",
+     "address": "https://freesound.org/s/116363/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "67.wav",
+     "address": "https://freesound.org/s/116362/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "66.wav",
+     "address": "https://freesound.org/s/116361/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "65.wav",
+     "address": "https://freesound.org/s/116360/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "64.wav",
+     "address": "https://freesound.org/s/116359/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "63.wav",
+     "address": "https://freesound.org/s/116358/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "62.wav",
+     "address": "https://freesound.org/s/116357/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "61.wav",
+     "address": "https://freesound.org/s/116356/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "60.wav",
+     "address": "https://freesound.org/s/116355/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "59.wav",
+     "address": "https://freesound.org/s/116354/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "58.wav",
+     "address": "https://freesound.org/s/116353/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "57.wav",
+     "address": "https://freesound.org/s/116352/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "56.wav",
+     "address": "https://freesound.org/s/116351/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "55.wav",
+     "address": "https://freesound.org/s/116350/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "54.wav",
+     "address": "https://freesound.org/s/116349/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "53.wav",
+     "address": "https://freesound.org/s/116348/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 8
+  },
+  "iowa-plastic, iowa-brass": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-plastic, iowa-brass",
+   "instruments": [
+    "glockenspiel"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISbells.html",
+   "kind": "orchestra bells; the names are the mallets",
+   "notes_cut": 24
+  },
+  "holland-toy": {
+   "prefix": "holland-toy",
+   "instruments": [
+    "glockenspiel"
+   ],
+   "maker": "hollandm on Freesound",
+   "address": "https://freesound.org/people/hollandm/packs/38756/",
+   "licence": "CC0 1.0",
+   "room": "old toy glockenspiel of 20 notes, plastic beater, AKG P220",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Glock-G4.wav",
+     "address": "https://freesound.org/s/693357/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-G3.wav",
+     "address": "https://freesound.org/s/693356/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-G#3.wav",
+     "address": "https://freesound.org/s/693355/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-F4.wav",
+     "address": "https://freesound.org/s/693354/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-F3.wav",
+     "address": "https://freesound.org/s/693353/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-F#4.wav",
+     "address": "https://freesound.org/s/693352/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-F#3.wav",
+     "address": "https://freesound.org/s/693351/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-E4.wav",
+     "address": "https://freesound.org/s/693350/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-E3.wav",
+     "address": "https://freesound.org/s/693349/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-D4.wav",
+     "address": "https://freesound.org/s/693348/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-D3.wav",
+     "address": "https://freesound.org/s/693347/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-D#4.wav",
+     "address": "https://freesound.org/s/693346/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-D#3.wav",
+     "address": "https://freesound.org/s/693345/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-C4.wav",
+     "address": "https://freesound.org/s/693344/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-C#4.wav",
+     "address": "https://freesound.org/s/693342/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-C3.wav",
+     "address": "https://freesound.org/s/693343/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-C#3.wav",
+     "address": "https://freesound.org/s/693341/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-B3.wav",
+     "address": "https://freesound.org/s/693340/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-A3.wav",
+     "address": "https://freesound.org/s/693339/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glock-A#3.wav",
+     "address": "https://freesound.org/s/693338/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 4
+  },
+  "cabled-toy": {
+   "prefix": "cabled-toy",
+   "instruments": [
+    "glockenspiel"
+   ],
+   "maker": "cabled_mess on Freesound",
+   "address": "https://freesound.org/people/cabled_mess/packs/19827/",
+   "licence": "CC0 1.0",
+   "room": "a child's glockenspiel, Zoom H5 and Rode NT2000",
+   "kind": "Freesound gives the original only with an account; this is the site's own preview (Ogg Vorbis, about 192 kbit/s): what lies 50 dB or more under the note, and above 16 kHz, is not to be trusted, and a stroke can have a faint echo some thousandths of a second before it",
+   "originals": [
+    {
+     "title": "Glockenspiel_46_f4_04",
+     "address": "https://freesound.org/s/348924/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_45_f4_03",
+     "address": "https://freesound.org/s/348923/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_44_f4_02",
+     "address": "https://freesound.org/s/348922/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_43_f4_01",
+     "address": "https://freesound.org/s/348921/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_42_e4_03",
+     "address": "https://freesound.org/s/348920/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_41_e4_02",
+     "address": "https://freesound.org/s/348919/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_40_e4_01",
+     "address": "https://freesound.org/s/348918/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_36_d4_01",
+     "address": "https://freesound.org/s/348917/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_38_d4_03",
+     "address": "https://freesound.org/s/348916/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_37_d4_02",
+     "address": "https://freesound.org/s/348915/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_39_d4_04",
+     "address": "https://freesound.org/s/348914/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_32_c4_01",
+     "address": "https://freesound.org/s/348911/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_35_c4_04",
+     "address": "https://freesound.org/s/348910/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_34_c4_03",
+     "address": "https://freesound.org/s/348909/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_33_c4_02",
+     "address": "https://freesound.org/s/348908/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_28_b3_01",
+     "address": "https://freesound.org/s/348907/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_31_b3_04",
+     "address": "https://freesound.org/s/348906/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_30_b3_03",
+     "address": "https://freesound.org/s/348905/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_29_b3_02",
+     "address": "https://freesound.org/s/348904/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_27_bb3_04",
+     "address": "https://freesound.org/s/348898/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_25_bb3_02",
+     "address": "https://freesound.org/s/348897/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_26_bb3_03",
+     "address": "https://freesound.org/s/348896/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_24_bb3_01",
+     "address": "https://freesound.org/s/348895/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_21_a3_03",
+     "address": "https://freesound.org/s/348893/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_22_a3_04",
+     "address": "https://freesound.org/s/348892/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_19_a3_01",
+     "address": "https://freesound.org/s/348891/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_20_a3_02",
+     "address": "https://freesound.org/s/348890/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_23_a3_05",
+     "address": "https://freesound.org/s/348889/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_12_f#3_01",
+     "address": "https://freesound.org/s/348888/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_13_f#3_02",
+     "address": "https://freesound.org/s/348887/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_15_g3_01",
+     "address": "https://freesound.org/s/348884/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_14_f#3_03",
+     "address": "https://freesound.org/s/348886/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_16_g3_02",
+     "address": "https://freesound.org/s/348885/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_17_g3_03",
+     "address": "https://freesound.org/s/348883/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_18_g3_04",
+     "address": "https://freesound.org/s/348882/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_10_f3_01",
+     "address": "https://freesound.org/s/348880/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_11_f3_02",
+     "address": "https://freesound.org/s/348878/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_09_e3_04",
+     "address": "https://freesound.org/s/348879/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_08_e3_03",
+     "address": "https://freesound.org/s/348877/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_07_e3_02",
+     "address": "https://freesound.org/s/348876/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_03_d3_03",
+     "address": "https://freesound.org/s/348875/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_01_d3_01",
+     "address": "https://freesound.org/s/348874/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_02_d3_02",
+     "address": "https://freesound.org/s/348873/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_05_d3_05",
+     "address": "https://freesound.org/s/348872/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_06_e3_01",
+     "address": "https://freesound.org/s/348871/",
+     "licence": "Creative Commons 0"
+    },
+    {
+     "title": "Glockenspiel_04_d3_04",
+     "address": "https://freesound.org/s/348870/",
+     "licence": "Creative Commons 0"
+    }
+   ],
+   "notes_cut": 4
+  },
+  "ircam-trombone, ircam-horn": {
+   "prefix": "ircam-trombone, ircam-horn",
+   "instruments": [
+    "trombone",
+    "horn"
+   ],
+   "maker": "TinySOL: Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz; recorded at Ircam 1996-1999",
+   "address": "https://zenodo.org/records/3685367",
+   "licence": "CC BY 4.0",
+   "credit": "TinySOL, Cella et al. 2020, CC BY 4.0",
+   "room": "ordinario, pp, mf, ff",
+   "kind": "wav 44.1 kHz",
+   "notes_cut": 75
+  },
+  "iowa-trombone": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-trombone",
+   "instruments": [
+    "trombone"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MIStenortrombone.html",
+   "kind": "tenor trombone, pp mf ff",
+   "notes_cut": 32
+  },
+  "iowa-horn": {
+   "maker": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "address": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "without restriction",
+   "licence_words": "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions",
+   "room": "anechoic chamber, one Neumann KM 84 (until 2011) or three Earthworks QTC-40, as the site says",
+   "prefix": "iowa-horn",
+   "instruments": [
+    "horn"
+   ],
+   "page": "https://theremin.music.uiowa.edu/MISFrenchhorn.html",
+   "kind": "pp mf ff",
+   "notes_cut": 30
+  }
+ },
+ "left_out": {
+  "Philharmonia Orchestra samples": "https://philharmonia.co.uk/resources/sound-samples/: free, but 'must not be sold or made available as is' as samples; a listening page would do that",
+  "Terkelsen's Marimba (GitHub, sfzinstruments)": "no licence given",
+  "G-Town Church Sampling Project; Sonatina Symphonic Orchestra": "Creative Commons Sampling Plus 1.0, not free enough",
+  "CASKaudio Tubular Bells": "CC BY-SA 4.0, and a shop that wants an address",
+  "FreePats tubular bells, xylophone, harp": "made from VCSL, the same recordings as the first"
+ }
+}

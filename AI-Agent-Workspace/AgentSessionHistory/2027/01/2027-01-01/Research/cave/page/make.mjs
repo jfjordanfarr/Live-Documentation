@@ -1,0 +1,4 @@
+// Puts the page together: the program, three.js and the baked places in one file that needs no network.
+import fs from "node:fs"; import { createRequire } from "node:module"; const { build } = createRequire("/workspaces/Live-Documentation/package.json")("esbuild"); const here = new URL(".", import.meta.url).pathname;
+const { outputFiles } = await build({ entryPoints: [`${here}client.ts`], bundle: true, minify: true, format: "iife", target: "es2022", write: false, nodePaths: ["/workspaces/Live-Documentation/node_modules"], logLevel: "warning" });
+const code = outputFiles[0].text.replace(/<\/script/giu, "<\\/script"), page = fs.readFileSync(`${here}shell.html`, "utf8").replace("/*BAKED*/", () => fs.readFileSync(`${here}baked.bin`).toString("base64")).replace("/*SCRIPT*/", () => code); fs.writeFileSync(`${here}which-would-you-rather.html`, page); console.log((page.length / 1e6).toFixed(1), "MB");

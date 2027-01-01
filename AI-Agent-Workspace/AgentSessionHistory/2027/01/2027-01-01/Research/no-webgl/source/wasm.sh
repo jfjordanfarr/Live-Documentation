@@ -1,0 +1,7 @@
+#!/bin/bash
+# Makes raster.wasm with the Rust that is already here: core for WebAssembly is built once from its own source.
+S=/tmp/claude-1000/s/791865081162/scratchpad/software; LLD=$(ls /usr/local/rustup/toolchains/*/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/ld.lld); RL=$(dirname $(dirname $LLD))/rust-lld
+mkdir -p $S/core; LIB=$(ls -d /usr/local/rustup/toolchains/*/lib/rustlib/src/rust/library); T="--crate-type rlib --target wasm32-unknown-unknown -C panic=abort"
+[ -f $S/core/libcore.rlib ] || RUSTC_BOOTSTRAP=1 rustc --edition 2024 --crate-name core $T -C opt-level=3 -C target-feature=+simd128,+relaxed-simd --cap-lints allow $LIB/core/src/lib.rs -o $S/core/libcore.rlib
+[ -f $S/core/libcompiler_builtins.rlib ] || { echo '#![no_std] #![feature(compiler_builtins)] #![compiler_builtins]' > $S/core/cb.rs; RUSTC_BOOTSTRAP=1 rustc --edition 2021 --crate-name compiler_builtins $T --extern core=$S/core/libcore.rlib -L $S/core $S/core/cb.rs -o $S/core/libcompiler_builtins.rlib; }
+RUSTC_BOOTSTRAP=1 rustc --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown -C opt-level=3 -C panic=abort -C lto=fat -C codegen-units=1 -C target-feature=+simd128,+bulk-memory,+nontrapping-fptoint -C linker=$RL -C linker-flavor=wasm-ld -C link-arg=--no-entry -C link-arg=-zstack-size=262144 -C strip=symbols --extern core=$S/core/libcore.rlib -L $S/core -A warnings $S/src/raster.rs -o $S/raster.wasm && ls -l $S/raster.wasm

@@ -1,0 +1,14 @@
+// Writes down every note of a passage and every different thing the mixer asks for, once for the whole range of today and once folded by octaves into what one voice can sing.
+import { readFileSync, writeFileSync } from "node:fs"; import { serialize } from "node:v8"; import * as E from "./engine.mjs";
+export const P = { t3: ["t3code", "weeks", 60, 100], rg: ["ripgrep", "years", 0, 45], nv: ["nvda", "years", 0, 40] }, SUNG = { t3: { low: 110, high: 440 }, rg: { low: 110, high: 440 }, nv: { low: 200, high: 1250 } };
+for (const [name, [file, speed, from, to]] of Object.entries(P)) {
+  const data = JSON.parse(readFileSync(`/tmp/claude-1000/s/791865081162/scratchpad/song/data/${file}.json`, "utf8")), matter = E.matterOf(data), written = E.writer(matter)({ id: 0, settings: E.FIRST, speed, retune: false }), song = E.songOf(data, matter, written, { ...E.FIRST, reach: E.REACH }), take = E.takeOf(song), { score } = written.piece;
+  writeFileSync(`take-${name}.v8`, serialize({ take, from, to, who: score.notes.map(n => [n.voice, n.link ? n.link[1] : n.files[0] ?? -1, n.house ?? song.houseBy[n.files[0]] ?? -1, n.hertz]) }));
+  for (const [fold, reach] of [["as", E.REACH], ["sung", SUNG[name]]]) {
+    const asks = new Map(); let count = 0; globalThis.FOUND = ({ i, late, own, h, left, manner, rate, make }) => { const n = score.notes[i]; if (n.at >= to) return; const key = keyOf(score.notes[i].voice, n.link ? n.link[1] : n.files[0] ?? -1, n.house ?? song.houseBy[n.files[0]] ?? -1, n.hertz, h, left, manner), got = make(); let one = asks.get(key); if (!one) asks.set(key, one = { key, voice: n.voice, file: n.link ? n.link[1] : n.files[0] ?? -1, house: n.house ?? song.houseBy[n.files[0]] ?? -1, written: n.hertz, h, how: n.how, left, ...manner, inst: E.mainly(own.sound, h, manner.long > 0), len: (got.table.length - 1) / got.step / rate, n: 0, late }); one.n++; count++; return got; };
+    const how = { ...take.how, reach }, rec = new E.Recording(take.piece, take.length, how, take.seats); rec.mixer.seek(Math.round(from * E.RATE), how, true); rec.mixer.next(Math.round((to - from) * E.RATE));
+    writeFileSync(`asks-${name}-${fold}.json`, JSON.stringify([...asks.values()])); console.log(name, fold, count, asks.size);
+  }
+  writeFileSync(`list-${name}.json`, JSON.stringify({ paths: matter.paths, systems: data.systems.map(s => s.name), notes: score.notes.filter(n => n.at >= from && n.at < to).map(n => ({ at: n.at - from, hertz: n.hertz, voice: n.voice, how: n.how, loud: n.loud, hard: n.hard, long: n.long, way: n.way, file: n.link ? n.link[1] : n.files[0] ?? -1, house: n.house ?? song.houseBy[n.files[0]] ?? -1, again: n.again })) }));
+}
+function keyOf(voice, file, house, written, h, left, m) { return [voice, file, house, written.toFixed(2), h.toFixed(2), left ? 1 : 0, m.hard, m.long, m.way ?? ""].join("|"); }

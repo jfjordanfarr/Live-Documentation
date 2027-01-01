@@ -1,0 +1,12 @@
+// Writes down every note that is heard in a passage: time, pitch, voice, loudness, hardness, file and building; and what the mixer asks for.
+import { readFileSync, writeFileSync } from "node:fs"; import * as E from "./engine.mjs";
+const P = { t3: ["t3code", "weeks", 60, 100], rg: ["ripgrep", "years", 0, 45], nv: ["nvda", "years", 0, 40] };
+for (const [name, [file, speed, from, to]] of Object.entries(P)) {
+  const t0 = performance.now(), data = JSON.parse(readFileSync(`/tmp/claude-1000/s/791865081162/scratchpad/song/data/${file}.json`, "utf8")), matter = E.matterOf(data), written = E.writer(matter)({ id: 0, settings: E.FIRST, speed, retune: false }), song = E.songOf(data, matter, written, { ...E.FIRST, reach: E.REACH }), take = E.takeOf(song), { score } = written.piece;
+  writeFileSync(`take-${name}.v8`, (await import("node:v8")).serialize({ take, from, to }));
+  const asks = new Map(); let count = 0; const list = [];
+  globalThis.FOUND = ({ i, late, own, h, left, manner, rate, make }) => { const n = score.notes[i]; if (n.at >= to) return; const key = JSON.stringify([n.voice, n.files[0], +h.toFixed(3), left, manner, E.mainly(own.sound, h, manner.long > 0)]); const got = make(); if (!asks.has(key)) asks.set(key, { n: 0, long: got.table.length / got.step / rate }); asks.get(key).n++; if (n.at >= from) { count++; list.push({ at: n.at - from, late, hertz: h, voice: n.voice, how: n.how, loud: n.loud, hard: n.hard, long: n.long, way: n.way, file: n.files[0], house: n.house ?? song.houseBy[n.files[0]], again: n.again }); } return got; };
+  const rec = new E.Recording(take.piece, take.length, take.how, take.seats); rec.mixer.seek(Math.round(from * E.RATE), take.how, true); rec.mixer.next(Math.round((to - from) * E.RATE));
+  writeFileSync(`notes-${name}.json`, JSON.stringify({ name, speed: written.speed, length: score.length, from, to, rate: E.RATE, voices: E.FIRST.voices, reach: take.how.reach, room: take.how.room, echo: take.how.echo, paths: matter.paths, systems: data.systems.map(s => s.name), list, asks: [...asks].map(([k, v]) => ({ k: JSON.parse(k), ...v })) }));
+  const by = {}; for (const n of list) by[n.voice] = (by[n.voice] ?? 0) + 1; console.log(name, written.speed, score.length.toFixed(1), "s whole; asked", count, "different", asks.size, "files", new Set(list.map(n => n.file)).size, by, "rings", score.rings.length, ((performance.now() - t0) / 1000).toFixed(1) + " s");
+}

@@ -1,0 +1,14 @@
+// Whose silence is it: for each pause of a second or more that one hears, what was done in the stretch of calendar that passes meanwhile.
+import fs from "node:fs";
+const S = "/workspaces/Live-Documentation/packages/explorer/src/client/scene/sound/";
+const { matterOf } = await import(S + "matter.ts"), { writer } = await import(S + "written.ts"), { FIRST } = await import(S + "piece.ts"); const DAY = 864e5;
+for (const name of process.argv.slice(2)) { const data = JSON.parse(fs.readFileSync(`${import.meta.dirname}/data/${name}.json`, "utf8")), m = matterOf(data), write = writer(m), rows = JSON.parse(fs.readFileSync(`${import.meta.dirname}/silence-${name}.json`, "utf8"));
+ const mute = (f: number) => { const k = m.files.get(f)?.kind; return !k || FIRST.voices[k].loud < 0.02; }, touched = (x: any) => [...x.came, ...x.changed, ...x.left];
+ for (const r of rows) { if (!r.runs) continue; const w = write({ id: 0, settings: FIRST, speed: r.speed, retune: false }), told = [...w.piece.told].sort((a: any, b: any) => a.at - b.at); const sum = { none: 0, mute: 0, gathered: 0, edge: 0 }, n = { none: 0, mute: 0, gathered: 0, edge: 0 }; let whole = 0;
+  for (const { at, long } of r.runs) { whole += long; if (long < 1) { sum.edge += long; n.edge++; continue; }
+   const inside = told.filter((t: any) => t.at > at + 0.02 && t.at < at + long - 0.06); const kind = !inside.length ? "none" : inside.every((t: any) => touched(m.moments[t.moment]).every(mute)) ? "mute" : "gathered"; sum[kind] += long; n[kind]++; }
+  // The bars with no change that stand for more than one, and how long a time passes in them.
+  const days = told.map((t: any) => m.moments[t.moment].at / DAY); let over = 0, longest = 0; for (let i = 1; i < told.length; i++) { const g = days[i] - days[i - 1]; longest = Math.max(longest, g); }
+  // How many of the changes have a place of their own where something is heard within a quarter of a second.
+  const on = w.piece.score.notes.filter((x: any) => FIRST.voices[x.voice].loud >= 0.02 && x.voice !== "ties" && x.voice !== "roots").map((x: any) => x.at); const near = (t: number) => { let lo = 0, hi = on.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (on[mid] < t - 0.1) lo = mid + 1; else hi = mid; } return lo < on.length && on[lo] < t + 0.25; }; const heard = told.filter((t: any) => near(t.at)).length;
+  console.log(`${name.padEnd(16)} ${r.speed.padEnd(6)} ${(r.long / 60).toFixed(1).padStart(5)} min  silent ${(100 * whole / r.long).toFixed(0).padStart(3)}%  | nothing was done ${(100 * sum.none / r.long).toFixed(1)}% (${n.none}) | done, in files without a voice ${(100 * sum.mute / r.long).toFixed(1)}% (${n.mute}) | done, and told with another stroke ${(100 * sum.gathered / r.long).toFixed(1)}% (${n.gathered}) | shorter than a second ${(100 * sum.edge / r.long).toFixed(1)}% | places with work at which something is heard ${heard}/${told.length} (${(100 * heard / told.length).toFixed(0)}%)`); } }

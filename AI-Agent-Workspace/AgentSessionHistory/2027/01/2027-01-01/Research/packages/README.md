@@ -38,4 +38,4 @@ So a use that no file stands behind is now a fact about the repository, in the r
 
 ## And the time a scan takes
 
-Timing these scans showed that T3 Code (12,309 files) took three and a half minutes, the same with everything cached as with nothing. Half of it went into one check: whether a cached fact names a file that was left out of the scan. It compiled each pattern of the configuration anew for each of half a million paths, and asked git's list about each of a path's folders each time. Both are now kept. The scan is the same to the byte.
+Timing these scans showed that T3 Code (12,309 files) took three and a half minutes, the same with everything cached as with nothing. Half of it went into one check: whether a cached fact names a file that was left out of the scan. It compiled each pattern of the configuration anew for each of half a million paths, and asked git's list about each of a path's folders each time. Both are now kept, and a clean path is looked up without normalising it first. A second scan takes about a minute, and the result is the same to the byte.
