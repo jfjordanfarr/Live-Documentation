@@ -1,6 +1,6 @@
 # Double bass, bowed
 
-_January 1, 2027, evening. From 54 recordings of one player, with and without vibrato, each of fourteen pitches from E1 (41 Hz) to B3 (247 Hz) played softly and loudly: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, CC0. Measured with [the night's own scripts](../../../../../2026/12/2026-12-31/Research/instruments/held.py), and made into the table by the same rule as the cellos'._
+_January 1, 2027, evening. From 54 recordings of one player, with and without vibrato, each of fourteen pitches from E1 (41 Hz) to B3 (247 Hz) played softly and loudly: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, CC0. Measured with [the night's own scripts](../../../../../../2026/12/2026-12-31/Research/instruments/held.py), and made into the table by the same rule as the cellos'._
 
 Each row: the pitch in vibrations a second, then how many decibels each overtone lies under the strongest, played softly and loudly. Of the lowest notes the note itself is 20 dB under its third and fourth overtone.
 
