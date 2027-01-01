@@ -109,8 +109,10 @@ export function figuresOf(joins: Joins, pitchOf: (file: number) => number, scale
     return { files, beats: times.map((time, k) => k ? time - times[k - 1] : 0), pitches: files.map(file => noteOf.get(file)!), times: joins.often(-i - 1) };
   });
 }
-/** How long a chord stands at least where there are no bars, in seconds; what each tone costs that it does not share with the one before, against notes that lie so many semitones beside it; and how far a figure gives way to it, in semitones: a step. */
-const CHORD = 2.2, MOVES = 0.04, SHADE = 2.1, /** What it costs to stand beside the chord, against rubbing with what still sounds. */ RUBS = 0.5;
+/** How long a chord stands at least where there are no bars, in seconds; what each tone costs that it does not share with the one before, against notes that lie so many semitones beside it; what it costs to stand beside the chord, against rubbing with what still sounds. */
+const CHORD = 2.2, MOVES = 0.04, RUBS = 0.5;
+/** How far a note gives way to the chord, in semitones: a step. */
+export const SHADE = 2.1;
 /**
  * Lets everything that is heard in the same few seconds rest on one chord. Which one is asked of the notes: that which they lie
  * nearest to, unless the one before does nearly as well, and rather one that shares most of its tones. Then every note leans to its tones where they are a step
@@ -130,7 +132,7 @@ export function inChords(notes: readonly Note[], pitchOf: (file: number) => numb
   // What is heard once leans to the chord as well, unless another file has just had that tone, for two files never sound as one for the sake of a chord, or it would stand a step beside a note that still sounds.
   const tones = Array.from({ length: steps }, (_, root) => chordOn(scale, root, 4)), sounding: { at: number; file: number; pitch: number }[] = []; for (const note of notes) {
     const [file] = note.files; if (file === undefined || note.voice === "roots" || note.voice === "ties") continue; while (sounding.length && note.at - sounding[0].at > 0.35) sounding.shift(); const pitch = 12 * Math.log2(note.hertz / lowest);
-    if (note.sung === undefined) {
+    if (note.sung === undefined && !note.ends) {
       const rubs = (to: number): number => sounding.reduce((sum, one) => { const off = Math.abs(one.pitch - to); return sum + (off < 0.4 ? one.file === file ? 0 : 1 : off < 1.4 ? 0.6 : off < 2.6 ? 0.35 : 0) * Math.max(0.3, Math.min(1, (72 - to) / 48)); }, 0);
       let to = pitch, least = rubs(pitch) + RUBS; for (const tone of tones[chords[windowAt(note.at)]]) { const near = tone + 12 * Math.round((pitch - tone) / 12), off = Math.abs(near - pitch), against = rubs(near) + 0.12 * off; if (off <= SHADE * give + 0.01 && against < least) { least = against; to = near; } } if (to !== pitch) note.hertz = lowest * 2 ** (to / 12); sounding.push({ at: note.at, file, pitch: to });
     } else sounding.push({ at: note.at, file, pitch });

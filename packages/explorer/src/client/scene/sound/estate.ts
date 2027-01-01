@@ -14,7 +14,7 @@ import type { Pair } from "./tune";
 /** A piece, and what is told while it plays: when each stretch of the calendar begins, and when each change, by its place in the list of changes. */
 export interface Piece { score: Score; slices: number[]; told: { at: number; moment: number }[]; /** How many strokes there are, and how many changes in how many buildings are told with them. */ strokes: number; changes: number }
 /** Which changes belong to each stretch of the calendar, how fast the calendar goes by (every change by itself where it says nothing), and in which building a file stands. */
-export interface Estate { moments: readonly Moment[]; slices: readonly (readonly number[])[]; houseOf: (file: number) => number; houses: number; pace?: Pace; /** The figures in each change, in each building. */ figures?: Told }
+export interface Estate { moments: readonly Moment[]; slices: readonly (readonly number[])[]; houseOf: (file: number) => number; houses: number; pace?: Pace; /** The figures in each change, in each building. */ figures?: Told; /** How much moved on the map in each stretch of the calendar. */ stirs?: readonly number[]; /** The tones on which a phrase may end, in semitones from the lowest, and how far a note may give way for them, in octaves. */ ends?: { tones: readonly number[]; reach: number } }
 /** How the time goes: how fast, how much in step, what rings along, and how the short of a long history is made. */
 export interface Course extends Time { form: Form }
 
@@ -31,8 +31,8 @@ function parted(moment: Moment, houseOf: (file: number) => number, houses: numbe
  * Writes the piece of a whole board. `toneIn` says how a file sounds in a change, by that change's place in the list. Every
  * change by itself takes the time it takes; whoever has less of it is told the same in phrases.
  */
-export function estate({ moments, slices, houseOf, houses, pace, figures = () => [] }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course, home = 0): Piece {
-  if (pace !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), pace, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home, figures }, toneIn, lowest);
+export function estate({ moments, slices, houseOf, houses, pace, figures = () => [], stirs, ends }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course, home = 0): Piece {
+  if (pace !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), pace, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home, figures, ...(stirs?.length ? { stirs } : {}), ...(ends ? { ends } : {}) }, toneIn, lowest);
   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, inHouse = Array.from({ length: houses }, (_, house) => (file: number): boolean => houseOf(file) === house), own = new Array<Pair[]>(houses); let now = 0.6, pulse = 0.21, sung = 0;
   if (houses > 1) { for (let house = 0; house < houses; house++) own[house] = []; for (const tie of ties) { const a = houseOf(tie[0]); if (a >= 0 && a === houseOf(tie[1])) own[a].push(tie); } } else own[0] = [...ties];
   slices.forEach((slice, s) => {

@@ -49,3 +49,13 @@ export function inSight(all: readonly Patch[], { width, height, foot, left = 0 }
   }
   return { at, span, turn, lift, boxes };
 }
+/** How far from straight ahead the lines of a file lie at least, or its own ball hides them, and at most, or they come out of the picture beside one or behind. */
+const AHEAD = 0.6, BESIDE = 1.25;
+/**
+ * How one is turned on arriving at a file, to have in sight what it is tied to: as one is turned already where that will do, and else by as little as
+ * will do. `ways` are the directions over the ground to whatever it uses or is used by. Where they lead to all sides, each side is as good as another.
+ */
+export function turnedTo(turn: number, ways: readonly (readonly [east: number, south: number])[]): number {
+  let x = 0, z = 0, n = 0; for (const [east, south] of ways) { const far = Math.hypot(east, south); if (far < 1e-6) continue; x += east / far; z += south / far; n++; } if (!n || Math.hypot(x, z) < 0.3 * n) return turn;
+  const off = Math.atan2(x, z) - turn - Math.PI, aside = Math.atan2(Math.sin(off), Math.cos(off)), want = (aside < 0 ? -1 : 1) * Math.max(AHEAD, Math.min(BESIDE, Math.abs(aside))); return turn + aside - want;
+}

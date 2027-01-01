@@ -4,7 +4,7 @@
  * comes to fill the window, and closes again on the way out, so how near one is decides everything that is shown. Here are its
  * camera, its picture, its names, the hand on it, its stories, its calendar and what one hears of it.
  */
-import { Box3, Ray, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataTexture, DataUtils, DoubleSide, EdgesGeometry, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LineBasicMaterial, LineSegments, Matrix3, Mesh, NoBlending, NormalBlending, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, type ShaderMaterial, Vector3, Vector4, WebGLRenderer } from "three";
+import { AlwaysDepth, Box3, Ray, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataTexture, DataUtils, DoubleSide, EdgesGeometry, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LineBasicMaterial, LineSegments, Matrix3, Mesh, NoBlending, NormalBlending, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, type ShaderMaterial, Vector3, Vector4, WebGLRenderer } from "three";
 
 
 import { landmarksOf, stirOf } from "@live-documentation/engine/live-docs/history/stir";
@@ -37,12 +37,14 @@ import type { SkinAsked, SkinMade } from "./skins";
 import type { Moment, Note, Ring } from "./sound/cadence";
 import { Desk } from "./sound/desk";
 import type { Piece } from "./sound/estate";
-import { heardIn, KINDS as VOICE_OF, momentsOf } from "./sound/heard";
+import { KINDS as VOICE_OF, momentsOf } from "./sound/heard";
 import { Instrument, LEAD, PIPES, render, type Player } from "./sound/instrument";
+import { Keeper } from "./sound/keep";
+import { matterOf, slicesOf } from "./sound/matter";
 import { tubeOf } from "./sound/piece";
-import type { Link } from "./sound/ties";
+import { songOf } from "./sound/song";
 import type { Length, Matter, Speed, Wanted, Written } from "./sound/tuner";
-import { footOf, inSight, lens, wholeOf as boardWhole, type Patch } from "./stand";
+import { turnedTo, footOf, inSight, lens, wholeOf as boardWhole, type Patch } from "./stand";
 import { timeIn } from "./time";
 import { dimmed, DIMMED, hopsOf, pressOn, REST, wayLight, withHops, type Looked, type Subject, type Trail } from "./trail";
 import { Bubbles, specks } from "./water";
@@ -195,7 +197,8 @@ const parts = data.regions.map(region => { const { x, y, w, d } = region.rect; r
 function build(): void {
   const colours = board(); scene.background = new Color(colours.page); for (const old of [...ground.children]) { ground.remove(old); old.traverse(each => { if (each instanceof Mesh || each instanceof LineSegments) { (each.geometry as BufferGeometry).dispose(); for (const one of [each.material].flat() as ShaderMaterial[]) one.dispose(); } }); }
   const slab = (x: number, y: number, w: number, d: number, up: number, colour: string, order: number, alpha = 1): Mesh => { const mesh = new Mesh(new PlaneGeometry(w, d).rotateX(-Math.PI / 2), outside(colour, { alpha, page: colours.page })); mesh.position.set(x + w / 2, up, y + d / 2); mesh.renderOrder = order; ground.add(mesh); return mesh; };
-  for (const part of parts) { const { rect, tint, depth } = part.region; part.slabs = [slab(rect.x - 16, rect.y - 16, rect.w + 32, rect.d + 32, depth * 0.5, colours.rim, -50 + depth), slab(rect.x, rect.y, rect.w, rect.d, depth * 0.5 + 0.2, colours.tints[tint] ?? colours.tints.grey, -50 + depth)]; }
+  // The ground is drawn before all else, sheet by sheet. Where that of one part reaches over that of another at the same height the later lies on the earlier, whole and with its rim: told apart by their depth, both would show in teeth.
+  parts.forEach((part, i) => { const { rect, tint, depth } = part.region, order = -50 + depth + i / 500; part.slabs = [slab(rect.x - 16, rect.y - 16, rect.w + 32, rect.d + 32, depth * 0.5, colours.rim, order), slab(rect.x, rect.y, rect.w, rect.d, depth * 0.5 + 0.2, colours.tints[tint] ?? colours.tints.grey, order + 1e-3)]; for (const { material } of part.slabs) (material as ShaderMaterial).depthFunc = AlwaysDepth; });
   for (const system of systems) {
     const { sealed, full: { at, size } } = system, round = system.form === "tank", geometry = round ? new CylinderGeometry(size.x / 2, size.x / 2, size.y, 64) : new BoxGeometry(size.x, size.y, size.z), holes = holesOf(system.root ? system.windows : []);
     system.shell = new Mesh(geometry, outside(sealed ? colours.sealed : colours.face, { lit: true, holes, page: colours.page })); system.edges = new LineSegments(new EdgesGeometry(geometry, 30), new LineBasicMaterial({ color: sealed ? colours.sealedEdge : colours.edge, transparent: true }));
@@ -1026,6 +1029,8 @@ interface Stand { at: Vector3; span: number; turn?: number; lift?: number }
 /** How far a building's files reach out from its middle on the day that is shown, but for the few that lie furthest out. */
 const reachOf = (system: System): number => { const far = files.filter(file => file.there && file.folder.system === system).map(file => file.home.distanceTo(system.at)).sort((a, b) => a - b); return far.length ? far[Math.floor(0.93 * (far.length - 1))] : system.root!.r; };
 const around = (thing: Thing): Stand => isFile(thing) ? { at: thing.at.clone(), span: thing.r * 7.5 } : isFolder(thing) ? { at: thing.at.clone(), span: thing.r * 2.0 } : thing.root ? { at: thing.at.clone(), span: data.days ? Math.min(thing.root.r * 2.35, Math.max(thing.root.r * 0.5, reachOf(thing) * 2.9)) : thing.root.r * 2.7 } : { at: thing.at.clone(), span: Math.max(thing.size.x, thing.size.y) * 2.6 };
+/** Where one arrives at a file that somebody named: turned so that what it is tied to lies before one. Who walks up to it and presses it stays turned as they are. */
+const arriveAt = (file: File): Stand => ({ ...around(file), turn: turnedTo(eye.turn, [...file.uses, ...file.usedBy].filter(({ there }) => there).map(({ at }) => [at.x - file.at.x, at.z - file.at.z] as const)) });
 /** What has this name: a file or a folder by its path, a building by its own. */
 const thingAt = (at: string): Thing | undefined => { const file = byPath.get(at); return file?.there ? file : folders.find(({ path, parent }) => parent && path === at) ?? systems.find(({ name }) => name === at); };
 /** From where all of it is seen: what a look at it is measured against. */
@@ -1038,7 +1043,7 @@ let arrives = Boolean(given.arrives && given.from && !matchMedia("(prefers-reduc
 /** Where one stands when the page opens: at what one was at before; else before the board, or in the only building there is where what is told is its history. */
 function standAtFirst(): void {
   Object.assign(eye, home()); const from = arrives ? undefined : given.from, own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0], file = from ? byPath.get(from) : undefined, was = file?.there ? file : from ? folders.find(folder => folder.path === from) ?? own.find(({ name }) => name === from) : undefined;
-  if (was) Object.assign(eye, isFolder(was) && was.parent ? intoFolder(was) : was === file && given.down && maps(file) ? before(file) : around(was)); else if (root && from !== null) Object.assign(eye, around(root)); if (given.eye && !arrives) Object.assign(eye, standBy(from, given.eye)); if (file && was === file) hold(file); wake(false);
+  if (was) Object.assign(eye, isFolder(was) && was.parent ? intoFolder(was) : was === file ? given.down && maps(file) ? before(file) : arriveAt(file) : around(was as Folder | System)); else if (root && from !== null) Object.assign(eye, around(root)); if (given.eye && !arrives) Object.assign(eye, standBy(from, given.eye)); if (file && was === file) hold(file); wake(false);
 }
 const home = (turn?: number, lift?: number): Stand => framing(wholeBoard, turn, lift);
 /** A part of the board with what stands on it, as one looks at the board now. */
@@ -1267,7 +1272,7 @@ function press(thing: Thing | null): void {
 /** To a file by the skin that holds all its 2D map shows; the map itself is laid out on the way there. */
 function goTo(file: File, done?: () => void): void {
   if (freed.goal) free(false); if (!wantsToSee(file)) { sought = file; sift(); } if (!file.there && data.days) toToday(true); // Not there on the day one looks at: today it is.
-  const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(maps(file) ? before(file) : around(file), () => { if (!maps(file)) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }, file.path); };
+  const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(maps(file) ? before(file) : arriveAt(file), () => { if (!maps(file)) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }, file.path); };
   bound = file.path; if (flat > 0) { lay(0, 1300); turned = go; } else go();
 }
 let turned: (() => void) | null = null;
@@ -1546,23 +1551,14 @@ let sound: Instrument | null = null, player: Player | null = null, wind = 0, pus
 const fileOf = (i: number): File | undefined => byPath.get(data.paths ? data.paths[i] : data.files[i]?.[0]);
 const piece: Moment[] = momentsOf(data);
 /** The calendar cut into what the slider goes through: the days of a history with the changes of each, or else one change after another. */
-const slices: number[][] = ((): number[][] => { if (!data.days) return piece.map((_, k) => [k]); let k = 0; return data.days.map(({ at }) => { const list: number[] = []; while (k < piece.length && piece[k].at <= at) list.push(k++); return list; }); })();
-const houseOf = (i: number): number => { const file = fileOf(i); return file ? systems.indexOf(file.folder.system) : -1; }, houseBy = Int16Array.from({ length: (data.paths ?? data.files).length }, (_, i) => houseOf(i)), playable = systems.filter(system => system.root).length > 1;
+const slices: number[][] = slicesOf(data, piece);
+const houseOf = (i: number): number => { const file = fileOf(i); return file ? systems.indexOf(file.folder.system) : -1; }, houseBy = Int16Array.from({ length: (data.paths ?? data.files).length }, (_, i) => houseOf(i));
 /** How long the whole may take, in seconds: every change by itself where nothing is said. */
 let speed: Speed | undefined;
-let written: Piece | null = null, asked = 0, waits: { id: number; done: () => void } | null = null; let tuner: Worker | null = null;
+let chapters: Written["chapters"] = [], written: Piece | null = null, asked = 0, waits: { id: number; done: () => void } | null = null; let tuner: Worker | null = null;
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" }));
-/** The connections that were made from day to day, but for those that were there on the first; between buildings only where one calls the other or is built on it. How far one reaches is measured against the room it is in, or against the board. */
-function linksMade(): Link[] {
-  if (!data.days) return []; const has = new Map<number, ReadonlySet<number>>(), met = new Set<string>(), links: Link[] = [], ways = new Set(data.roads.flatMap(({ from, to }) => [`${from}\0${to}`, `${to}\0${from}`])), wide = Math.max(1, ...systems.flatMap(a => systems.map(b => a.full.at.distanceTo(b.full.at))));
-  data.days.forEach(({ uses, left }, slice) => {
-    for (const [i, ...to] of uses) {
-      const before = has.get(i), from = fileOf(i); has.set(i, new Set(to)); if (!from) continue; const a = from.folder.system;
-      for (const j of to) { if (before?.has(j)) continue; const other = fileOf(j), b = other?.folder.system; if (!other || !b || other === from) continue; const across = a !== b, key = `${a.name}\0${b.name}`; if (across && !ways.has(key)) continue; const first = across && !met.has(key); if (across) met.add(key); if (slice) links.push({ slice, from: i, to: j, houses: [systems.indexOf(a), systems.indexOf(b)], far: Math.min(1, across ? a.full.at.distanceTo(b.full.at) / wide : from.home.distanceTo(other.home) / (1.7 * (a.root?.r ?? 1))), first }); }
-    }
-    for (const i of left) has.delete(i);
-  }); return links;
-}
+/** All there is to hear, put together when it is first asked for. */
+let matter: Matter | null = null; const allToHear = (): Matter => matter ??= matterOf(data);
 /** Connections that are drawn just now since they are heard, by the pair of files, each from the one that uses the other. */
 const linksNow = new Map<number, { from: File; at: number }>();
 /** Draws a connection while its string is heard: from the file that reaches out to the one it reaches, or out of the one building and into the other. */
@@ -1570,14 +1566,17 @@ function drawLink([i, j]: readonly [from: number, to: number], long: number): vo
 /** Who tunes and writes, beside the page. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker {
   if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(); waits = null; } if (tuner) return tuner;
-  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = own; desk.told(answer); lengths = all; sayTime(); done(); };
-  tuner.postMessage({ matter: { files: heardIn(data), moments: piece, past: data.past, tuned: data.tuned, pitches: data.pitches, slices, houseBy, houses: systems.length, shorter: Boolean(data.days ?? playable), turnings: data.days ? systems.flatMap((system, house) => system.ground?.heard().map(({ day, ...rest }) => ({ slice: day, house, ...rest })) ?? []) : [], links: linksMade() } satisfies Matter }); return tuner;
+  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); done(); };
+  tuner.postMessage({ matter: allToHear() }); return tuner;
 }
 /** Has the piece written as it is wanted now: with other notes, or only told otherwise. */
 function tuneNow(retune = true): Promise<void> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, ...(speed ? { speed } : {}), retune } satisfies Wanted }); }); }
 /** Which kinds are wanted, as one word. */
 const kindsNow = (): string => Object.keys(VOICE_OF).filter(kind => given.kinds?.(kind) ?? true).join(); let kindsShown = kindsNow();
-const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); });
+const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); }, () => keepSong("MIDI"));
+/** Saves the whole of it as it is written now, in the voices it has; a second press while that is under way lets it go. Nothing of what plays is touched. */
+const keeper = new Keeper(share => bar?.kept(share));
+function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed) { void tuneNow().then(() => { if (!gone && written) keepSong(as); }); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
 /** Silences the voices of the kinds that are hidden. */
 function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
 if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
@@ -1643,7 +1642,7 @@ const countsOn = (k: number): (readonly [list: readonly number[], sign: string, 
 /** The bar of time, where anything is known of the past: a mark for every day, or for every change. */
 const bar = piece.length || data.days ? timeIn(page.parent, page.room, slices.map((_, k) => ({ at: data.days ? data.days[k].at : piece[k].at, name: data.days ? data.days[k].name : dayWords(piece[k].at), words: largestOn[k] < 0 ? "" : piece[largestOn[k]].words ?? "", count: countOf(countsOn(k)) })), data.days ? { one: "day", many: "days" } : { one: "change", many: "changes" }, {
   go: (k, resting) => { clearTimeout(resting1); const on = Boolean(playing); if (on) stopPlaying(); if (!resting && took > 60) { ahead = k; sayTime(); resting1 = window.setTimeout(() => { ahead = null; toSlice(k); }, 160); return; } ahead = null; toSlice(k); if (on) startPlaying(); },
-  play: on => { if (on) startPlaying(); else stopPlaying(); }, goes: wanted => { speed = wanted; void tuneNow(false).then(again); }
+  play: on => { if (on) startPlaying(); else stopPlaying(); }, goes: wanted => { speed = wanted; void tuneNow(false).then(again); }, keep: () => keepSong("MP3")
 }) : null;
 /** How long it took to go to another day, in milliseconds: while a hand moves along the bar only days that come quickly are gone to on the way. */
 let took = 0, resting1 = 0, ahead: number | null = null, timely = Boolean(bar) && !given.timeless; if (bar && timely) bar.hide(false);
@@ -1781,7 +1780,7 @@ const ready = (async (): Promise<void> => {
 if (given.sound) hearIt(true);
 { const come = given.toward === undefined ? undefined : systems.find(({ name }) => name === given.toward); if (come) setTimeout(() => { if (!gone) fly(around(come)); }, 900); }
 /** Lets everything go, so that another scene can stand here. */
-function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); room.disconnect(); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); card.element.remove(); bar?.dispose(); page.held(null); page.pointed(null); clearTimeout(resting); cancelAnimationFrame(resting); graphics.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); room.disconnect(); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); keeper.stop(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); card.element.remove(); bar?.dispose(); page.held(null); page.pointed(null); clearTimeout(resting); cancelAnimationFrame(resting); graphics.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
 /** How it goes: by the pictures that came while it moved last. */
 const pacing = (): Omit<Going, "wish"> => { const list = pace.slice(-60).filter(ms => ms > 1 && ms < 400).sort((a, b) => a - b), canvas = renderer.domElement, share = graphics.moving; return { byProcessor: byHand, second: list.length > 8 ? 1000 / list[list.length >> 1] : null, cost: graphics.cost, size: [Math.round(canvas.width * share), Math.round(canvas.height * share)] }; };
 return { close, ready, going: pacing, place: restingPlace, onTheWay, shown, ask: does, above: () => !below, goTo: lookFor, keep: keepAll, sight: () => { const now = restingPlace(); return flat > 0.5 || onTheWay() ? now : { ...now, eye: glanceAt(now.at) }; }, toDay: day => { if (data.days && dayAt(day) !== today) toSlice(dayAt(day)); }, at: path => { const file = byPath.get(path) ?? null, next = file === subject ? null : file; if (next !== onward2d) { onward2d = next; way(); } }, up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),

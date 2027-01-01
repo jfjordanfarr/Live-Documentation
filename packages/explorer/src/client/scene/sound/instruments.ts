@@ -38,7 +38,10 @@ const HELD = {
   "Pan flute": { notes: PAN_PIPE, speaks: 0.05, players: 1, apart: 0, shakes: 12, waver: 1.2, air: -19, around: [1, 3, 5], chiff: 2.6, scoop: -45 },
   Cellos: { notes: CELLOS, speaks: 0.08, players: 5, apart: 8, shakes: 17, waver: 1.6, air: -26, around: [4, 11], chiff: 0.6, scoop: -14 }, Violins: { notes: VIOLINS, speaks: 0.18, players: 6, apart: 9, shakes: 19, waver: 1.6, air: -26, around: [3, 8], chiff: 0.5, scoop: -14 }
 } as const satisfies Record<string, Held>;
-type StruckName = keyof typeof STRUCK; type HeldName = keyof typeof HELD;
+/** The instruments that are struck or plucked, each by itself. */
+export type StruckName = keyof typeof STRUCK;
+/** Those that can hold a note. */
+export type HeldName = keyof typeof HELD;
 /** Families whose members take over from one another with the pitch, the large ones below: each with the two pitches between which the next comes in. */
 const FAMILIES = {
   "Wood bars": [["Marimba", 780, 1400], ["Xylophone", 0, 0]], Bells: [["Tubular bell", 560, 900], ["Glockenspiel", 0, 0]], Winds: [["Trombone", 105, 165], ["Horn", 290, 460], ["Pan flute", 0, 0]], "Bowed strings": [["Cellos", 300, 480], ["Violins", 0, 0]]
@@ -126,6 +129,8 @@ function playing(name: Exclude<Instrumental, "Strings">, hertz: number): [name: 
 }
 /** Whether an instrument can hold a note, or only strike it. */
 export const holds = (name: Instrumental): boolean => name === "Strings" || Object.hasOwn(HELD, playing(name, 440)[0][0]);
+/** The one instrument that plays most of a note: of a family the member whose pitch it is, and of strings by whether it is held. */
+export const mainly = (name: Instrumental, hertz: number, held: boolean): StruckName | HeldName => playing(name === "Strings" ? held ? "Bowed strings" : "Plucked string" : name, hertz).reduce((a, b) => b[1] > a[1] ? b : a)[0];
 /** A note of an instrument, written out. Strings are bowed where they are to be held, and plucked where not. */
 export function playedOn(rate: number, name: Instrumental, hertz: number, manner: Manner): Float32Array {
   const parts = playing(name === "Strings" ? manner.long ? "Bowed strings" : "Plucked string" : name, hertz).map(([own, share]) => ({ share, note: Object.hasOwn(STRUCK, own) ? struck(rate, STRUCK[own as StruckName], hertz, manner) : held(rate, HELD[own as HeldName], hertz, manner) }));

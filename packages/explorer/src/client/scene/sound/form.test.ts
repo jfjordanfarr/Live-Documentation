@@ -40,6 +40,17 @@ describe("a long history told in little time", () => {
     const loud: number[][] = [[], []]; for (const { at, loud: much } of score.notes) { const phrase = score.starts.filter(start => start <= at + 0.01).length - 1, work = score.notes.filter(one => one.at >= score.starts[phrase] && one.at < score.ends[phrase]).flatMap(one => one.files).length; loud[work > 40 ? 1 : 0].push(much); }
     const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length; expect(mean(loud[1])).toBeGreaterThan(1.2 * mean(loud[0]));
   });
+  it("is as loud, as bright and as full as the map moved, by the number that makes the marks on the bar of time tall", () => {
+    const monday = Date.UTC(2026, 0, 5), weeks = 30, great = (week: number): boolean => week % 10 === 6, moments = Array.from({ length: weeks }, (_, week): Moment => ({ at: monday + 7 * week * 24 * HOUR + 10 * HOUR, came: [], changed: Array.from({ length: 60 }, (_, f) => f * 2), left: [] })), slices = moments.map((_, k) => [k]), stirs = moments.map((_, week) => great(week) ? 40 : 3 + week % 4);
+    // The same sixty files are touched every week: only how much of the map moved tells one week from another.
+    const { score } = written({ moments, slices, stirs, houseOf: () => 0, houses: 1 }, { ...form, rest: 0, swell: 0 }), bars = score.bars!.slice(0, weeks).map((at, i) => score.notes.filter(note => note.at >= at - 0.05 && note.at < (score.bars![i + 1] ?? Infinity) - 0.05)), mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length, of = (which: boolean, much: (bar: typeof bars[number]) => number): number => mean(bars.filter((_, i) => great(i) === which).map(much));
+    expect(of(true, bar => mean(bar.map(({ loud }) => loud)) * Math.sqrt(bar.length))).toBeGreaterThan(1.6 * of(false, bar => mean(bar.map(({ loud }) => loud)) * Math.sqrt(bar.length))); expect(of(true, bar => mean(bar.map(({ hard }) => hard!)))).toBeGreaterThan(0.2 + of(false, bar => mean(bar.map(({ hard }) => hard!)))); expect(of(true, bar => bar.length)).toBeGreaterThan(of(false, bar => bar.length));
+  });
+  it("ends every phrase on a tone of rest where a note has one within its reach, and no two of a stroke on the same", () => {
+    const ends = { tones: [0, 7, 3], reach: 2.1 / 12 }, { score } = written({ ends, houseOf: () => 0, houses: 1 }), last = score.notes.filter(note => note.ends), tone = (hertz: number): number => 12 * Math.log2(hertz / 41.7); expect(last.length).toBeGreaterThanOrEqual(score.starts.length);
+    const rests = last.filter(({ hertz }) => ends.tones.some(one => Math.abs(((tone(hertz) - one) % 12 + 18) % 12 - 6) < 0.01)); expect(rests.length).toBeGreaterThan(0.75 * last.length); for (const { files, hertz } of last) expect(Math.abs(tone(hertz) - 12 * toneIn(files[0]).pitch)).toBeLessThan(2.11);
+    for (const at of new Set(last.map(note => Math.round(note.at)))) { const own = rests.filter(note => Math.round(note.at) === at).map(({ hertz }) => Math.round(tone(hertz))); expect(new Set(own).size).toBe(own.length); }
+  });
   it("strikes the same files in the same order whenever they change together, whatever came before", () => {
     const set = [3, 40, 77], others = [[8], [190, 22], [61, 100, 5]], moments = Array.from({ length: 24 }, (_, k): Moment => ({ at: k * 30 * HOUR, came: [], changed: k % 2 ? set : others[(k / 2) % 3], left: [] })), slices = moments.map((_, k) => [k]);
     for (const pace of ["days", undefined] as const) {

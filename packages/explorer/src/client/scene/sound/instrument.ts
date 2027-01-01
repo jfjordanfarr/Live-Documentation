@@ -10,6 +10,8 @@ import { heightOf, Mixer, packed, voiced, within, type Playing, type Strip } fro
 import type { Asked, Mixed } from "./strips";
 
 declare const STRIPS: string;
+/** Starts one that mixes, or records, beside the page (strips.ts). */
+export function besideThePage(): Worker { const code = URL.createObjectURL(new Blob([STRIPS], { type: "text/javascript" })), worker = new Worker(code); URL.revokeObjectURL(code); return worker; }
 
 /**
  * The air one is carried through: noise through a filter that rings, which drifts about and climbs as one goes faster, as
@@ -24,21 +26,29 @@ export interface Air { loud: number; pipes: number; kind: "low" | "band"; cutoff
 export interface Distance { least: number; fall: number; walls: number; wide: number; others: number }
 /** How loud all of it is; how each kind of file sounds and how loud, and from how low to how high; what is taken from the whole or given to it in three bands; how much of the room is heard, what is far off, and the air. */
 export interface Voicing extends Playing { volume: number; bands: Bands; room: number; distance: Distance; air: Air }
-/** The room it sounds in: noise that dies away, darker the longer it lasts. */
-function room(context: BaseAudioContext, seconds: number): AudioBuffer {
-  const { sampleRate: rate } = context, n = Math.ceil(seconds * rate), buffer = context.createBuffer(2, n, rate); let seed = 7; const random = (): number => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2 ** 31 - 1; };
-  for (let c = 0; c < 2; c++) { const data = buffer.getChannelData(c); let held = 0; for (let i = 0; i < n; i++) { const t = i / n, dark = 0.06 + 0.5 * (1 - t) ** 3; held += (random() - held) * dark; data[i] = held * Math.exp(-5.2 * t) * Math.min(1, i / (0.012 * rate)); } } return buffer;
+/** What comes back of a knock in the room it sounds in, left and right: noise that dies away, darker the longer it lasts. */
+export function answersOf(rate: number, seconds: number): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const n = Math.ceil(seconds * rate), sides: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)]; let seed = 7; const random = (): number => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2 ** 31 - 1; };
+  for (const data of sides) { let held = 0; for (let i = 0; i < n; i++) { const t = i / n, dark = 0.06 + 0.5 * (1 - t) ** 3; held += (random() - held) * dark; data[i] = held * Math.exp(-5.2 * t) * Math.min(1, i / (0.012 * rate)); } } return sides;
 }
+const room = (context: BaseAudioContext, seconds: number): AudioBuffer => { const sides = answersOf(context.sampleRate, seconds), buffer = context.createBuffer(2, sides[0].length, context.sampleRate); sides.forEach((side, c) => buffer.copyToChannel(side, c)); return buffer; };
 /** A piece that is being played, and how the mixing goes: notes at once, those let go, those this machine could keep up with, and stretches that came too late. */
 export interface Player { stop(): void; readonly how: { sounding: number; dropped: number; could: number; late: number } }
 /** A building as it is heard from where one stands: how far one is in it, how much of its walls is window, how near it is (1 where it fills a good part of the picture, 0 where it is lost in it), on which side, and which way one is turned: where one's right is, toward the east and toward the south, and how far to the right of its middle one stands, against how far it reaches. */
 export interface Behind { open: number; glazed: number; near: number; side: number; right: readonly [east: number, south: number]; off: number; /** How far one is in another building, whose walls are then between as well. */ away: number }
 interface House { into: GainNode; /** How much of what comes from the middle, the east and the south goes to the left ear, and how much to the right. */ ears: readonly (readonly [GainNode, GainNode])[]; box: GainNode; wall: BiquadFilterNode; wall2: BiquadFilterNode; far: GainNode; pan: StereoPannerNode }
-const LOUD = 0.85;
+/** How loud all of it is, before whoever listens turns it. */
+export const LOUD = 0.85;
 /** Up to where a wall without a window lets sound through, in vibrations a second, and how much further one that is all window. */
 const SHUT = 240, GLASS = 620;
+/** How loud places are held back: from how many decibels on, over how many that sets in, to what part, and how soon. */
+export const HOLDS = { threshold: -16, knee: 14, ratio: 4, attack: 0.006, release: 0.25 } as const;
+/** How loud the room is, before whoever listens turns it. */
+export const WET = 0.95;
+/** For how many seconds the room answers. */
+export const ANSWERS = 3.2;
 /** How much of what one hears goes into the room around. */
-const SENT = 0.42;
+export const SENT = 0.42;
 /** How strong the air is, against one: some thirty decibels under the notes. */
 const AIR = 0.024;
 /** How many pipes the air goes over at once. */
@@ -48,7 +58,7 @@ const HEARD: Readonly<Partial<Record<Voice, readonly (readonly [after: number, h
   code: [[0, 147, 0], [0.32, 330, 0], [0.58, 880, 0]], roots: [[0, 73, 1.7], [1.5, 196, 1.1], [2.5, 659, 0.45]], ties: [[0, 988, 0], [0.3, 294, 0], [0.8, 147, 1.3, "out"], [1.5, 147, 1.5, "in"]]
 };
 /** What each ear gets of a sound that comes from straight ahead. */
-const HALF = Math.SQRT1_2;
+export const HALF = Math.SQRT1_2;
 /** Has a gain hand on the three parts of a strip as they are, and not mix them down as if they were left, right and middle. */
 const threeWays = (gain: GainNode): GainNode => { gain.channelCount = 3; gain.channelCountMode = "explicit"; gain.channelInterpretation = "discrete"; return gain; };
 /** Plays a piece in a room, or in several buildings heard from where one stands. */
@@ -58,13 +68,13 @@ export class Instrument {
   private readonly deepest: BiquadFilterNode; private readonly bands: readonly [BiquadFilterNode, BiquadFilterNode, BiquadFilterNode];
   constructor(readonly context: BaseAudioContext, private how: Voicing, to: AudioNode = context.destination) {
     const limit = context.createDynamicsCompressor(), low = context.createBiquadFilter(), bands = [context.createBiquadFilter(), context.createBiquadFilter(), context.createBiquadFilter()] as const; this.out = context.createGain(); this.out.gain.value = LOUD * how.volume;
-    bands[0].type = "lowshelf"; bands[0].frequency.value = LOW; bands[1].type = "peaking"; bands[1].Q.value = WIDE; bands[2].type = "highshelf"; bands[2].frequency.value = HIGH; low.type = "highpass"; low.frequency.value = 38; limit.threshold.value = -16; limit.ratio.value = 4; limit.attack.value = 0.006; limit.release.value = 0.25; limit.knee.value = 14; this.out.connect(low).connect(bands[0]).connect(bands[1]).connect(bands[2]).connect(limit).connect(to); this.deepest = low; this.bands = bands; this.last = limit;
-    const hall = context.createConvolver(), thin = context.createBiquadFilter(); hall.buffer = room(context, 3.2); thin.type = "highpass"; thin.frequency.value = 200; this.wet = context.createGain(); this.wet.connect(thin).connect(hall).connect(this.out);
+    bands[0].type = "lowshelf"; bands[0].frequency.value = LOW; bands[1].type = "peaking"; bands[1].Q.value = WIDE; bands[2].type = "highshelf"; bands[2].frequency.value = HIGH; low.type = "highpass"; low.frequency.value = 38; for (const key of Object.keys(HOLDS) as (keyof typeof HOLDS)[]) limit[key].value = HOLDS[key]; this.out.connect(low).connect(bands[0]).connect(bands[1]).connect(bands[2]).connect(limit).connect(to); this.deepest = low; this.bands = bands; this.last = limit;
+    const hall = context.createConvolver(), thin = context.createBiquadFilter(); hall.buffer = room(context, ANSWERS); thin.type = "highpass"; thin.frequency.value = 200; this.wet = context.createGain(); this.wet.connect(thin).connect(hall).connect(this.out);
     // What one hears of a room from outside has first gone to and fro between its walls. One small room does for all of them, since what each sends into it has its own walls and side already.
     this.box = context.createConvolver(); this.box.buffer = room(context, 0.7); const on = context.createGain(); on.gain.value = SENT; this.box.connect(this.out); this.box.connect(on).connect(this.wet); this.voicing = how;
   }
   /** How it sounds from now on. */
-  set voicing(how: Voicing) { const played = ({ voices, reach, echo }: Playing): string => JSON.stringify([voices, reach, echo]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
+  set voicing(how: Voicing) { const played = ({ voices, reach, echo }: Playing): string => JSON.stringify([voices, reach, echo]), other = played(how) !== played(this.how), { bands: { low, middle, at: bell, high }, reach } = how; this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(WET * how.room, at, 0.1); [low, middle, high].forEach((much, i) => this.bands[i].gain.setTargetAtTime(much, at, 0.05)); this.bands[1].frequency.setTargetAtTime(bell, at, 0.05); this.deepest.frequency.setTargetAtTime(Math.max(38, 0.8 * reach.low), at, 0.05); if (other) { clearTimeout(this.later); this.later = setTimeout(() => this.anew?.(), 140); } }
   private later: ReturnType<typeof setTimeout> | undefined;
   /** Has what is still to come mixed again, once a voice has changed. */
   private anew: (() => void) | null = null;
@@ -134,7 +144,7 @@ export class Instrument {
    */
   play(score: Score, from: number, houseOf: (file: number) => number, begins?: (inSeconds: number) => void): Player {
     const { context } = this, { sampleRate: rate } = context, start = Math.round(from * rate); let waits = begins !== undefined, zero = Math.ceil((context.currentTime + LEAD) * rate) - start; const how = { sounding: 0, dropped: 0, could: 0, late: 0 };
-    const code = this.mixer ? "" : URL.createObjectURL(new Blob([STRIPS], { type: "text/javascript" })), worker = this.mixer ??= new Worker(code); if (code) URL.revokeObjectURL(code);
+    const worker = this.mixer ??= besideThePage();
     /** What is played in one go; it fades as one, and with a new voice another takes over from it. */
     const begin = (): { id: number; into: (house: number) => GainNode; end: (at: number, soft: number) => void; sources: Set<AudioBufferSourceNode> } => { const gains = new Map<number, GainNode>(), sources = new Set<AudioBufferSourceNode>(); return { id: ++this.takes, sources, into: house => { let one = gains.get(house); if (!one) { gains.set(house, one = threeWays(context.createGain())); one.connect(this.house(house).into); } return one; }, end: (at, soft) => { for (const gain of gains.values()) gain.gain.setTargetAtTime(0, at, soft); for (const source of sources) source.stop(at + 6 * soft); setTimeout(() => { for (const gain of gains.values()) gain.disconnect(); }, 1000 * (at - context.currentTime + 7 * soft)); } }; };
     let take = begin(); const ask = (asked: Asked): void => worker.postMessage(asked);

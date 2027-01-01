@@ -7,7 +7,7 @@
 import { bandsOf, FLAT, isFlat } from "./bands";
 import type { Fate, Moment, Note, Side, Tone, Voice } from "./cadence";
 import { estate, type Course, type Estate, type Piece } from "./estate";
-import { figuresOf, inChords, tellers, type Figure, type Shape, type Told } from "./figures";
+import { figuresOf, inChords, SHADE, tellers, type Figure, type Shape, type Told } from "./figures";
 import type { Voicing } from "./instrument";
 import { isSound, type Voiced, type Voices } from "./mixer";
 import { patchOf } from "./patch";
@@ -124,6 +124,8 @@ function oneBelow(notes: readonly Note[]): void {
 export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings }: Question, { pitches, home, twelfths }: Answer, /** Which building each file stands in, how the calendar is cut, how fast it goes by, and the figures in it. */ how: Omit<Estate, "moments">): Piece {
   const pitchOf = new Map(items.map(({ file, change }, i) => [`${file} ${change}`, pitches[i]])), whole = settings.by !== "change", { loudBy } = settings, last = new Map<number, number>(); if (!whole) items.forEach(({ file }, i) => last.set(file, pitches[i]));
   const toneIn = (file: number, change: number): Tone | null => { const one = files.get(file), pitch = pitchOf.get(`${file} ${whole ? -1 : change}`) ?? last.get(file); if (!one || pitch === undefined) return null; return { pitch, voice: one.kind, loud: loudBy === "use" ? 0.15 + 0.85 * one.used : loudBy === "same" ? 0.5 : 0.15 + 0.85 * largeness(moments[change] ?? moments[0], file), side: one.side, used: one.used }; };
-  const piece = estate({ moments, ...how }, toneIn, [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), settings.range.lowest, settings, home);
-  if (how.figures && whole) inChords(piece.score.notes, file => pitchOf.get(`${file} -1`) ?? 0, scaleOf(settings.steps, home, twelfths), settings.range.lowest, settings.figures.give, piece.score.bars); oneBelow(piece.score.notes); return piece;
+  // A phrase ends on home, on its fifth or on the third between them, whichever of these the scale has.
+  const scale = scaleOf(settings.steps, home, twelfths), ends = { tones: [0, 7, 3, 4].map(step => (((step + 12 * home) % 12) + 12) % 12).filter(tone => scale.some(own => Math.abs(own - tone) < 0.01)), reach: SHADE * settings.figures.give / 12 };
+  const piece = estate({ moments, ends, ...how }, toneIn, [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), settings.range.lowest, settings, home);
+  if (how.figures && whole) inChords(piece.score.notes, file => pitchOf.get(`${file} -1`) ?? 0, scale, settings.range.lowest, settings.figures.give, piece.score.bars); oneBelow(piece.score.notes); return piece;
 }

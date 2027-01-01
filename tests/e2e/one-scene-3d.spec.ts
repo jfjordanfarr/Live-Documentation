@@ -1,6 +1,7 @@
 /** The one scene in the Explorer: shown and put away by its button, down to a file's 2D map and out again, its past and its sound, all of it with the page's own dock, panel, story and bar of time. */
 import { expect, test, type Page } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -120,7 +121,40 @@ test("a building that is pressed says what it is, and between the buildings only
   expect(await drawn(), "at first there is no line on the board").toBe(0); await expect(dock(page, "Show connections")).toHaveAttribute("aria-pressed", "false"); await expect(dock(page, "2D"), "no button that does nothing here").toBeHidden();
   await dock(page, "Show connections").click(); await expect.poll(drawn).toBeGreaterThan(2); await dock(page, "Show connections").click(); await expect.poll(drawn).toBe(0);
   const name = stage(page).locator("#labels .name.system", { hasText: "gateway" }), at = (await name.boundingBox())!; await page.mouse.move(at.x + at.width / 2, at.y + 8, { steps: 5 }); await expect.poll(drawn, "pointed at it shows its own").toBeGreaterThan(0);
-  await page.mouse.down(); await page.mouse.up(); const card = page.locator(".scene-card"); await expect(card.locator("h2")).toHaveText("gateway"); await expect(card).toContainText("Uses"); await expect.poll(async () => (await asked(page)).inside, { timeout: 10_000 }).toEqual(["gateway"]); await card.getByRole("button", { name: "Close" }).click(); await expect(card).toBeHidden();
+  await page.mouse.down(); await page.mouse.up(); const card = page.locator(".scene-card"); await expect(card.locator("h2")).toHaveText("gateway"); await expect(card).toContainText("Uses"); await page.waitForTimeout(900); expect((await asked(page)).inside, "a press shows, and does not go in").toEqual([]); await card.getByRole("button", { name: "Close" }).click(); await expect(card).toBeHidden(); await page.mouse.move(8, 400); await expect.poll(drawn, "what was pressed stays when its card is closed").toBeGreaterThan(0);
+});
+
+test("one goes from building to building: each press keeps what it shows, the address says so, Escape lets go, and a double press goes in", async ({ page }) => {
+  const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await page.waitForTimeout(1200); const card = page.locator(".scene-card"), kept = () => new URL(page.url()).searchParams.getAll("with");
+  const over = async (name: string) => { const box = (await stage(page).locator("#labels .name.system", { hasText: new RegExp(`^${name}`, "u") }).first().boundingBox())!; return [box.x + box.width / 2, box.y + 8] as const; };
+  await page.mouse.click(...await over("gateway")); await expect(card.locator("h2")).toHaveText("gateway"); await expect.poll(kept).toEqual(["gateway"]); await page.waitForTimeout(1200);
+  await page.mouse.click(...await over("portal")); await expect(card.locator("h2")).toHaveText("portal"); await expect.poll(kept).toEqual(["gateway", "portal"]); expect((await asked(page)).inside).toEqual([]);
+  // Whoever gets the address sees the same: both pressed, the last of them open.
+  await page.reload(); await ready(page); await expect(card.locator("h2")).toHaveText("portal"); await expect.poll(kept).toEqual(["gateway", "portal"]); await page.waitForTimeout(1500);
+  for (let i = 0; i < 4 && kept().length; i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(400); } expect(kept()).toEqual([]); await expect(card).toBeHidden(); await page.waitForTimeout(1200);
+  await page.mouse.dblclick(...await over("gateway")); await expect.poll(async () => (await asked(page)).inside, { timeout: 10_000 }).toEqual(["gateway"]); expect(errors).toEqual([]);
+});
+
+test("the keyboard goes the same ways: to a building, to the next that way, a press, and in", async ({ page }) => {
+  const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await page.waitForTimeout(1200); const at = () => stage(page).locator("#stops button:focus").getAttribute("aria-label", { timeout: 500 }).catch(() => null), card = page.locator(".scene-card");
+  let first: string | null = null; for (let i = 0; i < 40 && !first; i++) { await page.keyboard.press("Tab"); first = await at(); } expect(first, "Tab comes to a building").not.toBeNull();
+  let next = first; for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) { await page.keyboard.press(key); next = await at(); if (next !== first) break; } expect(next, "an arrow goes to another").not.toBe(first); expect(next).not.toBeNull();
+  await page.keyboard.press("Space"); await expect(card).toBeVisible(); const name = (await card.locator("h2").textContent())!; expect(next).toContain(name); expect((await asked(page)).inside).toEqual([]);
+  await page.keyboard.press("Enter"); await expect.poll(async () => (await asked(page)).inside, { timeout: 10_000 }).toEqual([name]); expect(errors).toEqual([]);
+});
+
+test("the board stands there in clear glass while the scene is made, and no other map before it", async ({ page }) => {
+  await page.addInitScript(() => { const seen: string[] = []; Object.assign(window, { __seen: seen }); const look = (): void => { const body = document.body; if (body) { const world = document.querySelector<HTMLElement>("#view-world"); if (body.classList.contains("scene-coming") && !seen.includes("glass") && document.querySelector("#view-scene canvas")) seen.push("glass"); if (world && world.checkVisibility({ visibilityProperty: true }) && world.querySelector("g") && !body.classList.contains("scene-on") && !seen.includes("world")) seen.push("world"); if (body.classList.contains("scene-on") && !seen.includes("scene")) seen.push("scene"); } requestAnimationFrame(look); }; requestAnimationFrame(look); });
+  const errors: string[] = []; page.on("pageerror", error => errors.push(error.message)); const comes = async (): Promise<string[]> => { await page.goto(`${PAST}?scene=/`); await ready(page); await expect(page.locator("body")).not.toHaveClass(/\bscene-coming\b/u); return page.evaluate(() => (window as unknown as { __seen: string[] }).__seen); };
+  expect(await comes(), "one building with a history is entered at once").toEqual(["scene"]);
+  await page.route("**/explorer-scene.json", async route => { const answer = await route.fetch(), { days: _days, ...today } = await answer.json() as Record<string, unknown>; void _days; await route.fulfill({ json: today }); }); expect(await comes()).toEqual(["glass", "scene"]); expect(errors).toEqual([]);
+});
+
+test("how finely it is drawn is chosen in the key, says what it costs, and is remembered", async ({ page }) => {
+  const errors = await open(page, `${ESTATE}?scene=/`); await ready(page); await dock(page, "Key").click(); const levels = page.locator("#scene-graphics"), level = (name: string) => levels.getByRole("button", { name, exact: true }), wide = async () => Number(/(\d+) \u00d7/u.exec(await levels.locator(".graphics-says").textContent() ?? "")?.[1]);
+  await expect(level("Automatic")).toHaveAttribute("aria-pressed", "true"); const size = page.viewportSize()!.width;
+  await level("Low").click(); await expect(level("Low")).toHaveAttribute("aria-pressed", "true"); await expect.poll(wide).toBeLessThan(size); await level("Ultra").click(); await expect.poll(wide).toBeGreaterThan(size);
+  await level("Medium").click(); await page.reload(); await ready(page); await dock(page, "Key").click(); await expect(level("Medium")).toHaveAttribute("aria-pressed", "true"); expect(errors).toEqual([]);
 });
 
 test("the address says where one stands, a reload stands there again, and Back goes back", async ({ page }) => {
@@ -151,6 +185,11 @@ test("plays the past it was given, and makes no sound before it is asked to", as
   await bar.getByRole("button", { name: "Pause" }).click(); await dock(page, "Sound").click(); await expect(dock(page, "Sound")).toHaveAttribute("aria-pressed", "true"); await expect.poll(ears).toBeGreaterThan(0);
   // A letter that is typed is a letter.
   await dock(page, "Layout tuning").click(); await page.locator("#scene-desk").getByRole("button", { name: "Paste" }).click(); await page.locator("#scene-desk textarea").pressSequentially("m"); await expect(dock(page, "Sound")).toHaveAttribute("aria-pressed", "true"); expect(errors).toEqual([]);
+});
+
+test("the whole history is saved as a song, and it is the same file to the byte that the command line writes", async ({ page }, info) => {
+  const errors = await open(page, `${PAST}?scene=/`); await ready(page); const keep = page.locator(".scene-time .scene-keep"); await expect(keep).toHaveAttribute("aria-label", /^Save it as a song \(MP3/u); const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), keep.click()]); expect(file.suggestedFilename()).toMatch(/\.mp3$/u); await expect(keep).not.toHaveClass(/\bbusy\b/u);
+  const own = info.outputPath("page.mp3"), other = info.outputPath("command.mp3"); await file.saveAs(own); execFileSync(process.execPath, ["--import", "tsx", "scripts/live-documentation/song.ts", "dist/explorer/samples/history", "--output", other], { env: { ...process.env, TSX_TSCONFIG_PATH: path.resolve("tsconfig.base.json") } }); expect(readFileSync(own).equals(readFileSync(other))).toBe(true); expect(errors).toEqual([]);
 });
 
 test("fits a phone", async ({ page }) => {

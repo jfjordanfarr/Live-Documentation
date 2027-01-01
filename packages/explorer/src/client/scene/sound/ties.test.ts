@@ -27,5 +27,10 @@ describe("new connections, for the ear", () => {
   it("tell of the first between two buildings before any other", () => {
     const made = strings(piece(note(11, 0), note(11.1, 2)), [link(1, 0, 4, { houses: [0, 1] }), link(1, 2, 5, { houses: [2, 3], first: true })]); expect(made).toHaveLength(2); expect(made[0].link).toEqual([2, 5]);
   });
+  it("lean to what a phrase ends on, by a step at most, and are their own everywhere else", () => {
+    // 392 lies two semitones over 349, and a fifth under 587.
+    const last = (hertz: number, ends?: true): number => strings(piece({ ...note(11, 0), hertz, ...(ends ? { ends } : {}) }), [link(1, 0, 3)])[0].hertz, off = (a: number, b: number): number => { const up = Math.log2(a / b); return 12 * Math.abs(up - Math.round(up)); };
+    expect(off(last(349.2, true), 349.2)).toBeCloseTo(0, 6); expect(off(last(349.2), 392)).toBeCloseTo(0, 6); expect(off(last(587, true), 392)).toBeCloseTo(0, 6);
+  });
   it("say nothing where the voice is turned down, or where the file was not heard", () => { expect(strings(piece(note(11, 0)), [link(1, 0, 1)], 0)).toEqual([]); expect(strings(piece(note(1, 0)), [link(1, 0, 1)])).toEqual([]); });
 });

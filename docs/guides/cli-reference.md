@@ -23,6 +23,7 @@ Paths are relative to where you run the command. Without `--workspace` a workspa
 | `live-documentation link` | `npm run live-documentation:link` | Print an Explorer URL (link format version 4) (`/?s=` / `file://...#s=`) or offline `ld:` view code |
 | `live-documentation pack` | `npm run live-documentation:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`); pass `--blank` or `pack scanner` (`live-documentation:scanner`) for the zero-CLI blank browser scanner |
 | `live-documentation export` | `npm run live-documentation:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
+| `live-documentation export song` | none | Save the history that a map carries as a song (MP3) or as its notes (MIDI) |
 | *(checkout shorthand)* | `npm run live-documentation` | Run `live-documentation:generate` followed by `live-documentation:lint` |
 
 ---
@@ -115,6 +116,29 @@ live-documentation export scan.fpk --output ./exported-docs --extension .doc.md 
 | `--extension <suffix>` | File suffix appended to each exported Markdown file (default: `.md`) |
 | `--json` | Emit structured JSON (`{ kind: "export-markdown", mode: "file", codePath, docPath, markdown }` or `{ kind: "export-markdown", mode: "directory", storedForm, outputDir, filesWritten, location }`) |
 | `-v, --version` | Print the generator's version |
+
+---
+
+### `live-documentation export song`
+
+Saves the history of a map as a song, as the button beside the speed does on the page: the same map gives the same file, byte for byte. It reads a page or the folder of a site that was made with `pack --scene --history all`, and asks neither Git nor a browser.
+
+```bash
+# The whole history at the speed that comes nearest to three minutes
+live-documentation export song my-project.html
+
+# A week to a beat, under a name of your own
+live-documentation export song my-project.html --speed months --output my-project.mp3
+
+# The notes, for a music program
+live-documentation export song dist/explorer --output my-project.mid
+```
+
+| Flag | Description |
+| --- | --- |
+| `--speed <years\|months\|weeks\|days\|each>` | How fast the calendar goes by. Without it, whichever comes nearest to three minutes. The command says which speeds a history can have |
+| `--settings <file>` | How it is tuned and what plays: the text that **Copy** gives at the map’s sound desk, in a file. A voice at 0 is silent, as a hidden kind of file is on the page |
+| `-o, --output <file>` | Where to write it. A name that ends in `.mid` has the notes, any other the sound. Without it, a file in this folder, named for the project, its span and the speed |
 
 ---
 
