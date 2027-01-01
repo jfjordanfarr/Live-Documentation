@@ -32,9 +32,13 @@ export interface WorkspaceListing {
   childrenOf(absoluteFolder: string): FolderChildren | undefined;
 }
 
+/** A path that is yet to be normalised: a backslash, or a part that is empty, `.` or `..`. */
+const UNCLEAN = /\\|(?:^|\/)\.{0,2}(?:\/|$)/u;
+
 /** The listing of the files a scan keeps, given as paths relative to the workspace with forward slashes. */
 export function workspaceListing(workspaceRoot: string, relativePaths: Iterable<string>): WorkspaceListing {
   const root = path.resolve(workspaceRoot);
+  const head = root.endsWith("/") ? root : `${root}/`;
   const files = new Set<string>();
   const folders = new Map<string, { files: Set<string>; folders: Set<string> }>([["", { files: new Set(), folders: new Set() }]]);
   const folderOf = (relative: string): { files: Set<string>; folders: Set<string> } => {
@@ -54,6 +58,11 @@ export function workspaceListing(workspaceRoot: string, relativePaths: Iterable<
   }
   /** A path relative to the workspace with forward slashes, or nothing when it lies outside it. */
   const relativeOf = (absolutePath: string): string | undefined => {
+    // Most probes, and there are millions, are a clean path beneath the root, whose rest is the answer.
+    if (absolutePath.startsWith(head)) {
+      const rest = absolutePath.slice(head.length);
+      if (!UNCLEAN.test(rest)) return rest;
+    }
     const relative = path.relative(root, path.resolve(absolutePath));
     if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return undefined;
     return relative.split(path.sep).join("/");

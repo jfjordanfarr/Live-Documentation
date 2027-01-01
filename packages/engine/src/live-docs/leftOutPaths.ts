@@ -300,6 +300,15 @@ export function mightNameLeftOut(
  * index; any path specifier also as a folder, by a path beneath it.
  */
 export function candidatePaths(specifier: string, sourcePath: string, context?: ModulePathContext): string[] {
+  const read = readingsOf(specifier, sourcePath, context);
+  return Array.isArray(read) ? read : [...new Set(read.bases.flatMap((base) => pathsFrom(base, read.shape)))];
+}
+
+/** How a base path is tried: as it is, as a C file's include, or with every reader's extensions. */
+type PathShape = "plain" | "include" | "path";
+
+/** What a specifier might mean: the whole paths of a module name, or base paths still to be tried by their shape. */
+function readingsOf(specifier: string, sourcePath: string, context?: ModulePathContext): string[] | { bases: string[]; shape: PathShape } {
   let written = specifier.trim().replace(/^["'`]+|["'`]+$/gu, "");
   if (written === "" || SCHEME.test(written) || DRIVE.test(written) || written.startsWith("//") || written.startsWith("\\\\")) return [];
   const sourceExt = path.posix.extname(sourcePath).toLowerCase();
@@ -336,24 +345,35 @@ export function candidatePaths(specifier: string, sourcePath: string, context?: 
       from("", each);
     }
   }
-  const candidates = new Set<string>();
-  for (const base of bases) {
-    candidates.add(base);
-    candidates.add(`${base}/index`);
-    if (!pathShaped) continue;
-    // An include names its file whole; only one without an ending is tried with a header's.
-    if (C_EXTENSIONS.has(sourceExt)) { if (!path.posix.extname(base)) candidates.add(`${base}.h`); continue; }
-    for (const each of EXTENSIONS) {
-      candidates.add(`${base}${each}`);
-      candidates.add(`${base}/index${each}`);
-    }
-    // The one reader that puts an extension in place of the one written: TypeScript's `./widget.js` names `widget.ts`.
-    const extension = path.posix.extname(base).toLowerCase();
-    for (const each of Object.hasOwn(TYPESCRIPT_SOURCES_FOR, extension) ? TYPESCRIPT_SOURCES_FOR[extension] : []) {
-      candidates.add(`${base.slice(0, -extension.length)}${each}`);
-    }
+  return { bases: [...bases], shape: !pathShaped ? "plain" : C_EXTENSIONS.has(sourceExt) ? "include" : "path" };
+}
+
+/** The paths a base path is tried as. */
+function pathsFrom(base: string, shape: PathShape): string[] {
+  const candidates = [base, `${base}/index`];
+  if (shape === "plain") return candidates;
+  const extension = path.posix.extname(base).toLowerCase();
+  // An include names its file whole; only one without an ending is tried with a header's.
+  if (shape === "include") return extension ? candidates : [...candidates, `${base}.h`];
+  for (const each of EXTENSIONS) candidates.push(`${base}${each}`, `${base}/index${each}`);
+  // The one reader that puts an extension in place of the one written: TypeScript's `./widget.js` names `widget.ts`.
+  for (const each of Object.hasOwn(TYPESCRIPT_SOURCES_FOR, extension) ? TYPESCRIPT_SOURCES_FOR[extension] : []) {
+    candidates.push(`${base.slice(0, -extension.length)}${each}`);
   }
-  return [...candidates];
+  return candidates;
+}
+
+/** What one run's rules have answered of a base path by its shape: whether any path it is tried as is kept, and whether any is left out. */
+const answered = new WeakMap<(relativePath: string) => boolean, Map<string, boolean>>();
+
+/** `some` of the paths a base is tried as, asked of the rules once in a run: the files of one folder name the same paths over and over. */
+function anyPath(base: string, shape: PathShape, rule: (relativePath: string) => boolean): boolean {
+  let known = answered.get(rule);
+  if (!known) answered.set(rule, known = new Map<string, boolean>());
+  const key = `${shape}\u0000${base}`;
+  let answer = known.get(key);
+  if (answer === undefined) known.set(key, answer = pathsFrom(base, shape).some(rule));
+  return answer;
 }
 
 /** Whether a qualified type reference (`Zzleftout::Base`, `pkg.zzleftout.Type`) carries a prefix naming a left-out path. */
@@ -539,9 +559,10 @@ export function factsMightNameLeftOut(
     if (seen.has(key)) return false;
     seen.add(key);
     const opts = mode === "file" ? fileContext : mode === "single" ? singleModuleContext : moduleContext;
-    const candidates = candidatePaths(specifier, sourcePath, opts);
-    if (mode === "file" && isKept && !INTERIOR_PARENT.test(specifier) && candidates.some(isKept)) return false;
-    return candidates.some(isLeftOut);
+    const read = readingsOf(specifier, sourcePath, opts);
+    const some = (rule: (relativePath: string) => boolean): boolean => Array.isArray(read) ? read.some(rule) : read.bases.some((base) => anyPath(base, read.shape, rule));
+    if (mode === "file" && isKept && !INTERIOR_PARENT.test(specifier) && some(isKept)) return false;
+    return some(isLeftOut);
   };
 
   const stack: Array<{ value: unknown; key?: string }> = [];

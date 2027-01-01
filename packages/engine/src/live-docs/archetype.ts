@@ -324,6 +324,9 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
   return sanitized.length > 0;
 }
 
+/** Each pattern read so far. There are as many as configurations name, and a scan asks each of every path it meets. */
+const readPatterns = new Map<string, RegExp>();
+
 /**
  * True when a workspace-relative path matches a configuration pattern: a path
  * exactly, or a glob in which `*` stands for anything within one segment and
@@ -332,7 +335,10 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
  * git ignores case in the repository (`ignoreCase`).
  */
 export function matchesPathPattern(sourcePath: string, pattern: string, ignoreCase = false): boolean {
-  return new RegExp(globPatternToRegExp(pattern), ignoreCase ? "i" : "").test(sourcePath);
+  const key = `${ignoreCase ? "i" : "c"}${pattern}`;
+  let read = readPatterns.get(key);
+  if (!read) readPatterns.set(key, read = new RegExp(globPatternToRegExp(pattern), ignoreCase ? "i" : ""));
+  return read.test(sourcePath);
 }
 
 // ============================================================================
