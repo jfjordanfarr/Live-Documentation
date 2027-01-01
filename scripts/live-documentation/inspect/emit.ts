@@ -12,6 +12,8 @@ import { type GraphCommunitiesResult } from "@live-documentation/engine/live-doc
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphEdge, GraphFile, GraphSymbol, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
+  NOT_READ_LISTED,
+  notReadWords,
   shortestPaths,
   stepAddress,
   type Direction,
@@ -294,46 +296,9 @@ export function emitNotFound(
   for (const line of notReadLines(notRead, "a path could pass through")) console.log(line);
 }
 
-/** How many entries of each list a not-read report prints before the rest are counted. */
-export const NOT_READ_LISTED = 10;
-
-/**
- * What the scan did not read where a path could have run, as bounded lines of text: one line that says nothing was
- * reported, or a heading and one line for each kind of gap with its count, its first entries and how many were cut.
- * A found path prints none. "No path found" beside an empty report is still no proof that nothing connects: a use no
- * reader recognises leaves no line.
- *
- * @param where - Which files were examined, to finish "the N files …".
- */
+/** What the scan did not read, as lines that are safe in a terminal ({@link notReadWords}). */
 export function notReadLines(report: NotRead | undefined, where: string, indent = ""): string[] {
-  if (!report) return [];
-  const files = `the ${report.examined} file${report.examined === 1 ? "" : "s"} ${where}`;
-  const listed = (entries: string[]): string => {
-    const cut = entries.length - NOT_READ_LISTED;
-    return `${entries.slice(0, NOT_READ_LISTED).map(clean).join(", ")}${cut > 0 ? `, … and ${cut} more, not listed` : ""}`;
-  };
-  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
-  const lines: string[] = [];
-  if (report.partlyRead.length) lines.push(`  ${PARTLY_READ}: ${count(report.partlyRead.length, "file")} (${listed(report.partlyRead)})`);
-  if (report.notRead.length) lines.push(`  ${NOT_READ}: ${count(report.notRead.length, "file")} (${listed(report.notRead)})`);
-  if (report.unsupported.length) lines.push(`  Unsupported: ${count(report.unsupported.length, "file")} (${listed(report.unsupported)})`);
-  if (report.unanswered.length) {
-    lines.push(`  Names nothing in the scan answers: ${report.unanswered.length} (${listed(report.unanswered.map((name) =>
-      `${name.label}${name.basis ? ` (${[name.basis, name.opening].filter(Boolean).join(", ")})` : ""} in ${name.file}`))})`);
-  }
-  if (report.leftUnlinked.length) {
-    const names = report.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
-    const byFile = new Map<string, number>();
-    for (const entry of report.leftUnlinked) byFile.set(entry.file, (byFile.get(entry.file) ?? 0) + entry.names);
-    lines.push(`  Left unlinked by a reader: ${count(names, "name")} in ${count(byFile.size, "file")} (${listed([...byFile].map(([file, n]) => `${file}: ${n}`))})`);
-  }
-  if (report.leftOut.length) {
-    const connections = report.leftOut.reduce((sum, entry) => sum + entry.connections, 0);
-    lines.push(`  Connections to files left out of the scan: ${connections} from ${count(report.leftOut.length, "file")} (${listed(report.leftOut.map((entry) => `${entry.file}: ${entry.connections}`))})`);
-  }
-  return (lines.length
-    ? [`Not read on ${files}:`, ...lines]
-    : [`Nothing reported unread on ${files}.`]).map((line) => `${indent}${line}`);
+  return report ? notReadWords(report, where, clean).map((line) => `${indent}${line}`) : [];
 }
 
 /** The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`). */

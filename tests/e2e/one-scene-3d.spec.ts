@@ -46,7 +46,7 @@ test("goes from the board into a file's own 2D map and out again, and leaves the
 test("leads by the wheel alone from the board into a file, puts its card under the hand, and leads out again", async ({ page }) => {
   // On December 31 a stranger was stuck here: the 2D map stood ready before the picture, too faint to be seen, and took the mouse.
   test.setTimeout(60_000); const errors = await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 });
-  await ready(page); await expect(page.locator("body"), "the bars are as light as the board").toHaveClass(/\bworld-active\b/u);
+  await ready(page); await expect(page.locator("body"), "the bars are as light as the board").toHaveClass(/\bworld-active\b/u); await expect(page.locator(".frame-board-book"), "what the board's author wrote can be read, though no World Map was ever shown").toBeVisible();
   const spot = await page.evaluate(() => { const { systems, screenOf } = (window as unknown as { __scene: { systems: { name: string; at: { x: number; y: number; z: number } }[]; screenOf(x: number, y: number, z: number): { x: number; y: number } } }).__scene, { x, y, z } = systems.find(({ name }) => name === "portal")!.at, area = document.querySelector("#view-scene")!.getBoundingClientRect(), on = screenOf(x, y, z); return { x: area.x + on.x, y: area.y + on.y }; });
   const under = () => page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("#view-map")), spot);
   await page.mouse.move(spot.x, spot.y, { steps: 4 }); for (let i = 0; i < 120 && (await asked(page)).flat < 1; i++) { if ((await asked(page)).flat === 0) expect(await under(), "what is not seen takes no mouse").toBe(false); await page.mouse.wheel(0, -100); await page.waitForTimeout(90); }
@@ -60,6 +60,20 @@ test("a name is what it names: it stays where the hand goes to it, and a press o
   const names = stage(page).locator("#labels .name.folder"), name = names.first(), words = (await name.textContent())!, was = (await name.boundingBox())!, span = (await asked(page)).span;
   await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2, { steps: 10 }); await page.waitForTimeout(400); const now = (await names.filter({ hasText: words }).boundingBox())!; expect(Math.hypot(now.x - was.x, now.y - was.y), "it has not gone away from the hand").toBeLessThan(6);
   await page.mouse.down(); await page.mouse.up(); await expect.poll(async () => (await asked(page)).span, { timeout: 10_000 }).toBeLessThan(span * 0.9); expect((await asked(page)).held, "and holds no file behind it").toBeUndefined();
+});
+
+test("a file's name stands on its ball or beside it, where it can be taken for no other ball's, and stays there when the hand comes to it", async ({ page }) => {
+  await open(page, `${ESTATE}?scene=Portal`); await ready(page); await expect.poll(async () => (await asked(page)).inside, { timeout: 15_000 }).toEqual(["portal"]); await page.waitForTimeout(2500);
+  const standing = () => page.evaluate(() => {
+    interface File { name: string; folder: unknown; there: boolean; px: number; light: number; at: { x: number; y: number; z: number } } const { files, screenOf } = (window as unknown as { __scene: { files: File[]; screenOf(x: number, y: number, z: number): { x: number; y: number } } }).__scene, area = document.querySelector("#view-scene")!.getBoundingClientRect(), root = document.querySelector("#view-scene")!.shadowRoot ?? document;
+    const balls = files.filter(file => file.there && file.light > 0.5 && file.px > 4).map(({ name, folder, px, at }) => { const on = screenOf(at.x, at.y, at.z); return { name, folder, px, x: area.x + on.x, y: area.y + on.y }; });
+    return [...root.querySelectorAll<HTMLElement>("#labels .name.file")].filter(each => Number(each.style.opacity) > 0.95).map(each => { const { left, top, right, bottom } = each.getBoundingClientRect(), far = ({ x, y, px }: { x: number; y: number; px: number }): number => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) - px, near = balls.map(ball => ({ ball, far: far(ball) })).sort((one, other) => one.far - other.far);
+      const own = near.find(({ ball }) => ball.name === each.textContent)!; return { name: each.textContent!, x: (left + right) / 2, y: (top + bottom) / 2, on: own.ball.x > left && own.ball.x < right && own.ball.y > top && own.ball.y < bottom, own: own.far, next: near.find(({ ball }) => ball.name !== each.textContent && ball.folder === own.ball.folder)?.far ?? Infinity }; });
+  });
+  const names = await standing(), beside = names.filter(({ on }) => !on); expect(names.length).toBeGreaterThan(3); expect(beside.length).toBeGreaterThan(0);
+  for (const { name, own, next } of beside) expect(own, `${name} is nearest to its own ball`).toBeLessThanOrEqual(Math.max(0, next) + 1);
+  const { name, x, y } = beside[0]; await page.mouse.move(x, y, { steps: 8 }); await page.waitForTimeout(500);
+  const now = (await standing()).find(each => each.name === name)!; expect(Math.hypot(now.x - x, now.y - y), "it has not gone away from the hand").toBeLessThan(6);
 });
 
 test("a file that is searched for on a day it was not there yet is shown as it is today", async ({ page }) => {

@@ -27,6 +27,7 @@ import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/boar
 import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { commitAt, commitCount, timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
+import { filesWithGaps, notReadWords } from "@live-documentation/engine/live-docs/pathfind";
 import type { StopReasonCode } from "@live-documentation/engine/live-docs/stops";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -4724,13 +4725,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // Nothing drawn: a path shown before leaves, and the status says why
     clearPathResult(draw);
 
-    searchBar.setStatus(
-      result.maxDepthReached
-        ? `No path found within ${Math.max(0, ground.nodesById.size - 1)} hops either way (searched ${result.searchedNodes} files)`
-        : `No path found either way (searched ${result.searchedNodes} files)`,
+    // No path is no proof that nothing connects: where something went unread on the way, the report says on how many
+    // files, and its tooltip what it was, in the command line's own words.
+    const { notRead } = result.route, gaps = notRead ? filesWithGaps(notRead).size : 0;
+    const searched = `(searched ${result.searchedNodes} files${gaps ? `, ${gaps} with something unread` : ""})`;
+    const said = searchBar.setStatus(
+      result.maxDepthReached ? `No path found within ${Math.max(0, ground.nodesById.size - 1)} hops either way ${searched}` : `No path found either way ${searched}`,
       "error",
       reportAt()
     );
+    if (notRead && gaps) said.title = notReadWords(notRead, "a path could pass through").join("\n");
     if (draw) renderCurrentView("show");
   };
 

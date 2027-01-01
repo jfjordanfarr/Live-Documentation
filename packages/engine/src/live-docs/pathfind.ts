@@ -16,7 +16,7 @@ import type { StoredEntry } from "@live-documentation/stored-form";
 
 import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
 import { addressOfRow, type Address } from "./address";
-import { symbolName } from "./document";
+import { NOT_READ, PARTLY_READ, symbolName } from "./document";
 import { fileAt, type EdgeBasis, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
 
 /** Traversal direction for graph searches. */
@@ -371,6 +371,51 @@ export function notReadOn(graph: LiveDocGraph, files: Iterable<string>): NotRead
     if (leftOut > 0) report.leftOut.push({ file: id, connections: leftOut });
   }
   return report;
+}
+
+/** How many entries of each list of what was not read are named before the rest are counted. */
+export const NOT_READ_LISTED = 10;
+
+/** The files on which something went unread, each once: where a line may be missing. */
+export function filesWithGaps(report: NotRead): Set<string> {
+  return new Set([...report.partlyRead, ...report.notRead, ...report.unsupported, ...[...report.unanswered, ...report.leftUnlinked, ...report.leftOut].map(({ file }) => file)]);
+}
+
+/**
+ * What the scan did not read where a path could have run, as bounded lines of text: one line that says nothing was
+ * reported, or a heading and one line for each kind of gap with its count, its first entries and how many were cut.
+ * A found path prints none. "No path found" beside an empty report is still no proof that nothing connects: a use no
+ * reader recognises leaves no line.
+ *
+ * @param where - Which files were examined, to finish "the N files …".
+ * @param clean - What makes a name safe where the lines are shown.
+ */
+export function notReadWords(report: NotRead, where: string, clean: (text: string) => string = (text) => text): string[] {
+  const files = `the ${report.examined} file${report.examined === 1 ? "" : "s"} ${where}`;
+  const listed = (entries: string[]): string => {
+    const cut = entries.length - NOT_READ_LISTED;
+    return `${entries.slice(0, NOT_READ_LISTED).map(clean).join(", ")}${cut > 0 ? `, … and ${cut} more, not listed` : ""}`;
+  };
+  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const lines: string[] = [];
+  if (report.partlyRead.length) lines.push(`  ${PARTLY_READ}: ${count(report.partlyRead.length, "file")} (${listed(report.partlyRead)})`);
+  if (report.notRead.length) lines.push(`  ${NOT_READ}: ${count(report.notRead.length, "file")} (${listed(report.notRead)})`);
+  if (report.unsupported.length) lines.push(`  Unsupported: ${count(report.unsupported.length, "file")} (${listed(report.unsupported)})`);
+  if (report.unanswered.length) {
+    lines.push(`  Names nothing in the scan answers: ${report.unanswered.length} (${listed(report.unanswered.map((name) =>
+      `${name.label}${name.basis ? ` (${[name.basis, name.opening].filter(Boolean).join(", ")})` : ""} in ${name.file}`))})`);
+  }
+  if (report.leftUnlinked.length) {
+    const names = report.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+    const byFile = new Map<string, number>();
+    for (const entry of report.leftUnlinked) byFile.set(entry.file, (byFile.get(entry.file) ?? 0) + entry.names);
+    lines.push(`  Left unlinked by a reader: ${count(names, "name")} in ${count(byFile.size, "file")} (${listed([...byFile].map(([file, n]) => `${file}: ${n}`))})`);
+  }
+  if (report.leftOut.length) {
+    const connections = report.leftOut.reduce((sum, entry) => sum + entry.connections, 0);
+    lines.push(`  Connections to files left out of the scan: ${connections} from ${count(report.leftOut.length, "file")} (${listed(report.leftOut.map((entry) => `${entry.file}: ${entry.connections}`))})`);
+  }
+  return lines.length ? [`Not read on ${files}:`, ...lines] : [`Nothing reported unread on ${files}.`];
 }
 
 /** The files a path could pass through from the files that use: themselves, and all they use within the depth. */
