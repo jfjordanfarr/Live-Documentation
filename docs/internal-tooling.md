@@ -322,6 +322,16 @@ The same build captured twice shows what each clock's noise is:
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.
 
+### One picture for every few percent of change
+
+`npm run motion:watch -- <page> <out.jpg> '<acts>'` is for whoever can read only still pictures. It opens the page, does with the mouse and the keys what it is told, and lays out a picture each time five percent of the window has changed, with the curve of change under them: a jump is a spike, an even move a low hill. The idea is the owner's (December 30, 2026); [what it found on the first day](../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-30/Research/watching-motion/README.md) had passed every check that looked at each step once it was at rest. Use it after every change to something that moves.
+
+```bash
+npm run motion:watch -- dist/explorer/index.html /tmp/turn.jpg '[{"do":"click","to":[513,403]}]' '[{"do":"wheel","notches":-3}]'
+```
+
+Each list of acts is a sheet of its own, and the window goes on from one to the next. `--change 4` shows a small thing that moves, such as one card. `hand.mjs` and `look.mjs` beside it are its two halves, for a longer walk where one looks before each step.
+
 ### Reusable VP8 & fixed-pixel capture helper
 
 `scripts/motion-sheet/studio-helper.ts` (with unit tests in `studio-helper.test.ts`) collects shared boilerplate for ad-hoc VP8 walkthroughs and mouse-only studies: `serveStatic`, CSP-safe CSSOM pointer cue injection (`installPointerCue` / `buildPointerCueScript`), EBML `V_VP8` inspection (`inspectWebmCodec` / `assertVp8AndDecodable`), `createFixedPixelMouse` + `classifyDragMode` (pan/orbit drag counters per view), `verifyHtmlLinks`, and re-exports of `tests/e2e/browser-launch.ts`.
