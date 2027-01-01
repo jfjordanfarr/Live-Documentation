@@ -89,3 +89,7 @@ One can see and hear **when the way of working changed**: who led, who built, ho
 ## To do it again
 
 `get.sh` writes the log of a repository. `ask.py`, `across.py`, `weeks.py`, `person.py`, `which.py` and `job.py` print the tables above, each in about a minute. `stretches.py` chooses the clips, `clips.mts` plays them, `hear.py` listens, `choose.py` and `page.py` make the page. The paths in them are those of that night's scratch folder.
+
+## What the owner heard
+
+"I got 6 of 8 right on person versus agent and 1 of 6 right on which LLM was driving, which was interesting!" That is what the machine's table says too: a way of working can be heard, a model hardly.

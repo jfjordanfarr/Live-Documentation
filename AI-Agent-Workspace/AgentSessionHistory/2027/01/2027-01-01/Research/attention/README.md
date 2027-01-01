@@ -54,3 +54,7 @@ About ten marks of "it pulled me, and I liked it or not" on one whole piece woul
 **Found beside it:** both networks hear our string sections as an organ (0.48), and recorded sections playing the same chords as strings. The owner calls ours "Solid".
 
 The recordings of choirs and quartets are in the public domain (archive.org, Wikimedia Commons), the instruments CC0 (VCSL, VSCO 2). None is in the product, the page or this folder.
+
+## The owner's answers, January 1, 16:04 UTC
+
+"They are very very crazy and we'll probably need to do some musical tuning. The T3 code A and B at least have the cool 0:17-24 second roll of plucks. The 1:57 ripgrep song pulled me out immediatley attracting my attention." So neither of each pair was the better one: what pulled was how much there was. [What was counted and taken away](../fewer-sounds/README.md). The player for each connection, and anything like a choir, are not built.

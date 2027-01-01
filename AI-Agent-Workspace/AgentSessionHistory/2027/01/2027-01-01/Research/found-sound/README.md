@@ -45,3 +45,7 @@ A helper made a page to listen to, `dist/January-1/Found-sound.html` (9 MB, not 
 ## Where the sounds are from
 
 VCSL and VSCO 2 Community Edition by Versilian Studios, kalimbas by hollandm, nemaavla, cabled_mess and the FreePats project, marimba by stomachache, plucked violin by ldk1609, double bass by D. Smolken: all CC0. The reading: archive.org/details/life_of_a_philosopher_1909_librivox, public domain. NVDA's sounds are under GPL 2 and were used to listen to here only.
+
+## The owner's answers, January 1, 16:04 UTC
+
+"Every note a recording" was "simiar to "Today" but perhaps for a few moments ever-so-slightly nicer". The one voice was "craaaaaaaaaazy beyond any crazy thing I'd have our software do sonically". So the voice is dropped. Recordings in place of our twenty kilobytes of numbers are not worth two megabytes for a few moments.
