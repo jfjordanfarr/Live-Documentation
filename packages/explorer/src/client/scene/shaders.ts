@@ -36,6 +36,13 @@ export const outside = (colour: string, options: { lit?: boolean; alpha?: number
   fragmentShader: `uniform vec3 uColour, uSun; uniform float uAlpha, uGlare, uChange, uLit; varying vec3 vAt; varying vec3 vN; varying vec3 vLook; ${options.holes ? HOLES : ""}
     void main(){ vec3 c = uColour; ${options.lit ? "c *= .60 + .46 * max(0., dot(normalize(vN), uSun));" : ""} ${options.holes ? "float gap, frame, thick; holesAt(vAt, vN, normalize(vLook), gap, frame, thick); float light = gap * uLit * uChange, solid = 1. - gap; if (solid + light < .01) discard; solid = max(solid, 1e-4); c = (c * (solid - frame - thick) + c * .50 * frame + uColour * .82 * thick) / solid;" : ""} c = 1. - pow(1. - min(c, vec3(.999)), vec3(uGlare)); ${options.holes ? "c = mix(c, vec3(1., .78, .10), max(light / (solid + light), .5 * thick * uLit * uChange));" : ""} gl_FragColor = vec4(c, uAlpha${options.holes ? " * min(1., solid + light)" : ""});\n${OUT} }` });
 
+/** What a building keeps the light of a wide sky from, on the ground under it: dark below its middle, and by and by nothing past its rim. Half of it is as wide as the building. */
+export const shade = (colour: string, alpha: number, half: Vector3, soft: number, round: boolean): ShaderMaterial => new ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uColour: { value: new Color(colour) }, uAlpha: { value: alpha }, uHalf: { value: half }, uSoft: { value: soft }, uGlare: glare },
+  vertexShader: "varying vec2 vAt; void main(){ vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  fragmentShader: `uniform vec3 uColour, uHalf; uniform float uAlpha, uSoft, uGlare; varying vec2 vAt;
+    void main(){ ${round ? "float dark = smoothstep(uSoft, -uSoft, length(vAt) - uHalf.x);" : "vec2 part = smoothstep(vec2(uSoft), vec2(-uSoft), abs(vAt) - uHalf.xz); float dark = part.x * part.y;"} gl_FragColor = vec4(1. - pow(1. - min(uColour, vec3(.999)), vec3(uGlare)), uAlpha * dark);\n${OUT} }` });
+
 /** The inside of a building's walls, with the light that falls on them, and its windows. */
 export const walls = (light: unknown, half: Vector3, round: boolean, holes: Holes): ShaderMaterial => new ShaderMaterial({
   side: BackSide, transparent: true, uniforms: { uThrough: through, uLight: { value: light }, uHalf: { value: half }, uEye: eyeOpen, uDaylight: { value: new Vector3(1, 1, 1) }, uChange: change, uGold: { value: new Vector4() }, ...holes },
