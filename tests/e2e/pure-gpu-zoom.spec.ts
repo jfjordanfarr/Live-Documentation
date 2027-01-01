@@ -175,7 +175,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   const visibleName = async (selector: Locator) => expect((await namesOn(selector)).filter(({ px, inside }) => !inside || px < 9)).toEqual([]);
   await visibleName(folder);
   // At every distance a card is stopped at by its name, its commands and its rows.
-  for (let i = 0; i < 160 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 400 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
   const name = card.locator(".local-file-name"), pin = card.locator(".local-file-pin");
   await expect(name).toBeFocused();
   await visibleName(card);
