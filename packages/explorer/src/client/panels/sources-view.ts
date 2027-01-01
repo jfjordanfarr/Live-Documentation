@@ -728,9 +728,9 @@ type Later = Map<string, () => string>;
 /**
  * From so many names on a closed list is written when it is opened. In a system of 12,000 files they were 767,000 elements, for
  * which the page stood still for four seconds and stayed slow ever after (measured January 1, 2027). Below that all of it is
- * there at once, so that the browser's own search finds it.
+ * there at once, so that the browser's own search finds it: this repository's 29,000 elements cost a quarter of a second.
  */
-const LATER_FROM = 4_000;
+const LATER_FROM = 10_000;
 /** A list that opens: with what is in it, or with a sign where that is to be written later. */
 function openable(attributes: string, summary: string, inside: () => string, later: Later | null): string {
   if (!later) return `<details ${attributes}><summary>${summary}</summary>${inside()}</details>`;

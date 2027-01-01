@@ -1986,22 +1986,26 @@ body.force-graph-active #spatial-legend { display: block; }
 @property --text-subtle { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --state-selected { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @media (prefers-reduced-motion: no-preference) {
-    .frame-header, #view-scene, .pin-tray, .story-card, #name-line, body.scene-on :is(.perspective-controls, .history-scrubber, .small-panel) {
+    .frame-header, .frame-crumbs, .search-bar, .frame-actions, #view-scene, .pin-tray, .story-card, #name-line, body.scene-on :is(.perspective-controls, .history-scrubber, .small-panel, .local-help, .local-help-btn) {
         transition-property: --ground-page, --ground-deep, --ground-surface, --ground-raised, --ground-card, --ground-card-hover, --ground-control, --line-border, --line-interactive, --line-hover, --text-strong, --text-normal, --text-secondary, --text-muted, --text-subtle, --state-selected;
         transition-duration: 0.36s;
         transition-delay: 0.06s;
         transition-timing-function: ease-in-out;
     }
+    /* What lies in a bar has its colours from the bar. A button that answers the pointer with a transition of its own would come
+       after the bar by as much: white, on a bar that is black already. One with colours of its own turns as the bar does. */
+    body.light-turns :is(.frame-header, .perspective-controls, .history-scrubber, .small-panel, .pin-tray) :not(.frame-crumbs, .search-bar, .frame-actions, .knowledge-center-btn, .knowledge-center-btn *) { transition: none; }
+    body.light-turns .knowledge-center-btn, body.light-turns .knowledge-center-btn * { transition: background-color 0.36s ease-in-out 0.06s, border-color 0.36s ease-in-out 0.06s, color 0.36s ease-in-out 0.06s; }
 }
 /* Match shell chrome and floating pills to the bright daytime World Map using palette world.light tokens (zero hex literals),
    including while Knowledge Center is open so the header and bottom pills never flash dark over the light board. */
 html[data-world-sky="light"] body.world-active .frame-header,
 html[data-world-sky="light"] body.world-active #view-scene,
-html[data-world-sky="light"] body.world-active.scene-on .perspective-controls,
-html[data-world-sky="light"] body.world-active.scene-on .history-scrubber,
-html[data-world-sky="light"] body.world-active.scene-on .small-panel,
-html[data-world-sky="light"] body.world-active.scene-on .local-help,
-html[data-world-sky="light"] body.world-active.scene-on .local-help-btn,
+html[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .perspective-controls,
+html[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .history-scrubber,
+html[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .small-panel,
+html[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .local-help,
+html[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .local-help-btn,
 html[data-world-sky="light"] body.world-active .frame-crumbs,
 html[data-world-sky="light"] body.world-active .search-bar,
 html[data-world-sky="light"] body.world-active .frame-actions,
@@ -2053,11 +2057,11 @@ html[data-world-sky="light"] body.world-active #view-sources.sources-overlay {
    creating a custom-property cycle or touching light palettes like Paper. */
 html:not([data-ground="light"])[data-world-sky="light"] body.world-active .frame-header,
 html:not([data-ground="light"])[data-world-sky="light"] body.world-active #view-scene,
-html:not([data-ground="light"])[data-world-sky="light"] body.world-active.scene-on .perspective-controls,
-html:not([data-ground="light"])[data-world-sky="light"] body.world-active.scene-on .history-scrubber,
-html:not([data-ground="light"])[data-world-sky="light"] body.world-active.scene-on .small-panel,
-html:not([data-ground="light"])[data-world-sky="light"] body.world-active.scene-on .local-help,
-html:not([data-ground="light"])[data-world-sky="light"] body.world-active.scene-on .local-help-btn,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .perspective-controls,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .history-scrubber,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .small-panel,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .local-help,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active:is(.scene-on, .scene-coming) .local-help-btn,
 html:not([data-ground="light"])[data-world-sky="light"] body.world-active .frame-crumbs,
 html:not([data-ground="light"])[data-world-sky="light"] body.world-active .search-bar,
 html:not([data-ground="light"])[data-world-sky="light"] body.world-active .frame-actions,

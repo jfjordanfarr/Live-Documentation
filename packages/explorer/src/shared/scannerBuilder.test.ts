@@ -220,9 +220,13 @@ describe("buildScannerHtml", () => {
     expect(readOnlyHtml).not.toMatch(/<script\b[^>]*\bdata-grammar=/u);
     expect(readOnlyHtml).toContain('data-read-only-share="true"');
 
-    // Dramatically smaller than the Portable Workbench HTML (worker + 9 WASM blocks stripped: >3 MB saved, <50% of Workbench).
-    expect(readOnlyResult.sizeBytes).toBeLessThan(filledResult.sizeBytes - 3_000_000);
-    expect(readOnlyResult.sizeBytes).toBeLessThan(Math.floor(filledResult.sizeBytes * 0.5));
+    // Smaller than the scanning page by all of the worker and the nine grammars, written in base64: 3.7 MB. What share of a page that is hangs on how
+    // large the Explorer itself is, which both of them carry; until January 1, 2027 a half was asked for here.
+    const assets = resolveExplorerAssetsDir("test"), stripped = [path.join(assets, "scanner", "worker.js.gz"), ...(await fs.readdir(path.join(assets, "grammars"))).map((name) => path.join(assets, "grammars", name))];
+    const saved = (await Promise.all(stripped.map(async (file) => 4 * Math.ceil((await fs.stat(file)).size / 3)))).reduce((sum, size) => sum + size, 0);
+    expect(stripped).toHaveLength(10);
+    expect(saved).toBeGreaterThan(3_000_000);
+    expect(filledResult.sizeBytes - readOnlyResult.sizeBytes).toBeGreaterThanOrEqual(saved);
 
     // Strict CSP matching exact script SHA-256 hash (covering the inlined layout Blob Worker), zero WASM allowances, connect-src 'none'.
     const executable = extractExecutableScript(readOnlyHtml);

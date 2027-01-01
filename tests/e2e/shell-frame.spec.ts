@@ -116,8 +116,8 @@ test("the key holds appearance, the kinds shown and the legend, each under its h
   const dialog = page.getByRole("dialog", { name: "Key", exact: true });
   await expect(dialog).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  expect(await dialog.evaluate(panel => [...panel.children].map(part => part.id)), "the key's three parts, in order").toEqual(["frame-key-appearance", "frame-key-display", "frame-key-legend"]);
-  const headings = dialog.locator(".section-label");
+  expect(await dialog.evaluate(panel => [...panel.children].filter(part => !(part as HTMLElement).hidden).map(part => part.id)), "the key's three parts, in order: how the one scene is drawn is asked only there").toEqual(["frame-key-appearance", "frame-key-display", "frame-key-legend"]);
+  const headings = dialog.locator(".section-label").filter({ visible: true });
   await expect(headings).toHaveText(["Appearance", "Show", "Legend"]);
   for (const heading of await headings.all()) await expect(heading).toBeVisible();
   await expect(dialog.locator("#frame-key-appearance #tuning-palette")).toBeVisible();

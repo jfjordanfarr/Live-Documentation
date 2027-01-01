@@ -214,7 +214,8 @@ export function setActiveView(view: ViewName, perspective: LocalMapPerspective):
     document.body.classList.remove("force-graph-active");
   }
 
-  document.body.classList.toggle("world-active", view === "world");
+  // While the one scene is shown it says how light the page is: the maps behind it are made ready out of sight, and a panel that came in that moment began in the other light.
+  if (!document.body.classList.contains("scene-on")) document.body.classList.toggle("world-active", view === "world");
   document.body.classList.toggle("local-map-active", view === "map");
 
   // Toggle zoom-controls-active class for views that support our zoom buttons
