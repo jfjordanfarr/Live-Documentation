@@ -47,7 +47,12 @@ describe("an Oracle script", () => {
     };
     expect((await read(files, "one.tpb")).dependencies.filter(({ resolvedPath }) => !resolvedPath).map(({ specifier }) => specifier)).toEqual(["elsewhere.call_me", "gone_table"]);
   });
+  it("keeps a table that is called as a loop's row or a parameter is, and takes what a statement in a string is handed for no table", async () => {
+    const files = { "p.pkb": "create or replace package body p is\n  procedure save(invoice invoice%rowtype, a_owner varchar2) is\n  begin\n    insert into invoice values invoice;\n    for employee in (select id from employee) loop null; end loop;\n    execute immediate 'delete from t where owner = :1' || case when a_owner is null then '' else ' and 1 = 1' end using a_owner;\n    open c for 'select 1 from dual' using out a_owner;\n    merge into target t using fresh f on (t.id = f.id) when matched then update set t.a = f.a;\n  end;\nend;\n/\n" };
+    expect((await read(files, "p.pkb")).dependencies.map(({ specifier }) => specifier)).toEqual(["employee", "fresh", "invoice", "target"]);
+  });
   it("is known by what it says, also where it creates nothing", async () => {
+    expect((await read({ "a.sql": "insert into orders select * from dual;\ninsert into user_roles select 1 from dual;\ninsert into user_profiles select 2 from dual;\n" }, "a.sql")).dependencies.map(({ specifier }) => specifier), "a script may have Oracle's `dual` and a team's own tables").toEqual(["orders", "user_profiles", "user_roles"]);
     expect((await read({ "a.sql": "set serveroutput on\nselect table_name from user_tables;\nselect * from my_table;\n" }, "a.sql")).dependencies.map(({ specifier }) => specifier)).toEqual(["my_table"]);
     expect((await read({ "a.sql": "SELECT * FROM user_tables;\n" }, "a.sql")).dependencies.map(({ specifier }) => specifier), "such a name may be anybody's elsewhere").toEqual(["user_tables"]);
   });

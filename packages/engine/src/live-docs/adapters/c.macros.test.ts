@@ -22,6 +22,15 @@ describe("a C file full of macros", () => {
     ["a macro that ends by itself", "KHASH_MAP_INIT_STR(names, int)\nvoid f(void) { }", ["f"]],
     ["a comment in the middle of a macro", "#define FIELDS \\\n  /* public */ \\\n  void* data; \\\n  /* read-only */ \\\n  int type;\nvoid f(void) { }", ["f"]]
   ])("loses nothing to %s", async (_what, text, names) => { const { value, unread } = await read(text + AFTER); expect(unread).toEqual([]); expect(value.filter((name) => /^\w+$/u.test(name))).toEqual([...names, "after"]); });
+  it("leaves the types of a declaration beside it, which stand there by themselves", async () => {
+    const text = "int api_open(const char *, struct api_ctx **);\nstatic inline unsigned char *api_next(va_list ap) { return va_arg(ap, unsigned char *); }\nunsigned char *api_read(const char *,\n  unsigned long *, void *);\n";
+    const { value, unread } = await readC(text, false, (root) => root.descendantsOfType("parameter_list").map((node) => node!.text.replace(/\s+/gu, " ")));
+    expect(unread).toEqual([]); expect(value).toEqual(["(const char *, struct api_ctx **)", "(va_list ap)", "(const char *, unsigned long *, void *)"]);
+  });
+  it("takes no longer than a moment for a very long word beside what it cannot read", async () => {
+    const long = `const char *data = "${"ab12".repeat(15_000)}";\n`, begun = performance.now();
+    await read(`${long}void f(void) { int total HTS_UNUSED = 0; }\n${long}`); expect(performance.now() - begun).toBeLessThan(5000);
+  });
   it("leaves every place in a macro where it was, and a text that looks like a comment alone", () => {
     const text = "#define A \\\n  /* one */ x \\\n  \"/* two */\"\nint b; /* three */\n", made = withoutCommentsInMacros(text); expect(made).toHaveLength(text.length); expect(made).toBe("#define A \\\n            x \\\n  \"/* two */\"\nint b; /* three */\n");
   });

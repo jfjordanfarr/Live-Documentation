@@ -676,7 +676,7 @@ function documentTarget(written: string, from: DocumentPlace): LinkTarget | unde
   }
   // The map names the place where Sphinx looks first; the rule of left-out files is told of every place that was looked at.
   const way = wayTo(name, place.name, place.folder, from), shown = names.map((ending) => way + ending);
-  return namesAFile(shown[0]) ? { files: [], missing: { written: shown[0], looked: shown.join(" ") } } : undefined;
+  return namesAFile(shown[0]) ? { files: [], missing: { written: shown[0], looked: shown.join("\n") } } : undefined;
 }
 
 const SORTED = new WeakMap<WorkspaceFileIndex, string[]>();

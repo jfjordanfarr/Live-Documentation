@@ -199,6 +199,18 @@ describe("rustAdapter", () => {
     expect(edges((await analyze("old/src/inner.rs")).dependencies)).toEqual([["matcher/src/lib.rs", ["Match"]]]);
   });
 
+  it("names an outside crate at each file that uses it, where the root of an older crate declares it for all of them", async () => {
+    await write({
+      "old/Cargo.toml": '[package]\nname = "old"\nversion = "0.1.0"\n[dependencies]\nserde = "1"\nregex = "1"\n',
+      "old/src/lib.rs": "extern crate serde;\nextern crate regex as re;\nmod inner;\nmod plain;\nuse re::Regex;\npub fn a(r: Regex) {}\n",
+      "old/src/inner.rs": "use serde::Serialize;\nuse re::{Regex, Captures};\npub fn b() { Regex::new(\"\"); }\n",
+      "old/src/plain.rs": "pub fn c() { ::re::escape(\"\"); }\n"
+    });
+    expect(edges((await analyze("old/src/lib.rs")).dependencies)).toEqual([["old/src/inner.rs", []], ["old/src/plain.rs", []], ["regex", ["Regex"]], ["serde", []]]);
+    expect(edges((await analyze("old/src/inner.rs")).dependencies)).toEqual([["regex", ["Captures", "Regex"]], ["serde", ["Serialize"]]]);
+    expect(edges((await analyze("old/src/plain.rs")).dependencies)).toEqual([["regex", []]]);
+  });
+
   it("finds the crate at the head of a use that gives the item the crate's own name", async () => {
     await write({
       "find/Cargo.toml": '[package]\nname = "find"\nversion = "0.1.0"\nedition = "2021"\n',

@@ -98,7 +98,7 @@ const MOST = 24e6;
 /** Draws a scene into a canvas as somebody likes it. */
 export class Graphics {
   private own: Look; private asked: Wish = "auto"; /** At which share of the window's pixels the picture was drawn that one sees. */ drawn = 1;
-  /** How many pictures the one that one sees is put together of. */ together = 0;
+  /** How many pictures the one that one sees is put together of, and how many were drawn since something else was to be seen: each of those lies a part of a pixel elsewhere. */ together = 0; private since = 0;
   /** How much of a glow suits where one is: none on a board by day, whose ground would glow. */ glowing = 0;
   private chooser: Chooser; private readonly window = new Vector2(); private readonly sheet = new Scene(); private readonly eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>; private readonly passes: Record<"lay" | "bright" | "smaller" | "larger" | "keep", ShaderMaterial>;
   private picture: WebGLRenderTarget | null = null; private kept: WebGLRenderTarget | null = null; private halves: WebGLRenderTarget[] = [];
@@ -117,7 +117,7 @@ export class Graphics {
   /**
    *
    */
-  set wish(wish: Wish) { this.asked = wish; this.own = lookOf(wish, this.byProcessor); this.chooser = this.choose(); this.together = 0; this.let(); }
+  set wish(wish: Wish) { this.asked = wish; this.own = lookOf(wish, this.byProcessor); this.chooser = this.choose(); this.together = this.since = 0; this.let(); }
   /** What that comes to. */
   get look(): Readonly<Look> { return this.own; }
   /** The share at which a picture is drawn while it moves. */
@@ -148,9 +148,9 @@ export class Graphics {
    */
   draw(scene: Scene, camera: PerspectiveCamera, share: number, memory = 1): void {
     const { renderer, gl, clock, passes, own } = this, asks = clock && memory === 1 && this.answered() ? gl.createQuery() : null; if (asks) gl.beginQuery(clock!.TIME_ELAPSED_EXT, asks); if (share !== this.drawn) memory = 1; this.drawn = share; const auto = renderer.autoClear;
-    const picture = this.target(share), { x: outX, y: outY } = renderer.getDrawingBufferSize(this.window), width = Math.round(outX * share), height = Math.round(outY * share); this.together = memory > 1 ? this.together + 1 : 1; const many = this.together;
+    const picture = this.target(share), { x: outX, y: outY } = renderer.getDrawingBufferSize(this.window), width = Math.round(outX * share), height = Math.round(outY * share); this.together = memory > 1 ? Math.min(this.together + 1, memory) : 1; const many = this.since = memory > 1 ? this.since + 1 : 1;
     if (many > 1) { const [x, y] = aside(many - 1); camera.setViewOffset(width, height, x, y, width, height); } picture.viewport.set(0, 0, width, height); picture.scissor.set(0, 0, width, height); picture.scissorTest = width !== picture.width; renderer.autoClear = true; renderer.setRenderTarget(picture); renderer.render(scene, camera); if (many > 1) camera.clearViewOffset(); let shown = picture;
-    if (own.rest > 1) { this.kept ??= this.plain(picture.width, picture.height); const { kept } = this; passes.keep.uniforms.uPart.value = 1 / Math.min(many, memory); renderer.autoClear = false; this.run(passes.keep, picture, kept); if (many > 1) shown = kept; }
+    if (own.rest > 1) { this.kept ??= this.plain(picture.width, picture.height); const { kept } = this; passes.keep.uniforms.uPart.value = 1 / this.together; renderer.autoClear = false; this.run(passes.keep, picture, kept); if (many > 1) shown = kept; }
     const glow = own.glow * this.glowing; if (glow > 0.01) this.shine(shown, width, height);
     const { lay } = passes, { uniforms } = lay; (uniforms.uSize.value as Vector2).set(picture.width, picture.height); (uniforms.uDrawn.value as Vector2).set(width, height); (uniforms.uOut.value as Vector2).set(outX, outY); uniforms.uGlow.value = glow > 0.01 ? glow : 0; uniforms.uGlowing.value = this.halves[0]?.texture ?? null; renderer.autoClear = false; this.run(lay, shown, null); renderer.autoClear = auto;
     if (asks) { gl.endQuery(clock!.TIME_ELAPSED_EXT); this.query = asks; }

@@ -11,10 +11,10 @@ const NAMES: readonly (readonly [Exclude<Wish, Look>, string, string])[] = [["au
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, kind = "", text = ""): HTMLElementTagNameMap[K] => { const one = document.createElement(tag); one.className = kind; one.textContent = text; return one; };
 
 /** Fills a section of the key. `going` is null while no scene is shown, and the section is hidden then. */
-export function graphicsPanel(box: HTMLElement, going: () => Going | null, choose: (wish: Wish) => void): { sync(): void } {
+export function graphicsPanel(box: HTMLElement, going: () => Going | null, choose: (wish: Wish) => void): { sync(): void; dispose(): void } {
   const levels = element("div", "graphics-levels"), says = element("p", "graphics-says"), more = element("details"), rows = element("div"); levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Graphics"); more.append(element("summary", "", "Each by itself"), rows); box.append(levels, says, more); let shown = "";
   const buttons = NAMES.map(([wish, name, title]) => { const button = element("button", "graphics-level", name); button.type = "button"; button.title = title; button.onclick = () => { choose(wish); sync(); }; levels.append(button); return [wish, button] as const; });
-  const own = (change: Partial<Look>): void => { const now = going(); if (now) { choose({ ...lookOf(now.wish, now.byProcessor), ...change }); tell(); mark(); } };
+  const own = (change: Partial<Look>): void => { const now = going(); if (now) { choose({ ...lookOf(now.wish, now.byProcessor), ...change }); shown = ""; tell(); mark(); } };
   const slide = (name: string, value: number, from: number, to: number, step: number, say: (v: number) => string, put: (v: number) => void): void => { const row = element("label", "tuning-slider"), input = element("input"), out = element("output", "", say(value)); input.type = "range"; input.min = String(from); input.max = String(to); input.step = String(step); input.value = String(value); input.oninput = () => { out.textContent = say(Number(input.value)); put(Number(input.value)); }; row.append(element("span", "", name), input, out); rows.append(row); };
   const turn = (name: string, on: boolean, put: (on: boolean) => void): void => { const row = element("div", "frame-key-toggle-row"), button = element("button", "frame-switch"); button.type = "button"; button.setAttribute("role", "switch"); button.setAttribute("aria-label", name); button.setAttribute("aria-checked", String(on)); button.onclick = () => { const next = button.getAttribute("aria-checked") !== "true"; button.setAttribute("aria-checked", String(next)); put(next); }; row.append(element("span", "frame-key-toggle-label", name), button); rows.append(row); };
   const mark = (): void => { const now = going(); for (const [wish, button] of buttons) button.setAttribute("aria-pressed", String(now?.wish === wish)); };
@@ -26,5 +26,5 @@ export function graphicsPanel(box: HTMLElement, going: () => Going | null, choos
   };
   const sync = (): void => { const now = going(); box.hidden = !now; if (!now) return; mark(); tell(); const look = lookOf(now.wish, now.byProcessor), key = JSON.stringify(look); if (key !== shown && !rows.contains(document.activeElement)) { shown = key; draw(look); } };
   // How it goes is said anew twice a second, for as long as somebody can see it.
-  setInterval(() => { if (box.offsetParent) tell(); }, 500); return { sync };
+  const clock = setInterval(() => { if (box.offsetParent) tell(); }, 500); return { sync, dispose: () => clearInterval(clock) };
 }

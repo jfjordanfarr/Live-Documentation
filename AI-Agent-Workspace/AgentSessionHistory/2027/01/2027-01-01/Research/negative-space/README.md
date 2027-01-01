@@ -72,7 +72,7 @@ Nothing in the repository was changed. "Measured" means run today on your prepar
 
 **My own: nobody here noticed**
 - The people who translated NVDA, a program for blind users, are half its commits and absent from its song.
-- Playback's flashing has been marked "at risk, not tested" since November 18. I watched 72 s inside one NVDA building and no area flashed beyond the WCAG limit. That was at 7 pictures a second, so it proves little.
+- Playback's flashing has been marked "at risk, not tested" since November 18. I watched 72 s inside one NVDA building and no area flashed beyond the WCAG limit. That was at 7 pictures a second, so it proves little. [Measured properly](../flashing/README.md) later the same day.
 - The tool can't say who knows a file, whether tests really cover it, or whether it runs in production, and it doesn't tell users so.
 
 ## The owner's "why" and "counterfactual"

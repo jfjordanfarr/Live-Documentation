@@ -73,6 +73,11 @@ export interface CompiledGlob {
   segments: readonly CompiledSegment[];
 }
 
+/** A path as the pattern that means it and no other, whatever letters are in it: `app/[id]` is `app/[[]id]`. */
+export function globOf(relativePath: string): string {
+  return relativePath.replace(/[*?[{]/gu, "[$&]");
+}
+
 /**
  * Expands top-level and nested `{a,b}` brace groups in a glob pattern into alternative patterns.
  * An unclosed `{` or a `{...}` containing no comma is kept literally.
@@ -94,7 +99,8 @@ export function expandGlobBraces(pattern: string): string[] {
 
 function findBraceGroup(pattern: string): { start: number; end: number; parts: string[] } | undefined {
   for (let i = 0; i < pattern.length; i += 1) {
-    if (pattern[i] !== "{") continue;
+    // `[{]` is the brace itself ({@link globOf}).
+    if (pattern[i] !== "{" || pattern[i - 1] === "[" && pattern[i + 1] === "]") continue;
     let depth = 0;
     const parts: string[] = [];
     let partStart = i + 1;

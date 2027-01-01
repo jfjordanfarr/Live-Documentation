@@ -4113,7 +4113,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           id: "scanner-provenance-chip",
           class: "scanner-bar-provenance scanner-bar-provenance--compact",
           "data-provenance": "read-only",
-          title: `${folderLabel} (${countLabel(fileCount, "file")}) \u2014 ${TRUST_SAVED_DATA_ONLY}`
+          title: `${PROVENANCE_READ_ONLY}: ${folderLabel} (${countLabel(fileCount, "file")}) \u2014 ${TRUST_SAVED_DATA_ONLY}`
         },
         svgIcon("file"),
         el("span", { text: PROVENANCE_READ_ONLY })

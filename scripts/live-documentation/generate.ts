@@ -39,6 +39,7 @@ import { bundledAssetsDir, isBundledCli } from "@live-documentation/engine/tooli
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 import { createFileHostLeaveOutSource, createLeaveOutSession, leftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
 import { assertNoSymlinkWithin, linksNotFollowed, NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
+import { globOf } from "@live-documentation/engine/tooling/workspaceWalk";
 import { generateLiveDocs, type LiveDocGeneratorResult } from "@live-documentation/generator/generator";
 import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
@@ -198,19 +199,18 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 /**
- * A folder is no pattern: `scan .` and `scan src` mean what is in it. Taken as patterns they matched nothing, and until
- * January 1, 2027 an empty scan was written and called a success.
+ * What is named on the command line, as patterns. A folder is none: `scan .` and `scan src` mean what is in it, and taken as
+ * patterns they matched nothing. Until January 1, 2027 an empty scan was written then and called a success. A name that is
+ * there is meant as it is written, be it `app/(shop)/[id]`.
  */
-async function foldersAmong(globs: readonly string[], workspaceRoot: string): Promise<{ globs: string[]; folders: string[] }> {
-  const rest: string[] = [], folders: string[] = [];
-  for (const glob of globs) {
-    const named = path.resolve(invocationFolder(), glob);
-    if (!(await fs.stat(named).then((found) => found.isDirectory(), () => false))) { rest.push(glob); continue; }
-    const inside = path.relative(workspaceRoot, named).split(path.sep).join("/");
-    if (inside === ".." || inside.startsWith("../") || path.isAbsolute(inside)) throw new UsageError(`${glob} is a folder outside ${workspaceRoot}. To scan it: --workspace ${glob}`);
-    if (inside !== "") folders.push(`${inside}/**`);
-  }
-  return { globs: rest, folders };
+async function patternsOf(named: readonly string[], workspaceRoot: string): Promise<string[]> {
+  return Promise.all(named.map(async (one) => {
+    const absolute = path.resolve(invocationFolder(), one), found = await fs.stat(absolute).catch(() => undefined);
+    if (!found) return one;
+    const inside = path.relative(workspaceRoot, absolute).split(path.sep).join("/"), isFolder = found.isDirectory();
+    if (inside === ".." || inside.startsWith("../") || path.isAbsolute(inside)) throw new UsageError(isFolder ? `${one} is a folder outside ${workspaceRoot}. To scan it: --workspace ${one}` : `${one} is a file outside ${workspaceRoot}.`);
+    return isFolder ? `${inside && `${globOf(inside)}/`}**/*` : globOf(inside);
+  }));
 }
 
 function usage(): string {
@@ -347,9 +347,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     configInput.root = args.root;
   }
 
-  const { globs, folders } = await foldersAmong(args.globs, workspaceRoot);
-  if (globs.length > 0) {
-    configInput.glob = globs;
+  if (args.globs.length > 0) {
+    configInput.glob = await patternsOf(args.globs, workspaceRoot);
   }
 
   const normalizedConfig: LiveDocumentationConfig = normalizeLiveDocumentationConfig({
@@ -399,7 +398,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     }
   }
 
-  const includePatterns = [...args.include, ...folders]
+  const includePatterns = args.include
     .map((entry) => entry.trim())
     .filter(Boolean)
     .map((pattern) => {

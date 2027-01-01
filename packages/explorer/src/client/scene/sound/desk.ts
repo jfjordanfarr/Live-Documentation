@@ -34,8 +34,8 @@ export class Desk {
   private reach: Reach = REACH; private hidden: readonly Voice[] = [];
   /** `turned` is told what changed: whether the tuning has to be found anew, only the time, or only how it sounds. */
   constructor(private readonly box: HTMLElement, /** Whether there are changes to be heard, or only the air. */ private readonly plays: boolean, private readonly bySize: boolean, private readonly turned: (what: "tuning" | "time" | "sound") => void, /** Lets a voice be heard by itself, or the air. */ private readonly hear: (what: Voice | "air") => void, /** Saves its notes for a music program. */ private readonly keep: () => void) { try { this.kept = (JSON.parse(localStorage.getItem(KEEP) ?? "[]") as typeof this.kept).map(one => ({ ...one, settings: settingsOf(one.settings) })); } catch { this.kept = []; } try { this.reach = reachOf(JSON.parse(localStorage.getItem(SPEAKERS) ?? "{}") as Partial<Reach>); } catch { /* All of it then. */ } this.draw(); }
-  /** How it is to sound: as it was tuned, in the range whoever listens has, and without the kinds that are hidden. */
-  get heard(): Voicing { const { settings, reach, hidden } = this, voices = { ...settings.voices }; for (const kind of hidden) voices[kind] = { ...voices[kind], loud: 0 }; return { ...settings, voices, reach }; }
+  /** How it is to sound: as it was tuned, in the range whoever listens has, and without the kinds that are hidden. It is a copy, so that who plays can tell a later one from it. */
+  get heard(): Voicing { const { settings, reach, hidden } = this, own = copyOf(settings); for (const kind of hidden) own.voices[kind].loud = 0; return { ...own, reach }; }
   /** These voices are silent for as long as their files are hidden. */
   hide(voices: readonly Voice[]): void { this.hidden = voices; this.draw(); }
   /** Another range; it is no step to undo, since nothing of the tuning changes. */

@@ -98,7 +98,7 @@ The second gain is small and not very specific: favouring the wrong files gave 0
 - **A note is no longer softened because it was heard a moment ago.** The owner had asked for the opposite the same day: a file's "velocity should relate to its degree of change". The gain in the sum is small, and whether repetition tires a listener is for the owner to hear.
 - **Not built:** other limits for figures, a form for rituals, motifs between different files over days and weeks.
 
-To hear: `dist/January-1/Echoes/`, before and after, for ripgrep at years and T3 Code at weeks.
+To hear: `dist/January-1/Songs/`, 3 to 6: ripgrep at years and T3 Code at weeks, before and as they are now, with the loudness of strings and packages changed as well.
 
 ![How much more often work returns to the same files than chance gives, by distance](falls-off.jpg)
 

@@ -105,7 +105,7 @@ export interface OpenScene {
   /** Whether one stays above the 2D maps. */
   above(): boolean;
   /** Goes to a file, a folder or a building, or with nothing named to the whole board; and to a day. */
-  goTo(path: string | null, eye?: Glance): boolean; /** Has just these pressed on the board, and the last of them open. */ keep(names: readonly string[]): void; toDay(day: string | undefined): void;
+  goTo(path: string | null, eye?: Glance): boolean; /** Has just these pressed on the board, and the last of them open; and goes to them, unless one is to stay where one is. */ keep(names: readonly string[], still?: boolean): void; toDay(day: string | undefined): void;
   /** Which file the 2D map is at now, while one is in it. */
   at(path: string): void;
   /** Out of the 2D map. */
@@ -1249,16 +1249,16 @@ function enter(system: System): void { if (!system.root) return; hold(null); fly
  * Keeps a building or a part of the board: its ways stay drawn, its panel says what it is, and all that is one step from it is
  * before one. The same press again, while the panel is open, lets go of it.
  */
-function keep(what: System | (typeof parts)[number]): void {
+function keep(what: System | (typeof parts)[number], still = false): void {
   const part = "region" in what, subject = part ? partly(what) : just(what), open = part ? grasped?.part === what : grasped?.system === what, was: Stand = { at: eye.at.clone(), span: eye.span, turn: eye.turn, lift: eye.lift }, first = !trail.length && !inBuilding(), next = pressOn(trail, subject, open);
   trail = next.trail; grasp(next.open ? part ? { part: what } : { system: what } : null); if (!next.open) { if (!trail.length) goBack(); return; }
-  if (first) stoodBefore = was; page.pressed(part ? { name: what.region.name, kind: "system", go: () => { if (grasped?.part !== what) keep(what); } } : { name: what.name, ...(what.kind ? { home: what.kind } : {}), kind: "system", go: () => { if (grasped?.system !== what) keep(what); } });
-  const to = beforeHops(subject), ratio = to.span / eye.span; if (inBuilding() || ratio > 1.15 || ratio < 0.8 || to.at.distanceTo(eye.at) > 0.05 * to.span) fly(to, undefined, null);
+  if (first && !still) stoodBefore = was; page.pressed(part ? { name: what.region.name, kind: "system", go: () => { if (grasped?.part !== what) keep(what); } } : { name: what.name, ...(what.kind ? { home: what.kind } : {}), kind: "system", go: () => { if (grasped?.system !== what) keep(what); } });
+  if (still) return; const to = beforeHops(subject), ratio = to.span / eye.span; if (inBuilding() || ratio > 1.15 || ratio < 0.8 || to.at.distanceTo(eye.at) > 0.05 * to.span) fly(to, undefined, null);
 }
-/** Has just these pressed, by their names, and the last of them open: as a link says it, or as it was before the scene made way for another. */
-function keepAll(names: readonly string[]): void {
+/** Has just these pressed, by their names, and the last of them open: as a link says it, or as it was before the scene made way for another. `still`: one stands where one is to stand already. */
+function keepAll(names: readonly string[], still = false): void {
   const all = names.flatMap(name => systems.find(each => each.name === name) ?? heedOf.get(name) ?? []), last = all.at(-1); trail = all.map(each => "region" in each ? partly(each) : just(each)); stoodBefore = null; if (grasped?.system || grasped?.part || held) hold(null); if (!last) { tellPage(); wake(); return; }
-  trail = trail.slice(0, -1); keep(last);
+  trail = trail.slice(0, -1); keep(last, still);
 }
 /** Back to where one stood before the first press. */
 function goBack(): void { const to = stoodBefore; stoodBefore = null; if (to && !inBuilding()) fly(to, undefined, null); }
@@ -1565,7 +1565,9 @@ const slices: number[][] = slicesOf(data, piece);
 const houseOf = (i: number): number => { const file = fileOf(i); return file ? systems.indexOf(file.folder.system) : -1; }, houseBy = Int16Array.from({ length: (data.paths ?? data.files).length }, (_, i) => houseOf(i));
 /** How long the whole may take, in seconds: every change by itself where nothing is said. */
 let speed: Speed | undefined;
-let chapters: Written["chapters"] = [], written: Piece | null = null, asked = 0, waits: { id: number; done: () => void } | null = null; let tuner: Worker | null = null;
+let chapters: Written["chapters"] = [], written: Piece | null = null, asked = 0, waits: { id: number; done: (answered: boolean) => void } | null = null; let tuner: Worker | null = null;
+/** What somebody has asked for before the piece was written: that it plays, and that it is saved, and as what. */
+const wished: Record<"play" | "MP3" | "MIDI", boolean> = { play: false, MP3: false, MIDI: false };
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" }));
 /** All there is to hear, put together when it is first asked for. */
 let matter: Matter | null = null; const allToHear = (): Matter => matter ??= matterOf(data);
@@ -1575,18 +1577,18 @@ const linksNow = new Map<number, { from: File; at: number }>();
 function drawLink([i, j]: readonly [from: number, to: number], long: number): void { const from = fileOf(i), to = fileOf(j); if (!from || !to) return; const a = from.folder.system, b = to.folder.system, now = performance.now(); if (a === b) linksNow.set(pairOf(from.index, to.index), { from, at: now }); else for (const key of [`${a.name}\0${b.name}`, `${b.name}\0${a.name}`]) waysHeard.set(key, now + 1000 * Math.max(0.7, long)); }
 /** Who tunes and writes, beside the page. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker {
-  if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(); waits = null; } if (tuner) return tuner;
-  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); done(); };
+  if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(false); waits = null; } if (tuner) return tuner;
+  tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, speed: own, lengths: all, chapters: parts } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; speed = own; chapters = parts; desk.told(answer); lengths = all; sayTime(); const plays = wished.play && !playing; if (plays) startPlaying(); done(!plays); for (const as of ["MP3", "MIDI"] as const) if (wished[as]) { wished[as] = false; keepSong(as); } };
   tuner.postMessage({ matter: allToHear() }); return tuner;
 }
-/** Has the piece written as it is wanted now: with other notes, or only told otherwise. */
-function tuneNow(retune = true): Promise<void> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, ...(speed ? { speed } : {}), retune } satisfies Wanted }); }); }
+/** Has the piece written as it is wanted now: with other notes, or only told otherwise. False where something else was wanted before it was there, or where it plays already as it is now. */
+function tuneNow(retune = true): Promise<boolean> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, ...(speed ? { speed } : {}), retune } satisfies Wanted }); }); }
 /** Which kinds are wanted, as one word. */
 const kindsNow = (): string => Object.keys(VOICE_OF).filter(kind => given.kinds?.(kind) ?? true).join(); let kindsShown = kindsNow();
 const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); }, () => keepSong("MIDI"));
-/** Saves the whole of it as it is written now, in the voices it has; a second press while that is under way lets it go. Nothing of what plays is touched. */
+/** Saves the whole of it as it is written now, in the voices it has, or as soon as it is written; a second press before it is done lets it go. Nothing of what plays is touched. */
 const keeper = new Keeper(share => bar?.kept(share));
-function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed) { void tuneNow().then(() => { if (!gone && written) keepSong(as); }); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
+function keepSong(as: "MP3" | "MIDI"): void { if (as === "MP3" && keeper.busy) { keeper.stop(); return; } if (!written || !speed) { wished[as] = as === "MIDI" || !wished[as]; if (as === "MP3") bar?.kept(wished[as] ? 0 : null); if (!waits) void tuneNow(); return; } const song = songOf(data, allToHear(), { piece: written, speed, chapters }, desk.heard); if (as === "MP3") keeper.sound(song); else keeper.notes(song); }
 /** Silences the voices of the kinds that are hidden. */
 function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
 if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
@@ -1676,14 +1678,14 @@ function toSlice(k: number, played = false): void {
   slice = k; if (data.days) { const began = performance.now(); goToDay(k, played); took = performance.now() - began; } sayTime(); if (!played) tellPage();
 }
 function stopPlaying(): void {
-  if (!playing) return; player?.stop(); player = null; playing = null; awaited.clear(); struck.clear(); if (data.days) markDay(today); else { showsChange = false; changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; } stage.classList.toggle("changing", showsChange); saying = -1; sayTime(); coming = Boolean(data.days); wake(false);
+  wished.play = false; if (!playing) return; player?.stop(); player = null; playing = null; awaited.clear(); struck.clear(); if (data.days) markDay(today); else { showsChange = false; changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; } stage.classList.toggle("changing", showsChange); saying = -1; sayTime(); coming = Boolean(data.days); wake(false);
 }
 function startPlaying(): void {
-  if (!written) { void tuneNow().then(startPlaying); return; } const last = slices.length - 1, from = slice >= last ? 0 : slice, at = from ? written.slices[from] : 0, { score, told } = written; stopPlaying();
+  if (!written) { wished.play = true; if (!waits) void tuneNow(); return; } const last = slices.length - 1, from = slice >= last ? 0 : slice, at = from ? written.slices[from] : 0, { score, told } = written; stopPlaying();
   playing = { piece: written, zero: performance.now() - 1000 * (at - LEAD), note: firstFrom(score.notes, one => one.at, at), ring: firstFrom(score.rings, one => one.at, at), slice: from, told: firstFrom(told, one => one.at, at) }; if (sound) { void (sound.context as AudioContext).resume(); const own = playing; own.zero = Infinity; player = sound.play(score, at, file => houseBy[file], soon => { own.zero = performance.now() + 1000 * (soon - at); wake(false); }); }
   pluck.value = 1; showsChange = true; changed.clear(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; countChanged(); stage.classList.add("changing"); sayTime(); wake();
 }
-function again(): void { if (playing) startPlaying(); }
+function again(answered: boolean): void { if (answered && playing) startPlaying(); }
 if (bar) {
   if (!data.days) { changed.clear(); countChanged(); }
   // One stands where the whole of it will have room, on whichever day one begins.
@@ -1789,9 +1791,9 @@ build(); if (data.days) goToDay(data.days.length - 1); else { if (!files.every(w
 const ready = (async (): Promise<void> => {
   if (folders[0]) bake(folders[0]); lightUp(60); await graphics.ready(scene, camera); if (gone) return;
   const all: Mesh[] = []; scene.traverse(each => { if (each instanceof Mesh) all.push(each as Mesh); }); const was = all.map(each => each.visible); for (const each of all) { each.visible = true; each.frustumCulled = false; } graphics.draw(scene, camera, 1); all.forEach((each, i) => { each.visible = was[i]; });
-  warm = true; last = performance.now(); step(last); if (arrives) setTimeout(() => { arrives = false; if (!gone && !flight && !drag && !zoom && !lookFor(given.from!, given.eye)) leave(); }, 420); else if (given.down && held && maps(held)) goTo(held); if (given.kept?.length && !held && !inBuilding()) keepAll(given.kept);
+  warm = true; last = performance.now(); step(last); if (arrives) setTimeout(() => { arrives = false; if (!gone && !flight && !drag && !zoom && !lookFor(given.from!, given.eye)) leave(); }, 420); else if (given.down && held && maps(held)) goTo(held); /* One who looks from where somebody else stood stays there. */ if (given.kept?.length && !held && !inBuilding()) keepAll(given.kept, Boolean(given.eye));
   // The tune is found beside the page while somebody looks about, so that it is there when it is asked for.
-  if (piece.length) setTimeout(() => { if (!gone && !written) void tuneNow(); }, 1500);
+  if (piece.length) setTimeout(() => { if (!gone && !written && !waits) void tuneNow(); }, 1500);
 })();
 if (given.sound) hearIt(true);
 { const come = given.toward === undefined ? undefined : systems.find(({ name }) => name === given.toward); if (come) setTimeout(() => { if (!gone) fly(around(come)); }, 900); }

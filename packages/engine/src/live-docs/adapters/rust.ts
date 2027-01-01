@@ -988,8 +988,8 @@ function resolvePath(segments: string[], from: Module, table: ModuleTable, seen 
     if (found) {
       modules.push(...found.modules);
       if (found.item) return { modules, item: found.item };
-      // What follows the name is in a crate the workspace does not hold. The declaration that brought the name here lists it.
-      if (found.external) return { modules };
+      // What follows the name is in a crate the workspace does not hold, whether this file or the crate's root brought the name here.
+      if (found.external) return { modules, external: found.external };
       current = modules[modules.length - 1];
       index = 1;
     } else if (table.libraries.has(head)) {

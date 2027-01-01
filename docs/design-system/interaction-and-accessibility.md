@@ -561,7 +561,7 @@ How each was judged: **code** means read from the source here, which can show a 
 | 1.3.4 Orientation | AA | Meets (code) | Nothing locks orientation; `tests/e2e/inspection.spec.ts:295` opens the reader at 390×844 and 844×390. |
 | 1.3.5 Identify Input Purpose | AA | Not applicable | No field asks for personal data. |
 | 1.4.1 Use of Color | A | Partly | A square offers and a circle uses even when motion stops. The panel and path strip name the ends. Other cues, including marks on 3D files, need separate checks. |
-| 1.4.2 Audio Control | A | Not applicable | |
+| 1.4.2 Audio Control | A | Meets (code) | Nothing sounds before Sound is pressed, and the same button stops it; the desk has its loudness ("makes no sound before it is asked to" in `tests/e2e/one-scene-3d.spec.ts`). |
 | 1.4.3 Contrast (Minimum) | AA | Partly tested | `palette.test.ts` checks specified text and background pairs against 4.5:1 across seven palettes. `tests/e2e/contrast.ts` samples rendered text. Legacy muted text on hover and control fills has measured 4.34:1 and 4.11:1. |
 | 1.4.4 Resize Text | AA | Not tested | Text at 200% zoom has not been tried. |
 | 1.4.5 Images of Text | AA | Meets (code) | All text is text; 3D names are DOM buttons. |
@@ -574,7 +574,7 @@ How each was judged: **code** means read from the source here, which can show a 
 | 2.1.4 Character Key Shortcuts | A | Meets (tested) | World Map, 2D (`#view-map`), and 3D (`#graph-svg`) single-letter shortcuts act only while focus is inside the map canvas and never in fields or with Ctrl/⌘/Alt held (`views/worldMap/controller.ts:1771-1799`, `views/localView/controller.ts`, `views/forceGraphView.ts`; 4.2). |
 | 2.2.1 Timing Adjustable | A | Not applicable | No time limits. |
 | 2.2.2 Pause, Stop, Hide | A | **Fails** (code) | Moving dashes on scanned World Map connections continue while **Show connections** is on (or while a piece is pinned). Reduced motion stops them. There is no pause control on the board. History playback has Pause. |
-| 2.3.1 Three Flashes or Below Threshold | A | Not tested; at risk | History playback runs at up to 10 steps a second (`shared/template.html`), lighting changed files in solar gold against a dimmed scene. Whether the lit area crosses the flash threshold needs measuring. |
+| 2.3.1 Three Flashes or Below Threshold | A | Partly tested | In the one scene, 45 seconds each of three histories at their fastest: at most 1.1% of any piece of 341 by 256 points flashed more than three times in a second, where 25% is the limit ([measured 2027-01-01](../../AI-Agent-Workspace/AgentSessionHistory/2027/01/2027-01-01/Research/flashing/README.md)). The playback in the World Map, 2D and 3D, at up to 10 steps a second (`shared/template.html`), is not measured. |
 | 2.4.1 Bypass Blocks | A | Meets (tested) | Since 2026-11-19 a skip link, "Skip to the map", is the first stop of the keyboard, and `main`, `navigation` and `search` are landmarks (`tests/e2e/shell-accessibility.spec.ts`). |
 | 2.4.2 Page Titled | A | Meets (code) | "Live Documentation"; it does not change with the view or subject. |
 | 2.4.3 Focus Order | A | Meets (tested in 2D) | `tests/e2e/local-map-keyboard.spec.ts`; 4.4. |

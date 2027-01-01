@@ -458,12 +458,12 @@ export function withholdLeftOutPaths(
     return { ...symbol, typeReferences: nextRefs };
   });
   // A notice that names a path no dependency carries (a load that names no file, a reference's HintPath) is looked at
-  // too, by each word of its path's text: since 2026-12-04 a notice is written into the doc, and a path left out is
+  // too, whole, by each line and by each word of its path's text (a name may hold a space, and one line stands for one file): since 2026-12-04 a notice is written into the doc, and a path left out is
   // never named there (the review of that day found two). It is counted as a connection to a file left out instead.
   const specifiers = [...withheld.values()].flatMap((entries) => entries.map((entry) => entry.specifier));
   const named = (notice: SourceNotice): boolean => specifiers.some((specifier) => notice.subject.includes(specifier));
   const leadsLeftOut = (notice: SourceNotice): boolean =>
-    notice.path !== undefined && [notice.path, ...notice.path.split(/[\s"'`(),;|]+/u)].some((written) => written !== "" && mightNameLeftOut(written, sourcePath, isLeftOut, fileContext));
+    notice.path !== undefined && [...new Set([notice.path, ...notice.path.split("\n"), ...notice.path.split(/[\s"'`(),;|]+/u)])].some((written) => written !== "" && mightNameLeftOut(written, sourcePath, isLeftOut, fileContext));
   const withheldNotices = (analysis.notices ?? []).filter((notice) => !named(notice) && leadsLeftOut(notice));
   if (withheld.size === 0 && withheldNotices.length === 0 && !symbolsChanged) return analysis;
 

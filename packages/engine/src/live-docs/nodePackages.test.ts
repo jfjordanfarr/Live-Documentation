@@ -76,7 +76,8 @@ describe("an import by the name of a package of the same repository", () => {
     expect(await ask("@x/mode/dist/cjs/parser.js", "index.js")).toBe("module/mode/src/parser.ts");
     expect(await ask("@x/grammar", "index.js")).toBe("module/grammar/package.json");
     // What it says it does not offer, and a package that says nothing of what it offers.
-    for (const name of ["@x/grammar/none", "@x/grammar/other", "bare"]) expect(await ask(name, "index.js"), name).toBeUndefined();
+    // So is a file that is not there under one that says only what it is as a whole.
+    for (const name of ["@x/grammar/none", "@x/grammar/other", "bare", "@x/mode/src/removed"]) expect(await ask(name, "index.js"), name).toBeUndefined();
   });
 
   it("follows a folder a manifest names by its path, a package's own name and its private names, with no workspace at all", async () => {
