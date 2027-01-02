@@ -21,3 +21,14 @@ While it moves it is drawn at some 40% of the pixels each way; at rest it become
 
 
 **The owner, January 1, 16:04 UTC:** "Surprisingly good! Way better than I expected!" It is not in the product yet. What is to be settled first: the two pages that draw this way, on a real office machine without a graphics card.
+
+## Where the owner would open it, January 2, 02:14 UTC
+
+[In their words](../../2027-01-01.1.md#owner--2027-01-02-0214-utc), three places at work, and a fourth fact:
+
+- **The machine they develop on**, a virtual one: 8 GB of memory, "very often nearly all of it … taken up by other programs", no graphics card, few cores. "True potato machines." They would open our public site there, and trust it enough to.
+- **The laptop round it**, with "a graphics card of some modest kind". The map they made by hand at work, one HTML file, "runs excellently" there, sent through Teams or from a shared folder, and poorly on the virtual machine.
+- **Colleagues' machines**, which open that file the same way.
+- **Their browser asks for less motion by default.** They had to give their own map a button that overrides it, to see the camera travel again.
+
+**What that means for us**, read in the code and not tried: we follow the browser's wish everywhere and offer no way to override it. With it set, a flight in the scene takes a thousandth of a second (`scene.ts`, `fly`), so on that machine our map would jump from place to place. It needs a button, as theirs did. We found no measure of what a page needs of memory; that and the two pages that draw without WebGL are the first things to measure before anybody is asked to try them there.

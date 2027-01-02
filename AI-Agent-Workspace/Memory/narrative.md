@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through January 1, 2027. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_To January 2, 2027. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -186,7 +186,7 @@ Fresh readers [audited the release](../AgentSessionHistory/2026/12/2026-12-18/Re
 
 On December 19 a release candidate passed everything. Then the owner pinned two files: [*“This feels like nightmare fuel!”*](../AgentSessionHistory/2026/12/2026-12-19/2026-12-19.1.record.md#turn-3-2026-12-19t162110981z) They opened December 22 with one agent of the next model.
 
-The agent first built the wish of December 18: a pin leaves only what it touches. Then two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md).
+Two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md).
 
 Both agents judged wires joined into roads clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
@@ -212,13 +212,15 @@ The owner's complaint was a room cut off from its world. So the way was tried in
 
 ### Other people's software, and a listener who knows the trade (December 31, 2026 and January 1, 2027)
 
-The trial went into the product overnight. Its board played every building at once: [“Astounding.”](../AgentSessionHistory/2026/12/2026-12-31/2026-12-31.1.md#owner--2026-12-31-0342-utc) By day seventeen programs of other people became maps with their whole past, and [each found a fault of ours](../AgentSessionHistory/2026/12/2026-12-31/Research/many-languages/README.md). In the evening its instruments were measured from real ones; the owner said of each what was wrong, and [nearly every word could be measured](../AgentSessionHistory/2027/01/2027-01-01/Research/instruments/README.md). Then a fresh reader of December found that the scene had [lost seven ways of the hand](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md), the owner's favourite among them; no picture had shown it. By night a history could be saved as [a song](../AgentSessionHistory/2027/01/2027-01-01/Research/song/README.md), two models of other families said [what was wrong with our prose](../AgentSessionHistory/2027/01/2027-01-01/Research/readmes/README.md), and a question to a saved map showed [ripgrep's own library with no connections](../AgentSessionHistory/2027/01/2027-01-01/Research/packages/README.md). ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-31.1.SUMMARIZED.md).)
+The trial went into the product overnight. It played every building at once: [“Astounding.”](../AgentSessionHistory/2026/12/2026-12-31/2026-12-31.1.md#owner--2026-12-31-0342-utc) By day seventeen programs of other people became maps, and [each found our faults](../AgentSessionHistory/2026/12/2026-12-31/Research/many-languages/README.md). That evening its instruments were measured from real ones. A fresh reader of December found the scene had [lost seven ways of the hand](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md), the owner's favourite among them. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-31.1.SUMMARIZED.md).)
+
+On January 1 the sound had been measured at every step, and the owner “[reasonably overwhelmed](../AgentSessionHistory/2027/01/2027-01-01/2027-01-01.1.md#owner--2027-01-01-1604-utc--sent-after-interrupting-claude)”. By evening files carried the song, and [a tune that somebody commits](../AgentSessionHistory/2027/01/2027-01-01/Research/committed-tune/README.md) came back out of it. December 31's plain sines still won “handily”. A count told [why](../AgentSessionHistory/2027/01/2027-01-01/Research/fewer-sounds/README.md#the-owners-answers-january-2-0214-utc): how hard each note begins. The scene was chosen to replace the old maps. ([Summary](../AgentSessionHistory/2027/01/Summarized/2027-01-01.1.SUMMARIZED.md).)
 
 ## Harnesses and models
 
 See [collaboration.md](evidence/collaboration.md) for lessons by model.
 
-| When | Harness | Models & subagents (as transcripts record) |
+| When | Harness | Models & subagents |
 | --- | --- | --- |
 | 2025-10-16 to 2026-04-01 | GitHub Copilot Chat (Linux from 2026-02-03) | [Haiku 4.5 (10-17)](../AgentSessionHistory/2025/10/2025-10-17/2025-10-17.md#L81); GPT-5 / 5.1-Codex (10-24–12-02); Opus 4.5 (12-04–12-19); GPT-5.2 (12-11); Gemini 3 Flash (12-18); GPT 5.3-Codex → Opus 4.6 (02-15); unnamed Jan/Mar/Apr |
 | 2025-11-19 to 11-20 | Antigravity (beside Copilot) | Gemini 3; owner turns + action stubs only |
@@ -241,4 +243,4 @@ See [collaboration.md](evidence/collaboration.md) for lessons by model.
 
 **Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers from Git and exports; Copilot’s omit patches and most output, Antigravity’s of Nov 2025 agent prose. This narrative replaced earlier summaries and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md).
 
-**Condensed** on [Nov 19, 2026](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) from 36 chapters to eleven, [mended](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) after a playtest, and checked against Git on [Dec 13–15](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5). Keep turning points here, evidence in chapters, and daily detail in summaries.
+**Condensed** on [Nov 19, 2026](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) from 36 chapters to eleven, [mended](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) after a playtest, and checked against Git on [Dec 13–15](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5). Turning points here, evidence in chapters, daily detail in summaries.
