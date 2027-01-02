@@ -764,7 +764,7 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     const data = JSON.parse(fs.readFileSync(path.join(built.output, "explorer-data.json"), "utf8")) as { bundledMarkdown?: Record<string, string> };
     expect(Object.keys(data.bundledMarkdown ?? {})).toEqual(["docs/kept.md"]);
     expect(everyByteUnder(built.output)).not.toContain("LATER_ENV_SECRET_ZZ91");
-  }, 60_000);
+  });
 
   it("refuses an absolute config root and non-string config fields without creating directories outside the workspace", () => {
     const made = folder();
@@ -877,7 +877,7 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
     expect(run.status, output).toBe(0);
     expect(fs.existsSync(spyLog), fs.existsSync(spyLog) ? fs.readFileSync(spyLog, "utf8") : "").toBe(false);
-  }, 60_000);
+  });
 
   it.skipIf(!posix)("refuses symlinked cache and history subfolders inside .live-documentation and never deletes through nested links", () => {
     const made = folder();
@@ -947,7 +947,7 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     expect(fs.readFileSync(path.join(outside, "deep", "nested", "important.partial"), "utf8")).toContain("KEEP_PARTIAL");
     expect(fs.readFileSync(path.join(outside, "history.json"), "utf8")).toContain("KEEP_HISTORY");
     expect(fs.readFileSync(path.join(outside, "history-words-old", "kept.json"), "utf8")).toContain("KEEP_OLD");
-  }, 60_000);
+  });
 
   it.skipIf(!posix)("escapes ESC, newlines, C1, U+2028/U+2029, and bidi controls across inspect, history inspect, JSON, and board errors", () => {
     // eslint-disable-next-line no-control-regex
@@ -1022,7 +1022,7 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     const boardOut = `${boardRes.stdout ?? ""}${boardRes.stderr ?? ""}`;
     expect(boardRes.status).not.toBe(0);
     expect(unsafe.test(boardOut), JSON.stringify(boardOut)).toBe(false);
-  }, 60_000);
+  });
 
   it.skipIf(!posix)("honors --leave-out when packing documents and symlinked targets from an earlier scan", async () => {
     const made = folder();
@@ -1068,5 +1068,5 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     const siteBytes = everyByteUnder(siteOut);
     expect(siteBytes).not.toContain("LEAVE_OUT_ENV_SECRET_42");
     expect(siteBytes).not.toContain("LEAVE_OUT_PRIV_SECRET_99");
-  }, 60_000);
+  });
 });

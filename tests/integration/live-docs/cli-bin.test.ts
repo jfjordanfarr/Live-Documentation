@@ -543,7 +543,7 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
     } finally {
       await fs.rm(sandbox, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 
   it("prepares the one scene of a site with every day it carries, and names nothing the scan leaves out", async () => {
     const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ld-scene-")), root = path.join(folder, "shop"), output = path.join(folder, "site");
@@ -567,7 +567,7 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       const held = gunzipSync(Buffer.from(/<script[^>]*id="live-docs-scene"[^>]*>([^<]*)</u.exec(await fs.readFile(one, "utf8"))![1], "base64")).toString("utf8"), within = JSON.parse(held) as typeof scene;
       expect(within.paths).toEqual(scene.paths); expect(within.moments.map(({ words }) => words)).toEqual(scene.moments.map(({ words }) => words)); expect(held).not.toContain("secret"); expect(held).not.toContain("ada@");
     } finally { await fs.rm(folder, { recursive: true, force: true }); }
-  }, 60_000);
+  });
 
   it("prints invocation-aware help without stale pre-scan wording across subcommands", () => {
     const cases: Array<[string[], string]> = [
