@@ -242,7 +242,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 
   it("generates a stored-form .fpk without writing markdown docs and builds the static Explorer directly from it", async () => {
     const tempRoot = copyEstateWorkspace("cli-twin-stored-form-");
@@ -332,7 +332,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 
   it("refuses invalid flag combinations and corrupt stored-form inputs cleanly", () => {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cli-twin-errors-"));
@@ -355,7 +355,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 
   it("matches default workspace .fpk and external --from-stored-form identically across inspect/link and exports valid Markdown on demand", async () => {
     const fpkTemp = copyEstateWorkspace("cli-twin-fpk-only-");
@@ -635,5 +635,5 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 });

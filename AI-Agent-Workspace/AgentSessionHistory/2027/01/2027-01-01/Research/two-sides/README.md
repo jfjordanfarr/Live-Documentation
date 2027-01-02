@@ -95,3 +95,9 @@ Such single wires are rare: eight that took six files or more, in 14 histories.
 ## Doing it again
 
 `src/extract.mts` takes the histories out of the packed maps, `src/export.py` picks the examples, `src/build.py` writes the page. Tests: `t_hole`, `t_heirs`, `t_control`, `t_twins` (1), `t_doors`, `t_doorhist`, `t_walls` (2, 4), `t_order`, `t_closed`, `t_onewire` (3, 5), `t_time` (6), `t_svd` (7), `t_holes_topology` (8). `shots.mjs`, `point.mjs`, `more.mjs` look at the page. Seeds are fixed.
+
+## The owner's answer, January 2, 02:14 UTC
+
+[In their words](../../2027-01-01.1.md#owner--2027-01-02-0214-utc): "Interesting, but I will 100% readily admit that I don't know what the heck it's saying." The page is not for a person in this form, and none of the three goes on the map as it stands. What did speak: in the third picture, "samtools' representations were unambiguously the most aesthetically pleasing and coherent to the eye". Code whose files stand on one another in few, clean layers looks it, without a word. That picture is worth keeping in mind, and the words round it are not.
+
+It led them back to an older wish, homology for code: "some transcriptome to align against for code such that we could detect true duplication events and rearrangements" and see changes that no version history records. The first of the three, a place that outlives its file, is a small piece of that: it finds 161 heirs among 773 that git does not call a rename. [Where the wish stands](../../../../../../Memory/ideas.md).

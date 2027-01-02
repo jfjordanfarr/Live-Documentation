@@ -43,6 +43,35 @@ _January 1, 2027, evening. The owner had listened to last night's songs: "very v
 
 `dist/January-1/Connections.html` plays 45 seconds of both songs with the connections between files in six voices, from bubbles 34 dB under the files to the plucked roll 17 dB under them, and with packages on the two pads. Each line can be copied to the desk of any map. One thing speaks against bubbles there: in the picture bubbles come out of packages, so a pop would say "package" to the eye and "connection" to the ear.
 
+## The owner's answers, January 2, 02:14 UTC
+
+[In their words](../../2027-01-01.1.md#owner--2027-01-02-0214-utc): "we've improved a bit from this morning but December 31st, files only **handily** demolishes what we have at the end of the day in terms sonic palatability. The December 31st songs are not in your face at all and just gorgeous." Of the rest:
+
+- **Sound of files.** "I bet the big difference is going to be a matter of timbre … organic material sounds are going to be too distracting, and gentle synths are going to save the day." Their example, for the second time after [December 30](../../../../../2026/12/2026-12-30/2026-12-30.1.md), is "Cellular" by Zircon: "arpeggiation patterns among lowpassed gently-plucked sines (barely barely enough attack to feel plucked or struck …)". "[S]ynthetic stuff which sounds _nice_ without sounding like trash synths is going to be valuable."
+- **Packages:** pads. The airy one was "closest, but it still had too many high frequencies", and the best only "among the options, and I didn't like any of them".
+- **Ways between systems:** "Perhaps pads for new long connector lines too? Not sure just yet."
+- **Connections between files:** the bubbles "sound like water drops and are _very_ distracting". They are out. No voice is chosen.
+- **Their reserve:** "I still do think the prior D31 recordings were musically superior overall though; I'd love to be wrong about that".
+
+**What can be measured of it.** December 31's songs and today's differ in two things, the notes and the sounds, and the page had changed both at once. So all four pairs were written, files only ([`cross.mts`](lab/cross.mts), [`bright.py`](lab/bright.py)):
+
+| Files only, equally loud within 2 dB | How far the part above 2,000 Hz rises within a hundredth of a second, at the steepest twentieth of all moments | All of it, the same | That part, against the rest |
+| --- | ---: | ---: | ---: |
+| ripgrep, notes of Dec 31, sound of Dec 31 | 2.3 dB | 2.8 dB | -2 dB |
+| ripgrep, notes of Jan 1, sound of Dec 31 | 3.3 dB | 4.2 dB | -23 dB |
+| ripgrep, notes of Dec 31, sound of Jan 1 | 13.1 dB | 8.1 dB | -5 dB |
+| ripgrep, notes of Jan 1, sound of Jan 1 | 9.1 dB | 8.5 dB | -19 dB |
+| T3 Code, notes of Dec 31, sound of Dec 31 | 2.3 dB | 4.7 dB | -7 dB |
+| T3 Code, notes of Jan 1, sound of Dec 31 | 3.3 dB | 5.2 dB | -19 dB |
+| T3 Code, notes of Dec 31, sound of Jan 1 | 12.8 dB | 8.3 dB | -10 dB |
+| T3 Code, notes of Jan 1, sound of Jan 1 | 11.8 dB | 8.0 dB | -17 dB |
+
+- **It is the sound and not the notes that made the songs abrupt.** With either day's notes, December 31's sound comes in gently and January 1's does not.
+- **It is not how much treble there is.** December 31's songs have far more above 2,000 Hz, since their small files lie higher. But those are plain sines that come softly. Today's treble comes in bursts, at the head of each stroke. So a filter that only darkens would miss half of it: **the attack has to become soft as well.**
+- **Note by note** ([`notes.mts`](lab/notes.mts)): a plain sine of December 31 takes 7 to 8 thousandths of a second from a tenth to nine tenths of its loudness, every struck instrument of January 1 one or less. A kalimba, which plays the documents, begins with 12 to 27 dB more above its fourth partial than that sine. The airy pad carries 13 to 25 dB more there than the warm one, which is its breath: what the owner heard as "too many high frequencies".
+
+**To begin with next time.** `dist/January-2/Timbre-or-notes.html` has the four pairs of both projects, equally loud, by number only, and says at a press which is which. It answers the one thing that counting cannot: whether January 1's notes are worth keeping once the sound is December 31's. Nothing in the product was changed. On the desk of any map "Pure tones" is December 31's sound of files already.
+
 ## A file that comes back between others
 
 The owner named the intro of a song in which one note returns between all others, and was surprised that our songs had never come near it. Histories do have that shape. Six changes in a row of one building, in which one file is in four or more, with at least three different partners:
@@ -68,4 +97,4 @@ It was lost because several changes that share one place of the calendar were to
 
 ## To do it again
 
-`lab/render.mts` writes a song and prints the first table, `old.mts` holds December 31's way of writing, `pedal.mts` the second table, `mid.mts` and `dens.mts` where the strokes lie and how many there are, `env.mts` how a long note comes, `grow.mts` the sizes. Paths are those of that day's scratch folder.
+`lab/render.mts` writes a song and prints the first table, `old.mts` holds December 31's way of writing (it needs the packages of commit `b0518c7ac` beside it, in `dec31/`), `pedal.mts` the second table, `mid.mts` and `dens.mts` where the strokes lie and how many there are, `env.mts` how a long note comes, `grow.mts` the sizes. Paths are those of that day's scratch folder.

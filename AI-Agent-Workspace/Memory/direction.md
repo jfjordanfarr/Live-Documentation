@@ -1,6 +1,6 @@
 # Where the project is going
 
-_January 1, 2027. Start with [what comes next](#next), then [what is still open](#open-with-the-owner). [The specs](../../docs/architecture/explorer-shell.md) describe today's product, [the decisions log](../../docs/architecture/architectural-decisions.md#purpose) explains consequential choices, [the narrative](narrative.md) follows changes of mind, and [ideas](ideas.md) holds what nobody has chosen yet. What each day built is in that day's summary and in git, not here._
+_January 2, 2027. Start with [what comes next](#next), then [what is still open](#open-with-the-owner). [The specs](../../docs/architecture/explorer-shell.md) describe today's product, [the decisions log](../../docs/architecture/architectural-decisions.md#purpose) explains consequential choices, [the narrative](narrative.md) follows changes of mind, and [ideas](ideas.md) holds what nobody has chosen yet. What each day built is in that day's summary and in git, not here._
 
 ## Next
 
@@ -17,11 +17,17 @@ Three questions from 2025 are still the test of an answer: [what else could this
 
 [Getting it right comes before any deadline](../AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1). [Never shrink a design around a guess at how long it takes](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#turn-13-2026-12-16t010324z). Prove it on public projects, never on the owner's work. Colleagues' time and reading exercises are not available; judge pictures by [this procedure](../AgentSessionHistory/2026/12/2026-12-22/Research/seeing/README.md) and show them early.
 
-### First, since December 30: one zoom, from the World Map to a file and back
+### First: what the owner decided on January 2
 
-"Yep. That's it" ([the owner](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md), of [the first trial](../AgentSessionHistory/2026/12/2026-12-30/Research/zoom-in/README.md)). [The one scene](../../docs/architecture/one-scene.md) is in the product beside [the views before it](../AgentSessionHistory/2026/12/2026-12-30/Research/old-and-new/README.md), and published maps open on it. On January 1 it learned to go from building to building again, by mouse, keys and gamepad, which it had lost without anybody deciding so; [what a hand can do on each map](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md#what-a-hand-can-do-on-the-board) is one list now, to be tried at every replacement. Open: whether it takes the place of the World Map and the 3D map ("Not sure I understand just yet"); **Only connected** and **Only this region**, and printing, which only the World Map has; a saved scan that carries its lock file, for roots in every page; [a renderer of our own for those without a graphics card](../AgentSessionHistory/2027/01/2027-01-01/Research/no-webgl/README.md), "Way better than I expected!", to be tried on a real office machine; [what December left open](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md#still-open).
+[Their words](../AgentSessionHistory/2027/01/2027-01-01/2027-01-01.1.md#owner--2027-01-02-0214-utc), at the close of January 1. In this order:
 
-**Structure and Flow are to be retired,** "you bet I want them retired", and only by whoever has understood them whole: [what they are, what only Flow knows, and the plan in six steps](../AgentSessionHistory/2026/12/2026-12-30/Research/structure-and-flow/README.md). In the trial one press lets go of the folders and shows the groups by use. [The walls hold the whole scan and stand still](../AgentSessionHistory/2026/12/2026-12-30/Research/structure-and-flow/README.md#what-the-new-room-keeps-to). Nothing goes before the owner has seen what replaces it.
+1. **The sound of files becomes soft.** December 31's songs, files only, "**handily** demolishes" today's; "gentle synths are going to save the day". Measured since: the abruptness is in the sound and not in the notes, and it is the attack more than the treble. [Begin here](../AgentSessionHistory/2027/01/2027-01-01/Research/fewer-sounds/README.md#the-owners-answers-january-2-0214-utc), with what the owner says of `dist/January-2/Timbre-or-notes.html`. Packages on pads with less breath; perhaps ways between systems too; no voice for connections between files, and no bubbles.
+2. **[The one scene](../../docs/architecture/one-scene.md) replaces the World Map and the old 3D room:** "the continuous scene is what we want!" First it learns what only they can: **Only connected**, **Only this region**, printing. Then [everything a hand could do](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md#what-a-hand-can-do-on-the-board) is tried on it. Then some 43,000 lines go, Structure and Flow among them, by [the plan in six steps](../AgentSessionHistory/2026/12/2026-12-30/Research/structure-and-flow/README.md).
+3. **The README's films beside the page of today:** is anything they show lost or worse, here or there? They were taken on December 31, before the new rooms. `npm run readme:films -- --out <folder>` takes them anew.
+4. **As many groups as there are** where folders are left out, "as much as good perf allows": `DEFAULT_MAX_COMMUNITIES` in `communities.ts` is 8; our own code has 13.
+5. **A machine with 8 GB and no graphics card,** where the owner would open our public site: [what they said of it](../AgentSessionHistory/2027/01/2027-01-01/Research/no-webgl/README.md#where-the-owner-would-open-it-january-2-0214-utc). Measure memory first. Their browser asks for less motion, and we have no button to override it, as their own map at work needed one. Then [the renderer without WebGL](../AgentSessionHistory/2027/01/2027-01-01/Research/no-webgl/README.md).
+
+Also open in the scene: a saved scan that carries its lock file, for roots in every page, and [what December left](../AgentSessionHistory/2027/01/2027-01-01/Research/december/README.md#still-open).
 
 ### Chosen on December 26
 
@@ -118,9 +124,7 @@ Three Dependabot pull requests stand open since December 5 and 19.
 
 1. **May a name open in its place**, inside its card, and not on a sheet of its own? Asked on [December 24](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#claude-opus-56--2026-12-24-0720-utc--closing-reply); no answer yet. [Pictures](../AgentSessionHistory/2026/12/2026-12-24/Research/names-in-place/README.md).
 2. Are the ids of hidden fields at the owner's work fixed, or rewritten by ASP.NET as it renders (`ctl00_…`)? [The reader does not follow the second kind](../../docs/architecture/polyglot-adapters.md#which-page-does-a-script-read).
-3. **The songs again**, after [what was taken away](../AgentSessionHistory/2027/01/2027-01-01/Research/fewer-sounds/README.md) and [what real music has and ours did not](../AgentSessionHistory/2027/01/2027-01-01/Research/real-music/README.md): three versions each, and six voices for a new connection between files, which has none now.
-4. **Two sides of one thing**, three of them as pictures ([which](../AgentSessionHistory/2027/01/2027-01-01/Research/two-sides/README.md)): a file and the place it leaves; the ways between two systems and their doors; an order and a circle. Which should be on the map?
-5. **How many groups may files fall into** where folders are left out? We stop at eight (`communities.ts`); left alone NVDA has 9, we 13. Recommended: as many as there are.
+3. **Timbre or notes**, four versions of two songs: `dist/January-2/Timbre-or-notes.html`.
 
 ---
 
